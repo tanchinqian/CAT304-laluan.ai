@@ -72,6 +72,7 @@ app.use("/api", async (q, r, next) => {
   }
 });
 function view(s) {
+  s = D.reconcileCatalogue(s);
   return {
     ...s,
     recommendations: D.recommendations(s),
@@ -95,7 +96,7 @@ async function candidates(s) {
     return;
   }
   const outcomes = s.profile.courses.flatMap(
-    (id) => D.itemById(id).outcomes || [],
+    (id) => D.itemById(id)?.outcomes || [],
   );
   if (!outcomes.length) {
     s.candidates = {
@@ -251,9 +252,13 @@ async function refresh(s, reason) {
   s.analysis = D.coverage(s);
   s.analysisStatus = s.analysis
     ? "Current accepted mappings"
-    : "Score unavailable — choose a career";
+    : D.mappingsPending(s)
+      ? "Course-to-skill mappings are awaiting review. A readiness score is not available yet."
+      : "Score unavailable — choose a career";
   if (!s.analysis) {
-    s.planStatus = "Awaiting valid career";
+    s.plan = [];
+    s.planStatus = D.mappingsPending(s) ? "Awaiting reviewed skill mappings" : "Awaiting valid career";
+    await candidates(s);
     return;
   }
   s.snapshots.push({
@@ -270,7 +275,10 @@ async function refresh(s, reason) {
 function mutation(fn) {
   return async (q, r) => {
     const s = await store.update(q.uid, q.body?.revision, async (s) =>
-      fn(s, q.body),
+      {
+        Object.assign(s, D.reconcileCatalogue(s));
+        return fn(s, q.body);
+      },
     );
     r.json(view(s));
   };
@@ -287,13 +295,16 @@ app.put(
       JSON.stringify([...next.courses].sort()) !==
         JSON.stringify([...s.profile.courses].sort()) ||
       next.careerId !== s.profile.careerId;
+    const programmeChanged = next.programme !== s.profile.programme;
     s.profile = next;
-    if (changed) await refresh(s, "Academic profile updated");
+    s.catalogueChanged = false;
+    if (changed || programmeChanged) await refresh(s, "Academic profile updated");
   }),
 );
 app.post(
   "/api/analyze",
   mutation(async (s) => {
+    D.check(!s.catalogueChanged, "Review the updated programme and courses on Academic Profile first.");
     D.check(
       s.profile.careerId,
       "Choose a target career on Academic Profile first.",

@@ -44,7 +44,9 @@ const results = [];
       .fill("Computer Science test");
     await page.getByLabel("Year of study").selectOption("2");
     await page.getByLabel("Target career").selectOption("software");
+    await page.locator(".course-picker > summary").click();
     await page.getByRole("checkbox", { name: /DEMO101/ }).check();
+    await page.getByRole("button", {name: "Done", exact: true}).click();
     await save("Save & analyse", "/api/profile");
     await section("Overview & progress");
     await expect(page.getByText("25%", { exact: true })).toBeVisible();
@@ -59,6 +61,7 @@ const results = [];
     await expect(page.getByLabel("Programme", { exact: true })).toHaveValue(
       "Computer Science test",
     );
+    await page.locator(".course-picker > summary").click();
     await expect(page.getByRole("checkbox", { name: /DEMO101/ })).toBeChecked();
     results.push(
       "Profile selections and account-local state persist across browser reload",

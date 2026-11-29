@@ -1,5 +1,6 @@
 const { chromium, expect } = require("@playwright/test");
 const fs = require("node:fs/promises");
+process.env.CATALOGUE_PATH = require("node:path").join(__dirname, "../services/api/test/fixtures/catalogue.json");
 const D = require("../services/api/src/domain");
 
 (async () => {

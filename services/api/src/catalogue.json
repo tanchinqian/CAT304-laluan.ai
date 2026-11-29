@@ -1,106 +1,2090 @@
 {
-  "notice": "Illustrative development catalogue. Replace with reviewed USM handbook/CLO data, occupational profiles and semester schedules before evaluation.",
+  "notice": "USM SA2627 course records; accepted skill mappings pending review. Career profiles and external resource mappings remain illustrative.",
   "skills": [
-    { "id": "python", "name": "Python", "aliases": ["Python programming"] },
-    { "id": "sql", "name": "SQL", "aliases": ["Structured Query Language"] },
+    {
+      "id": "python",
+      "name": "Python",
+      "aliases": [
+        "Python programming"
+      ]
+    },
+    {
+      "id": "sql",
+      "name": "SQL",
+      "aliases": [
+        "Structured Query Language"
+      ]
+    },
     {
       "id": "database",
       "name": "Database design",
-      "aliases": ["relational modelling"]
+      "aliases": [
+        "relational modelling"
+      ]
     },
-    { "id": "api", "name": "REST APIs", "aliases": ["RESTful services"] },
+    {
+      "id": "api",
+      "name": "REST APIs",
+      "aliases": [
+        "RESTful services"
+      ]
+    },
     {
       "id": "analysis",
       "name": "Data analysis",
-      "aliases": ["data analytics"]
+      "aliases": [
+        "data analytics"
+      ]
     },
-    { "id": "ml", "name": "Machine learning", "aliases": ["ML"] }
+    {
+      "id": "ml",
+      "name": "Machine learning",
+      "aliases": [
+        "ML"
+      ]
+    }
   ],
   "careers": [
     {
       "id": "software",
       "name": "Software developer (sample)",
-      "skills": ["python", "sql", "database", "api"]
+      "skills": [
+        "python",
+        "sql",
+        "database",
+        "api"
+      ]
     },
     {
       "id": "data",
       "name": "Data analyst (sample)",
-      "skills": ["python", "sql", "analysis", "ml"]
+      "skills": [
+        "python",
+        "sql",
+        "analysis",
+        "ml"
+      ]
     }
   ],
   "courses": [
     {
-      "id": "DEMO101",
-      "name": "Programming foundations",
-      "description": "Sample programming course, not an official USM offering.",
-      "outcomes": ["Develop Python programs to solve computational problems."],
-      "skills": ["python"],
+      "id": "CCA101",
+      "name": "Programming Fundamentals",
+      "credits": 3,
+      "description": "The main emphasis of the course is on the basic principles of programming using the C++ programming language. This course covers problem solving techniques, basics of programming, control structures, modular programming, text file processing, reference variables, pointer and one-dimensional array and two-dimensional array.",
+      "outcomes": [
+        "Construct appropriate code according to the programming process.",
+        "Build appropriate program based on good programming steps using C++ IDE",
+        "Apply the knowledge of problem-solving using appropriate programming language concepts."
+      ],
+      "programmeIds": [
+        "US6481002",
+        "US6481003",
+        "US6481004"
+      ],
+      "skills": [],
       "prerequisites": [],
-      "source": "Illustrative fixture",
-      "offerings": [
+      "offerings": [],
+      "mappingStatus": "Pending review",
+      "prerequisiteStatus": "Not transcribed",
+      "source": "USM SA2627, US6481002, printed pp. 77",
+      "sources": [
         {
-          "semester": "2026/27-1",
-          "group": "A",
-          "sessions": [{ "day": "Monday", "start": "09:00", "end": "11:00" }]
-        }
-      ]
-    },
-    {
-      "id": "DEMO201",
-      "name": "Relational databases",
-      "description": "Sample relational modelling and querying course.",
-      "outcomes": ["Design relational databases and query data using SQL."],
-      "skills": ["sql", "database"],
-      "prerequisites": ["DEMO101"],
-      "source": "Illustrative fixture",
-      "offerings": [
-        {
-          "semester": "2026/27-1",
-          "group": "A",
-          "sessions": [{ "day": "Tuesday", "start": "10:00", "end": "12:00" }]
+          "programmeId": "US6481002",
+          "sourceFile": "US6481002 SARJANA MUDA KEJURUTERAAN PERISIAN DENGAN KEPUJIAN SA2627.pdf",
+          "pdfPages": [
+            83
+          ],
+          "printedPages": [
+            77
+          ]
         },
         {
-          "semester": "2026/27-1",
-          "group": "B",
-          "sessions": [{ "day": "Friday", "start": "14:00", "end": "16:00" }]
-        }
-      ]
-    },
-    {
-      "id": "DEMO202",
-      "name": "Web services",
-      "description": "Sample service development course.",
-      "outcomes": ["Implement and test REST APIs with Python."],
-      "skills": ["api", "python"],
-      "prerequisites": ["DEMO101"],
-      "source": "Illustrative fixture",
-      "offerings": [
+          "programmeId": "US6481003",
+          "sourceFile": "US6481003 SARJANA MUDA SAINS KOMPUTER PERKOMPUTERAN CERDAS DENGAN KEPUJIAN SA2627.pdf",
+          "pdfPages": [
+            84
+          ],
+          "printedPages": [
+            77
+          ]
+        },
         {
-          "semester": "2026/27-1",
-          "group": "A",
-          "sessions": [{ "day": "Monday", "start": "10:00", "end": "12:00" }]
+          "programmeId": "US6481004",
+          "sourceFile": "US6481004 SARJANA MUDA SAINS KOMPUTER INFRASTRUKTUR KOMPUTERAN DENGAN KEPUJIAN SA2627.pdf",
+          "pdfPages": [
+            83
+          ],
+          "printedPages": [
+            76
+          ]
         }
       ]
     },
     {
-      "id": "DEMO301",
-      "name": "Applied data analysis",
-      "description": "Sample data analysis course.",
-      "outcomes": ["Use Python and SQL for data analysis."],
-      "skills": ["analysis", "python", "sql"],
-      "prerequisites": ["DEMO201"],
-      "source": "Illustrative fixture",
-      "offerings": []
+      "id": "CCA102",
+      "name": "Computer Organisation",
+      "credits": 3,
+      "description": "This course introduces the structure and functional units of the computer that are responsible for storing and processing information. It focuses on the functioning of individual components, interaction between components, techniques and technologies used, number systems and simple digital logic circuits. This course also explains memory structures in computers.",
+      "outcomes": [
+        "Demonstrate the basic functional units of the computer such as CPU, input/output and memory, and also number systems.",
+        "Apply concepts of digital logic circuit using combinational, sequential logic circuits and number system.",
+        "Explain the technology trends in computer architecture and their impact on current computing applications"
+      ],
+      "programmeIds": [
+        "US6481002",
+        "US6481003",
+        "US6481004"
+      ],
+      "skills": [],
+      "prerequisites": [],
+      "offerings": [],
+      "mappingStatus": "Pending review",
+      "prerequisiteStatus": "Not transcribed",
+      "source": "USM SA2627, US6481002, printed pp. 78",
+      "sources": [
+        {
+          "programmeId": "US6481002",
+          "sourceFile": "US6481002 SARJANA MUDA KEJURUTERAAN PERISIAN DENGAN KEPUJIAN SA2627.pdf",
+          "pdfPages": [
+            84
+          ],
+          "printedPages": [
+            78
+          ]
+        },
+        {
+          "programmeId": "US6481003",
+          "sourceFile": "US6481003 SARJANA MUDA SAINS KOMPUTER PERKOMPUTERAN CERDAS DENGAN KEPUJIAN SA2627.pdf",
+          "pdfPages": [
+            84
+          ],
+          "printedPages": [
+            77
+          ]
+        },
+        {
+          "programmeId": "US6481004",
+          "sourceFile": "US6481004 SARJANA MUDA SAINS KOMPUTER INFRASTRUKTUR KOMPUTERAN DENGAN KEPUJIAN SA2627.pdf",
+          "pdfPages": [
+            83,
+            84
+          ],
+          "printedPages": [
+            76,
+            77
+          ]
+        }
+      ]
     },
     {
-      "id": "DEMO302",
-      "name": "Machine learning foundations",
-      "description": "Sample predictive modelling course.",
-      "outcomes": ["Evaluate machine learning models using Python."],
-      "skills": ["ml", "python"],
-      "prerequisites": ["DEMO101"],
-      "source": "Illustrative fixture",
-      "offerings": []
+      "id": "CCA103",
+      "name": "Systems Analysis and Design",
+      "credits": 3,
+      "description": "This course explains system life cycle in three phases, namely planning, analysis and design. The modeling in analysis phase includes use case, activity, and sequence diagrams. For design phase, it covers activities and design environment, use case realization, database design and user interface, controls and security of the software.",
+      "outcomes": [
+        "Apply the concepts of systems requirements, analysis, design and development process.",
+        "Differentiate the elements and notations between systems analysis and design.",
+        "Present the analysis and design of the proposed system.",
+        "Demonstrate report writing and leadership skills for the system development project in a group."
+      ],
+      "programmeIds": [
+        "US6481002",
+        "US6481003",
+        "US6481004"
+      ],
+      "skills": [],
+      "prerequisites": [],
+      "offerings": [],
+      "mappingStatus": "Pending review",
+      "prerequisiteStatus": "Not transcribed",
+      "source": "USM SA2627, US6481002, printed pp. 78",
+      "sources": [
+        {
+          "programmeId": "US6481002",
+          "sourceFile": "US6481002 SARJANA MUDA KEJURUTERAAN PERISIAN DENGAN KEPUJIAN SA2627.pdf",
+          "pdfPages": [
+            84
+          ],
+          "printedPages": [
+            78
+          ]
+        },
+        {
+          "programmeId": "US6481003",
+          "sourceFile": "US6481003 SARJANA MUDA SAINS KOMPUTER PERKOMPUTERAN CERDAS DENGAN KEPUJIAN SA2627.pdf",
+          "pdfPages": [
+            85
+          ],
+          "printedPages": [
+            78
+          ]
+        },
+        {
+          "programmeId": "US6481004",
+          "sourceFile": "US6481004 SARJANA MUDA SAINS KOMPUTER INFRASTRUKTUR KOMPUTERAN DENGAN KEPUJIAN SA2627.pdf",
+          "pdfPages": [
+            84
+          ],
+          "printedPages": [
+            77
+          ]
+        }
+      ]
+    },
+    {
+      "id": "CCA201",
+      "name": "Operating Systems",
+      "credits": 3,
+      "description": "This course introduces a software that directly controls hardware and provides a framework for other software. The course focuses on principles of operating systems such as memory, processor, process, file and device management. Real time and embbeded operating systems will also be introduced.",
+      "outcomes": [
+        "Describe the architectures, algorithms and key components of the operating system and how each one works.",
+        "Show the methods to implement the algorithms learned related to the operating system.",
+        "Differentiate the architectures and key components of computer operating systems and mobile operating systems.",
+        "Report on related features of current operating systems."
+      ],
+      "programmeIds": [
+        "US6481002",
+        "US6481003",
+        "US6481004"
+      ],
+      "skills": [],
+      "prerequisites": [],
+      "offerings": [],
+      "mappingStatus": "Pending review",
+      "prerequisiteStatus": "Not transcribed",
+      "source": "USM SA2627, US6481002, printed pp. 79",
+      "sources": [
+        {
+          "programmeId": "US6481002",
+          "sourceFile": "US6481002 SARJANA MUDA KEJURUTERAAN PERISIAN DENGAN KEPUJIAN SA2627.pdf",
+          "pdfPages": [
+            85
+          ],
+          "printedPages": [
+            79
+          ]
+        },
+        {
+          "programmeId": "US6481003",
+          "sourceFile": "US6481003 SARJANA MUDA SAINS KOMPUTER PERKOMPUTERAN CERDAS DENGAN KEPUJIAN SA2627.pdf",
+          "pdfPages": [
+            86
+          ],
+          "printedPages": [
+            79
+          ]
+        },
+        {
+          "programmeId": "US6481004",
+          "sourceFile": "US6481004 SARJANA MUDA SAINS KOMPUTER INFRASTRUKTUR KOMPUTERAN DENGAN KEPUJIAN SA2627.pdf",
+          "pdfPages": [
+            85
+          ],
+          "printedPages": [
+            78
+          ]
+        }
+      ]
+    },
+    {
+      "id": "CCA202",
+      "name": "Database Fundamentals",
+      "credits": 3,
+      "description": "The course introduces data and database systems. The database components covering database architectures and data models are introduced. The normalization process, relational database design, non-relational database design and query languages such as SQL is also covered. In addition, database security and emerging technologies in database are introduced to students",
+      "outcomes": [
+        "Relate the fundamental concepts, theories, designs, implementation and management of database systems.",
+        "Construct data model and database system using relevant database technologies",
+        "Demonstrate effective written skill on producing technical report of the developed database system."
+      ],
+      "programmeIds": [
+        "US6481002",
+        "US6481003",
+        "US6481004"
+      ],
+      "skills": [],
+      "prerequisites": [],
+      "offerings": [],
+      "mappingStatus": "Pending review",
+      "prerequisiteStatus": "Not transcribed",
+      "source": "USM SA2627, US6481002, printed pp. 80",
+      "sources": [
+        {
+          "programmeId": "US6481002",
+          "sourceFile": "US6481002 SARJANA MUDA KEJURUTERAAN PERISIAN DENGAN KEPUJIAN SA2627.pdf",
+          "pdfPages": [
+            86
+          ],
+          "printedPages": [
+            80
+          ]
+        },
+        {
+          "programmeId": "US6481003",
+          "sourceFile": "US6481003 SARJANA MUDA SAINS KOMPUTER PERKOMPUTERAN CERDAS DENGAN KEPUJIAN SA2627.pdf",
+          "pdfPages": [
+            86
+          ],
+          "printedPages": [
+            79
+          ]
+        },
+        {
+          "programmeId": "US6481004",
+          "sourceFile": "US6481004 SARJANA MUDA SAINS KOMPUTER INFRASTRUKTUR KOMPUTERAN DENGAN KEPUJIAN SA2627.pdf",
+          "pdfPages": [
+            85,
+            86
+          ],
+          "printedPages": [
+            78,
+            79
+          ]
+        }
+      ]
+    },
+    {
+      "id": "CCA203",
+      "name": "Data Communication and Networking",
+      "credits": 3,
+      "description": "This course exposes students to the fundamentals of data communications and networking. Student will learn about the TCP/IP suite network architecture model, which includes topics such as the physical layer, application layer, transport layer, network layer, and data link layer. Additionally, the course covers wireless communication and emerging networking technologies.",
+      "outcomes": [
+        "Describe various types and technologies of networking as well as data communication devices used for local area networks and wireless networks.",
+        "Show the working of various TCP/IP suite layers in real-world networking applications",
+        "Discuss current issues in the field of network communication."
+      ],
+      "programmeIds": [
+        "US6481002",
+        "US6481003",
+        "US6481004"
+      ],
+      "skills": [],
+      "prerequisites": [],
+      "offerings": [],
+      "mappingStatus": "Pending review",
+      "prerequisiteStatus": "Not transcribed",
+      "source": "USM SA2627, US6481002, printed pp. 80",
+      "sources": [
+        {
+          "programmeId": "US6481002",
+          "sourceFile": "US6481002 SARJANA MUDA KEJURUTERAAN PERISIAN DENGAN KEPUJIAN SA2627.pdf",
+          "pdfPages": [
+            86
+          ],
+          "printedPages": [
+            80
+          ]
+        },
+        {
+          "programmeId": "US6481003",
+          "sourceFile": "US6481003 SARJANA MUDA SAINS KOMPUTER PERKOMPUTERAN CERDAS DENGAN KEPUJIAN SA2627.pdf",
+          "pdfPages": [
+            86
+          ],
+          "printedPages": [
+            79
+          ]
+        },
+        {
+          "programmeId": "US6481004",
+          "sourceFile": "US6481004 SARJANA MUDA SAINS KOMPUTER INFRASTRUKTUR KOMPUTERAN DENGAN KEPUJIAN SA2627.pdf",
+          "pdfPages": [
+            86
+          ],
+          "printedPages": [
+            79
+          ]
+        }
+      ]
+    },
+    {
+      "id": "CFC451",
+      "name": "Final Year Project: Proposal and Analysis",
+      "credits": 3,
+      "description": "This course provides students with an opportunity to propose a computer project. In this course, the project requirements and specifications are produced using systems analysis and design approaches resulting in a comprehensive document of the proposed pro ject.",
+      "outcomes": [
+        "Determine systems analysis and design approaches for computer science project requirements and specifications.",
+        "Explain project plan effectively through oral modes.",
+        "Demonstrate ethical practices in computer science project planning.",
+        "Share lessons learnt and challenges in proposing system solutions."
+      ],
+      "programmeIds": [
+        "US6481003",
+        "US6481004"
+      ],
+      "skills": [],
+      "prerequisites": [],
+      "offerings": [],
+      "mappingStatus": "Pending review",
+      "prerequisiteStatus": "Not transcribed",
+      "source": "USM SA2627, US6481003, printed pp. 85",
+      "sources": [
+        {
+          "programmeId": "US6481003",
+          "sourceFile": "US6481003 SARJANA MUDA SAINS KOMPUTER PERKOMPUTERAN CERDAS DENGAN KEPUJIAN SA2627.pdf",
+          "pdfPages": [
+            92
+          ],
+          "printedPages": [
+            85
+          ]
+        },
+        {
+          "programmeId": "US6481004",
+          "sourceFile": "US6481004 SARJANA MUDA SAINS KOMPUTER INFRASTRUKTUR KOMPUTERAN DENGAN KEPUJIAN SA2627.pdf",
+          "pdfPages": [
+            91
+          ],
+          "printedPages": [
+            84
+          ]
+        }
+      ]
+    },
+    {
+      "id": "CFC452",
+      "name": "Final Year Project: Implementation",
+      "credits": 5,
+      "description": "This course gives an opportunity to students to carry out an in-depth study of their respective specialisation area. This course also enhances student's competence in systems design, analysis of algorithms and implements theories that they have learnt from Year I to Year III. Students will build systems using programming languages and tools. This course offers students the opportunity to learn new topics without formal courses such as referencing, reporting, presentation, planning and time management.",
+      "outcomes": [
+        "Applying programming method and research/algorthm to develop systems.",
+        "Present the project deliverables clearly and with full confidence.",
+        "Work the project tasks with high ethical standard.",
+        "Initiate a project with high potential for marketing"
+      ],
+      "programmeIds": [
+        "US6481003",
+        "US6481004"
+      ],
+      "skills": [],
+      "prerequisites": [],
+      "offerings": [],
+      "mappingStatus": "Pending review",
+      "prerequisiteStatus": "Not transcribed",
+      "source": "USM SA2627, US6481003, printed pp. 85",
+      "sources": [
+        {
+          "programmeId": "US6481003",
+          "sourceFile": "US6481003 SARJANA MUDA SAINS KOMPUTER PERKOMPUTERAN CERDAS DENGAN KEPUJIAN SA2627.pdf",
+          "pdfPages": [
+            92
+          ],
+          "printedPages": [
+            85
+          ]
+        },
+        {
+          "programmeId": "US6481004",
+          "sourceFile": "US6481004 SARJANA MUDA SAINS KOMPUTER INFRASTRUKTUR KOMPUTERAN DENGAN KEPUJIAN SA2627.pdf",
+          "pdfPages": [
+            92
+          ],
+          "printedPages": [
+            85
+          ]
+        }
+      ]
+    },
+    {
+      "id": "CFC453",
+      "name": "Industrial Training",
+      "credits": 12,
+      "description": "The Industrial Training programme is one of the most important components of equipping Computer Science graduates with useful skills in professional contexts. The trainee is expected to practice his/her theoretical knowledge and work in an environment that will be encountered in most organisations. A trainee is expected to enhance his/her ability to manage projects, prepare documentations, prepare and deliver a presentation, design/implement/maintain systems, etc.",
+      "outcomes": [
+        "Analyse problem and develop solution",
+        "Demonstrate the ability to communicate and present solution",
+        "Solve organizational assignment using technical artifact according to the current trend.",
+        "Conform to the ethical work values and professionalism in an organization",
+        "Demonstrate effective organization, relevant information management, punctuality and time management, and a passion for learning."
+      ],
+      "programmeIds": [
+        "US6481003",
+        "US6481004"
+      ],
+      "skills": [],
+      "prerequisites": [],
+      "offerings": [],
+      "mappingStatus": "Pending review",
+      "prerequisiteStatus": "Not transcribed",
+      "source": "USM SA2627, US6481003, printed pp. 86",
+      "sources": [
+        {
+          "programmeId": "US6481003",
+          "sourceFile": "US6481003 SARJANA MUDA SAINS KOMPUTER PERKOMPUTERAN CERDAS DENGAN KEPUJIAN SA2627.pdf",
+          "pdfPages": [
+            93
+          ],
+          "printedPages": [
+            86
+          ]
+        },
+        {
+          "programmeId": "US6481004",
+          "sourceFile": "US6481004 SARJANA MUDA SAINS KOMPUTER INFRASTRUKTUR KOMPUTERAN DENGAN KEPUJIAN SA2627.pdf",
+          "pdfPages": [
+            92
+          ],
+          "printedPages": [
+            85
+          ]
+        }
+      ]
+    },
+    {
+      "id": "CFS451",
+      "name": "Final Year Project: Proposal and Analysis",
+      "credits": 3,
+      "description": "This course provides students with an opportunity to propose a computer project. In this course, the project requirements and specifications are produced using systems analysis and design approaches resulting in a comprehensive document of the proposed pro ject.",
+      "outcomes": [
+        "Determine systems analysis and design approaches for computer science project requirements and specifications.",
+        "Explain project plan effectively through oral modes.",
+        "Demonstrate ethical practices in computer science project planning.",
+        "Share lessons learnt and challenges in proposing system solutions."
+      ],
+      "programmeIds": [
+        "US6481002"
+      ],
+      "skills": [],
+      "prerequisites": [],
+      "offerings": [],
+      "mappingStatus": "Pending review",
+      "prerequisiteStatus": "Not transcribed",
+      "source": "USM SA2627, US6481002, printed pp. 87",
+      "sources": [
+        {
+          "programmeId": "US6481002",
+          "sourceFile": "US6481002 SARJANA MUDA KEJURUTERAAN PERISIAN DENGAN KEPUJIAN SA2627.pdf",
+          "pdfPages": [
+            93
+          ],
+          "printedPages": [
+            87
+          ]
+        }
+      ]
+    },
+    {
+      "id": "CFS452",
+      "name": "Final Year Project: Implementation",
+      "credits": 5,
+      "description": "This course gives an opportunity to students to carry out an in-depth study of their respective specialisation area. This course also enhances student's competence in systems design, analysis of algorithms and implements theories that they have learnt from Year I to Year III. Students will build systems using programming languages and tools. This course offers students the opportunity to learn new topics without formal courses such as referencing, reporting, presentation, planning and time management.",
+      "outcomes": [
+        "Applying programming method and research/algorthm to develop systems.",
+        "Present the project deliverables clearly and with full confidence.",
+        "Work the project tasks with high ethical standard.",
+        "Initiate a project with high potential for marketing"
+      ],
+      "programmeIds": [
+        "US6481002"
+      ],
+      "skills": [],
+      "prerequisites": [],
+      "offerings": [],
+      "mappingStatus": "Pending review",
+      "prerequisiteStatus": "Not transcribed",
+      "source": "USM SA2627, US6481002, printed pp. 87",
+      "sources": [
+        {
+          "programmeId": "US6481002",
+          "sourceFile": "US6481002 SARJANA MUDA KEJURUTERAAN PERISIAN DENGAN KEPUJIAN SA2627.pdf",
+          "pdfPages": [
+            93
+          ],
+          "printedPages": [
+            87
+          ]
+        }
+      ]
+    },
+    {
+      "id": "CFS453",
+      "name": "Industrial Training",
+      "credits": 12,
+      "description": "The Industrial Training programme is one of the most important components of equipping Computer Science graduates with useful skills in professional contexts. The trainee is expected to practice his/her theoretical knowledge and work in an environment that will be encountered in most organisations. A trainee is expected to enhance his/her ability to manage projects, prepare documentations, prepare and deliver a presentation, design/implement/maintain systems, etc.",
+      "outcomes": [
+        "Analyse problem and develop solution",
+        "Demonstrate the ability to communicate and present solution",
+        "Solve organizational assignment using technical artifact according to the current trend.",
+        "Conform to the ethical work values and professionalism in an organization",
+        "Demonstrate effective organization, relevant information management, punctuality and time management, and a passion for learning."
+      ],
+      "programmeIds": [
+        "US6481002"
+      ],
+      "skills": [],
+      "prerequisites": [],
+      "offerings": [],
+      "mappingStatus": "Pending review",
+      "prerequisiteStatus": "Not transcribed",
+      "source": "USM SA2627, US6481002, printed pp. 87, 88",
+      "sources": [
+        {
+          "programmeId": "US6481002",
+          "sourceFile": "US6481002 SARJANA MUDA KEJURUTERAAN PERISIAN DENGAN KEPUJIAN SA2627.pdf",
+          "pdfPages": [
+            93,
+            94
+          ],
+          "printedPages": [
+            87,
+            88
+          ]
+        }
+      ]
+    },
+    {
+      "id": "CIC331",
+      "name": "Machine Learning",
+      "credits": 3,
+      "description": "The course introduces data learning methods and machine learning concepts. It covers supervised and unsupervised learning basics. Students learn dataset characteristics, feature and algorithm selection, model evaluation, and optimization. They practice constructing models using libraries/tools for datasets and case studies.",
+      "outcomes": [
+        "Explain concepts, theories and implementation of machine learning techniques",
+        "Construct machine learning models by integrating machine learning libraries and tools.",
+        "Design relevant machine learning solutions for typical real-world problems.",
+        "Demonstrate understanding of mathematical concepts of machine learning, relating to linear algebra, probability, and calculus."
+      ],
+      "programmeIds": [
+        "US6481002",
+        "US6481003"
+      ],
+      "skills": [],
+      "prerequisites": [],
+      "offerings": [],
+      "mappingStatus": "Pending review",
+      "prerequisiteStatus": "Not transcribed",
+      "source": "USM SA2627, US6481002, printed pp. 83, 84",
+      "sources": [
+        {
+          "programmeId": "US6481002",
+          "sourceFile": "US6481002 SARJANA MUDA KEJURUTERAAN PERISIAN DENGAN KEPUJIAN SA2627.pdf",
+          "pdfPages": [
+            89,
+            90
+          ],
+          "printedPages": [
+            83,
+            84
+          ]
+        },
+        {
+          "programmeId": "US6481003",
+          "sourceFile": "US6481003 SARJANA MUDA SAINS KOMPUTER PERKOMPUTERAN CERDAS DENGAN KEPUJIAN SA2627.pdf",
+          "pdfPages": [
+            90
+          ],
+          "printedPages": [
+            83
+          ]
+        }
+      ]
+    },
+    {
+      "id": "CIC332",
+      "name": "Natural Language Processing",
+      "credits": 3,
+      "description": "Students will be introduced to the approaches in extracting and processing text and speech features, word morphology, syntactic structure, and semantic to be used in problems such as classification, sequence modeling/prediction (e.g. machine translation), etc. Some recent deep learning techniques in NLP will also be discussed.",
+      "outcomes": [
+        "Apply NLP approaches such as feature extraction, morphology analysis, sentence parsing, modeling grammar and semantics to text and speech processing.",
+        "Construct natural language processing and deep learning components in problems involving prediction, classification and sequence modeling in text and speech.",
+        "Design solutions using natural language processing and deep learning tecniques for problems in text and speech analytics."
+      ],
+      "programmeIds": [
+        "US6481002",
+        "US6481003"
+      ],
+      "skills": [],
+      "prerequisites": [],
+      "offerings": [],
+      "mappingStatus": "Pending review",
+      "prerequisiteStatus": "Not transcribed",
+      "source": "USM SA2627, US6481002, printed pp. 84",
+      "sources": [
+        {
+          "programmeId": "US6481002",
+          "sourceFile": "US6481002 SARJANA MUDA KEJURUTERAAN PERISIAN DENGAN KEPUJIAN SA2627.pdf",
+          "pdfPages": [
+            90
+          ],
+          "printedPages": [
+            84
+          ]
+        },
+        {
+          "programmeId": "US6481003",
+          "sourceFile": "US6481003 SARJANA MUDA SAINS KOMPUTER PERKOMPUTERAN CERDAS DENGAN KEPUJIAN SA2627.pdf",
+          "pdfPages": [
+            90,
+            91
+          ],
+          "printedPages": [
+            83,
+            84
+          ]
+        }
+      ]
+    },
+    {
+      "id": "CIC333",
+      "name": "Computational Intelligence",
+      "credits": 3,
+      "description": "This course focuses on the fundamental concepts and algorithms of computational intelligence (CI), including fuzzy logic, fuzzy control, neural networks and evolutionary computation. Students engage in a series of lectures, assignments and hands-on experiments. Students learn how to tackle CI issues by applying various CI algorithms to extract the knowledge from the model and evaluate the model performance and the extracted knowledge. By doing this, students can learn the theories and process data through the existing CI models. Various knowledge sources that are relevant to computational intelligence problems will be discussed. Students will also be exposed to advanced knowledge representation and reasoning approaches.",
+      "outcomes": [
+        "Explain concepts, theories and implementation of computational intelligence techniques.",
+        "Implement selected CI algorithms and apply them to benchmark datasets.",
+        "Analyze problems and propose solutions using computational intelligence techniques."
+      ],
+      "programmeIds": [
+        "US6481002",
+        "US6481003"
+      ],
+      "skills": [],
+      "prerequisites": [],
+      "offerings": [],
+      "mappingStatus": "Pending review",
+      "prerequisiteStatus": "Not transcribed",
+      "source": "USM SA2627, US6481002, printed pp. 84",
+      "sources": [
+        {
+          "programmeId": "US6481002",
+          "sourceFile": "US6481002 SARJANA MUDA KEJURUTERAAN PERISIAN DENGAN KEPUJIAN SA2627.pdf",
+          "pdfPages": [
+            90
+          ],
+          "printedPages": [
+            84
+          ]
+        },
+        {
+          "programmeId": "US6481003",
+          "sourceFile": "US6481003 SARJANA MUDA SAINS KOMPUTER PERKOMPUTERAN CERDAS DENGAN KEPUJIAN SA2627.pdf",
+          "pdfPages": [
+            91
+          ],
+          "printedPages": [
+            84
+          ]
+        }
+      ]
+    },
+    {
+      "id": "CIC334",
+      "name": "Business Analytics",
+      "credits": 3,
+      "description": "This course introduces concepts, technologies and theories related to business intelligence and analytics for entrepreneurial decision support. The learning outcomes would lead to the understanding, innovative application and exploitation of the current service-oriented software tools, techniques and approaches related to descriptive analytics, predictive analytics, generative analytics and prescriptive analytics.",
+      "outcomes": [
+        "Demonstrate concepts, technologies and theories related to business intelligence and analytics for business decision making.",
+        "Construct models relevant to business intelligence and analytics using appropriate technology and software.",
+        "Analyse technologies, applications, and approaches related to descriptive analytics, predictive analytics, and prescriptive analytics for business decision making."
+      ],
+      "programmeIds": [
+        "US6481002",
+        "US6481003"
+      ],
+      "skills": [],
+      "prerequisites": [],
+      "offerings": [],
+      "mappingStatus": "Pending review",
+      "prerequisiteStatus": "Not transcribed",
+      "source": "USM SA2627, US6481002, printed pp. 85",
+      "sources": [
+        {
+          "programmeId": "US6481002",
+          "sourceFile": "US6481002 SARJANA MUDA KEJURUTERAAN PERISIAN DENGAN KEPUJIAN SA2627.pdf",
+          "pdfPages": [
+            91
+          ],
+          "printedPages": [
+            85
+          ]
+        },
+        {
+          "programmeId": "US6481003",
+          "sourceFile": "US6481003 SARJANA MUDA SAINS KOMPUTER PERKOMPUTERAN CERDAS DENGAN KEPUJIAN SA2627.pdf",
+          "pdfPages": [
+            91
+          ],
+          "printedPages": [
+            84
+          ]
+        }
+      ]
+    },
+    {
+      "id": "CIC431",
+      "name": "Internet of Things",
+      "credits": 3,
+      "description": "This course offers a timely opportunity to familiarise students with the fundamental principles and primary issues that define IoT. Students will learn the versatility of components that can be integrated into such systems, as well as the diversity of data types produced by the IoT edge-nodes. The successful development of IoT applications also requires communication between different levels (layers) of IoT architectures with the associated security and privacy issues.",
+      "outcomes": [
+        "Explain the interaction between software and hardware in an IoT system",
+        "Build efficient and manageable IoT system by applying technical knowledge with actual practice",
+        "Analyse the constraint of IoT system and importance of the security, trust, privacy issues and preventive measure for IoT"
+      ],
+      "programmeIds": [
+        "US6481002",
+        "US6481003"
+      ],
+      "skills": [],
+      "prerequisites": [],
+      "offerings": [],
+      "mappingStatus": "Pending review",
+      "prerequisiteStatus": "Not transcribed",
+      "source": "USM SA2627, US6481002, printed pp. 88",
+      "sources": [
+        {
+          "programmeId": "US6481002",
+          "sourceFile": "US6481002 SARJANA MUDA KEJURUTERAAN PERISIAN DENGAN KEPUJIAN SA2627.pdf",
+          "pdfPages": [
+            94
+          ],
+          "printedPages": [
+            88
+          ]
+        },
+        {
+          "programmeId": "US6481003",
+          "sourceFile": "US6481003 SARJANA MUDA SAINS KOMPUTER PERKOMPUTERAN CERDAS DENGAN KEPUJIAN SA2627.pdf",
+          "pdfPages": [
+            93
+          ],
+          "printedPages": [
+            86
+          ]
+        }
+      ]
+    },
+    {
+      "id": "CIC432",
+      "name": "Computer Vision",
+      "credits": 3,
+      "description": "This course provides fundamental concepts and mathematical concepts in computer vision, including fundamental to digital image, image processing, feature extraction, pattern recognition and deep learning. In addition, it will expose students to applications of the computer vision methods in various area and technologies",
+      "outcomes": [
+        "Analyze the fundamental and mathematical concepts of computer vision methods, including digital image attributes, preprocessing, feature extraction, segmentation and deep learning.",
+        "Construct an application showcasing computer vision capabilities.",
+        "Evaluate related computer vision applications' performance with appropriate datasets."
+      ],
+      "programmeIds": [
+        "US6481002",
+        "US6481003"
+      ],
+      "skills": [],
+      "prerequisites": [],
+      "offerings": [],
+      "mappingStatus": "Pending review",
+      "prerequisiteStatus": "Not transcribed",
+      "source": "USM SA2627, US6481002, printed pp. 88",
+      "sources": [
+        {
+          "programmeId": "US6481002",
+          "sourceFile": "US6481002 SARJANA MUDA KEJURUTERAAN PERISIAN DENGAN KEPUJIAN SA2627.pdf",
+          "pdfPages": [
+            94
+          ],
+          "printedPages": [
+            88
+          ]
+        },
+        {
+          "programmeId": "US6481003",
+          "sourceFile": "US6481003 SARJANA MUDA SAINS KOMPUTER PERKOMPUTERAN CERDAS DENGAN KEPUJIAN SA2627.pdf",
+          "pdfPages": [
+            93
+          ],
+          "printedPages": [
+            86
+          ]
+        }
+      ]
+    },
+    {
+      "id": "CKC111",
+      "name": "Discrete Structures",
+      "credits": 3,
+      "description": "Discrete structure is the study of mathematical structures that are fundamentally discrete which serves as a fundamental concept in Computer Science study. Topics include sets, sequences, number systems, matrices, pigeonhole principle, discrete probability, mathematical inductions, recurrence relations, relations, trees, graphs, and finite state machines.",
+      "outcomes": [
+        "Apply the right mathematical structures to be used in problem representation by using the concepts and characteristics of mathematical structures.",
+        "Use algorithms and techniques in discrete problem solving.",
+        "Demonstrate numeracy skill in mathematical structure to solve various domain problems."
+      ],
+      "programmeIds": [
+        "US6481002",
+        "US6481003",
+        "US6481004"
+      ],
+      "skills": [],
+      "prerequisites": [],
+      "offerings": [],
+      "mappingStatus": "Pending review",
+      "prerequisiteStatus": "Not transcribed",
+      "source": "USM SA2627, US6481002, printed pp. 78",
+      "sources": [
+        {
+          "programmeId": "US6481002",
+          "sourceFile": "US6481002 SARJANA MUDA KEJURUTERAAN PERISIAN DENGAN KEPUJIAN SA2627.pdf",
+          "pdfPages": [
+            84
+          ],
+          "printedPages": [
+            78
+          ]
+        },
+        {
+          "programmeId": "US6481003",
+          "sourceFile": "US6481003 SARJANA MUDA SAINS KOMPUTER PERKOMPUTERAN CERDAS DENGAN KEPUJIAN SA2627.pdf",
+          "pdfPages": [
+            85
+          ],
+          "printedPages": [
+            78
+          ]
+        },
+        {
+          "programmeId": "US6481004",
+          "sourceFile": "US6481004 SARJANA MUDA SAINS KOMPUTER INFRASTRUKTUR KOMPUTERAN DENGAN KEPUJIAN SA2627.pdf",
+          "pdfPages": [
+            84
+          ],
+          "printedPages": [
+            77
+          ]
+        }
+      ]
+    },
+    {
+      "id": "CKC112",
+      "name": "Object-Oriented Programming",
+      "credits": 3,
+      "description": "This course introduces object-oriented programming to students with a background in the procedural paradigm. It introduces the object-oriented programming paradigm, focusing on encapsulation, inheritance, polymorphism and abstraction, with a gentle introdu ction to object-oriented analysis and design fundamentals. Other topics include building games using object-oriented programming, and standard template library in C++.",
+      "outcomes": [
+        "Use accurate object-oriented programming for problem solving using C++",
+        "Construct object-oriented programming with the appropriate data structures",
+        "Analyze requirements and design for object-oriented programming and problem solving."
+      ],
+      "programmeIds": [
+        "US6481002",
+        "US6481003",
+        "US6481004"
+      ],
+      "skills": [],
+      "prerequisites": [],
+      "offerings": [],
+      "mappingStatus": "Pending review",
+      "prerequisiteStatus": "Not transcribed",
+      "source": "USM SA2627, US6481004, printed pp. 77, 78",
+      "sources": [
+        {
+          "programmeId": "US6481002",
+          "sourceFile": "US6481002 SARJANA MUDA KEJURUTERAAN PERISIAN DENGAN KEPUJIAN SA2627.pdf",
+          "pdfPages": [
+            85
+          ],
+          "printedPages": [
+            79
+          ]
+        },
+        {
+          "programmeId": "US6481004",
+          "sourceFile": "US6481004 SARJANA MUDA SAINS KOMPUTER INFRASTRUKTUR KOMPUTERAN DENGAN KEPUJIAN SA2627.pdf",
+          "pdfPages": [
+            84,
+            85
+          ],
+          "printedPages": [
+            77,
+            78
+          ]
+        }
+      ]
+    },
+    {
+      "id": "CKC113",
+      "name": "Fundamental of Artificial Intelligence",
+      "credits": 3,
+      "description": "This course introduces basic logic concepts and techniques in constructing and evaluating arguments including forming a standard argument, differentiating validity of argument, applying rules to prove validity of arguments. In addition, it also exposes students to fundamentals of artificial intelligence, including search strategies, games, knowledge representation and reasoning, and trends in artificial intelligence.",
+      "outcomes": [
+        "Explain the basic concept of artificial intelligence and its applications.",
+        "Analyze the fundamental approaches of artificial intelligence that includes search strategies, knowledge representation and reasoning, and machine learning in problem solving.",
+        "Demonstrate effective communication skill in presenting the case study in artificial intelligence application."
+      ],
+      "programmeIds": [
+        "US6481003",
+        "US6481004"
+      ],
+      "skills": [],
+      "prerequisites": [],
+      "offerings": [],
+      "mappingStatus": "Pending review",
+      "prerequisiteStatus": "Not transcribed",
+      "source": "USM SA2627, US6481003, printed pp. 78",
+      "sources": [
+        {
+          "programmeId": "US6481003",
+          "sourceFile": "US6481003 SARJANA MUDA SAINS KOMPUTER PERKOMPUTERAN CERDAS DENGAN KEPUJIAN SA2627.pdf",
+          "pdfPages": [
+            85
+          ],
+          "printedPages": [
+            78
+          ]
+        },
+        {
+          "programmeId": "US6481004",
+          "sourceFile": "US6481004 SARJANA MUDA SAINS KOMPUTER INFRASTRUKTUR KOMPUTERAN DENGAN KEPUJIAN SA2627.pdf",
+          "pdfPages": [
+            85
+          ],
+          "printedPages": [
+            78
+          ]
+        }
+      ]
+    },
+    {
+      "id": "CKC211",
+      "name": "Foundations of Software Engineering",
+      "credits": 3,
+      "description": "The first part of the course introduces methods of learning from data and explains the concepts behind various machine learning techniques. The course covers the basics of both supervised and unsupervised learning paradigms. Students will learn to identify the characteristics of datasets, select features and machine learning algorithms, evaluate the performance of the machine learning models, and work on how to get the best performance. Students will also practice to construct machine learning models by integrating machine learning libraries and tools for various datasets and case studies. The second part of the course introduces the various techniques of computational intelligence. Various knowledge sources that are relevant to computational intelligence problems will be discussed. Students will also be exposed to advanced knowledge representation and reasoning approaches.",
+      "outcomes": [
+        "Distinguish the basic concepts of software engineering principles, requirements engineering, software system development processes, process and evolution of systems, and project management.",
+        "Differentiate the different phases of software development.",
+        "Demonstrate relevant leadership skills in a team to manage a system development project. (Leadership Skills)",
+        "Display planning and digital skills using project management tools for the systems development process through a group project."
+      ],
+      "programmeIds": [
+        "US6481003",
+        "US6481004"
+      ],
+      "skills": [],
+      "prerequisites": [],
+      "offerings": [],
+      "mappingStatus": "Pending review",
+      "prerequisiteStatus": "Not transcribed",
+      "source": "USM SA2627, US6481003, printed pp. 80",
+      "sources": [
+        {
+          "programmeId": "US6481003",
+          "sourceFile": "US6481003 SARJANA MUDA SAINS KOMPUTER PERKOMPUTERAN CERDAS DENGAN KEPUJIAN SA2627.pdf",
+          "pdfPages": [
+            87
+          ],
+          "printedPages": [
+            80
+          ]
+        },
+        {
+          "programmeId": "US6481004",
+          "sourceFile": "US6481004 SARJANA MUDA SAINS KOMPUTER INFRASTRUKTUR KOMPUTERAN DENGAN KEPUJIAN SA2627.pdf",
+          "pdfPages": [
+            86
+          ],
+          "printedPages": [
+            79
+          ]
+        }
+      ]
+    },
+    {
+      "id": "CKC212",
+      "name": "Data Structures",
+      "credits": 3,
+      "description": "This course introduces students to data structures e.g. lists, struct, tuple, stacks, queues, binary trees, m-way trees, heap, graphs, and hash tables. It strengthens the programming language skills in recursion and object oriented design. This course gives fundamental knowledge on abstract data types and data structures in problem solving.",
+      "outcomes": [
+        "Use data structures in problem solving.",
+        "Construct a program to solve a problem with the appropriate data structures.",
+        "Analyze requirements and design for data structure programming and problem solving."
+      ],
+      "programmeIds": [
+        "US6481003",
+        "US6481004"
+      ],
+      "skills": [],
+      "prerequisites": [],
+      "offerings": [],
+      "mappingStatus": "Pending review",
+      "prerequisiteStatus": "Not transcribed",
+      "source": "USM SA2627, US6481003, printed pp. 80",
+      "sources": [
+        {
+          "programmeId": "US6481003",
+          "sourceFile": "US6481003 SARJANA MUDA SAINS KOMPUTER PERKOMPUTERAN CERDAS DENGAN KEPUJIAN SA2627.pdf",
+          "pdfPages": [
+            87
+          ],
+          "printedPages": [
+            80
+          ]
+        },
+        {
+          "programmeId": "US6481004",
+          "sourceFile": "US6481004 SARJANA MUDA SAINS KOMPUTER INFRASTRUKTUR KOMPUTERAN DENGAN KEPUJIAN SA2627.pdf",
+          "pdfPages": [
+            87
+          ],
+          "printedPages": [
+            80
+          ]
+        }
+      ]
+    },
+    {
+      "id": "CKC213",
+      "name": "Algorithms and Complexity",
+      "credits": 3,
+      "description": "This course explores algorithm and computational model complexities. Specifically, it introduces students to Big-O notation, asymptotic analysis, algorithm design strategies, and computational models like state machines and Turing machines. Students will gain insights into complexities of functions in data structures and algorithms and able to tackle complex computational challenges effectively.",
+      "outcomes": [
+        "Apply various algorithms or computational models in problem solving.",
+        "Design algorithms or computational models in problem solving.",
+        "Perform complexity analysis of algorithms or computational models through experiment.",
+        "Present the analysis an algorithm or computational model."
+      ],
+      "programmeIds": [
+        "US6481003",
+        "US6481004"
+      ],
+      "skills": [],
+      "prerequisites": [],
+      "offerings": [],
+      "mappingStatus": "Pending review",
+      "prerequisiteStatus": "Not transcribed",
+      "source": "USM SA2627, US6481003, printed pp. 80, 81",
+      "sources": [
+        {
+          "programmeId": "US6481003",
+          "sourceFile": "US6481003 SARJANA MUDA SAINS KOMPUTER PERKOMPUTERAN CERDAS DENGAN KEPUJIAN SA2627.pdf",
+          "pdfPages": [
+            87,
+            88
+          ],
+          "printedPages": [
+            80,
+            81
+          ]
+        },
+        {
+          "programmeId": "US6481004",
+          "sourceFile": "US6481004 SARJANA MUDA SAINS KOMPUTER INFRASTRUKTUR KOMPUTERAN DENGAN KEPUJIAN SA2627.pdf",
+          "pdfPages": [
+            87
+          ],
+          "printedPages": [
+            80
+          ]
+        }
+      ]
+    },
+    {
+      "id": "CKC214",
+      "name": "Introduction to Security",
+      "credits": 3,
+      "description": "This course introduces basic security principles in computing with a focus on security policy and governance; legal, ethical and professional issues; security technology; basic cryptography; physical and personal safety. Students will learn to protect systems from threats, ensure data integrity and confidentiality, and understand aspects of secure software development.",
+      "outcomes": [
+        "Apply appropriate security principles and practices in the use or development of computer systems or information systems.",
+        "Evaluate appropriate and relevant security schemes, frameworks, policies, models, blueprints, designs, architectures and security technologies for computer or information systems.ormation security assurance in modern organization.",
+        "Justifies the use of various technologies, as well as the correct principles and ethics for the development of software or information systems."
+      ],
+      "programmeIds": [
+        "US6481003",
+        "US6481004"
+      ],
+      "skills": [],
+      "prerequisites": [],
+      "offerings": [],
+      "mappingStatus": "Pending review",
+      "prerequisiteStatus": "Not transcribed",
+      "source": "USM SA2627, US6481003, printed pp. 81",
+      "sources": [
+        {
+          "programmeId": "US6481003",
+          "sourceFile": "US6481003 SARJANA MUDA SAINS KOMPUTER PERKOMPUTERAN CERDAS DENGAN KEPUJIAN SA2627.pdf",
+          "pdfPages": [
+            88
+          ],
+          "printedPages": [
+            81
+          ]
+        },
+        {
+          "programmeId": "US6481004",
+          "sourceFile": "US6481004 SARJANA MUDA SAINS KOMPUTER INFRASTRUKTUR KOMPUTERAN DENGAN KEPUJIAN SA2627.pdf",
+          "pdfPages": [
+            87
+          ],
+          "printedPages": [
+            80
+          ]
+        }
+      ]
+    },
+    {
+      "id": "CKC311",
+      "name": "Specialised Platform Development",
+      "credits": 3,
+      "description": "This course introduces system in resource allocation and monitoring, scheduling and performance evaluation. It also provides the knowledge and skills of web programming, mobile programming, and backend computing. At the end of this course, students are able to construct a specilized backend system using latest technologies in software development.",
+      "outcomes": [
+        "Analyze concepts and current technologies related to Web-based application \"Show how the components of system architecture contribute to improving its performance.\"",
+        "Compare web programming, mobile programming, and back-end programming with general-purpose programming in software development.",
+        "Construct a specialized backend system that can interact with frontend in web, mobile, or desktop."
+      ],
+      "programmeIds": [
+        "US6481003",
+        "US6481004"
+      ],
+      "skills": [],
+      "prerequisites": [],
+      "offerings": [],
+      "mappingStatus": "Pending review",
+      "prerequisiteStatus": "Not transcribed",
+      "source": "USM SA2627, US6481003, printed pp. 81",
+      "sources": [
+        {
+          "programmeId": "US6481003",
+          "sourceFile": "US6481003 SARJANA MUDA SAINS KOMPUTER PERKOMPUTERAN CERDAS DENGAN KEPUJIAN SA2627.pdf",
+          "pdfPages": [
+            88
+          ],
+          "printedPages": [
+            81
+          ]
+        },
+        {
+          "programmeId": "US6481004",
+          "sourceFile": "US6481004 SARJANA MUDA SAINS KOMPUTER INFRASTRUKTUR KOMPUTERAN DENGAN KEPUJIAN SA2627.pdf",
+          "pdfPages": [
+            88
+          ],
+          "printedPages": [
+            81
+          ]
+        }
+      ]
+    },
+    {
+      "id": "CKC312",
+      "name": "Human-Computer Interaction",
+      "credits": 3,
+      "description": "This course introduces principles and methodologies involved in creating user-centered designs. Students will learn to analyze user needs, design intuitive interfaces, and evaluate their effectiveness using various usability testing methods. The curriculum covers a wide range of topics including cognitive psychology, user experience (UX) design, accessibility, and the use of modern tools and technologies for prototyping and testing.",
+      "outcomes": [
+        "Apply the latest Human-computer interaction (HCI) principles in designing, assessing and implementing interactive computing systems.",
+        "Construct an user friendly and attractive graphical user interface that incorporates visualization techniques using a standard Application Programming Interface (API).",
+        "Evaluate a user interface, considering the context of use, stakeholder needs, state- of-the-art response interaction times, and design modalities taking into account universal access, inclusiveness, assistive technologies and culture-sensitive design."
+      ],
+      "programmeIds": [
+        "US6481003",
+        "US6481004"
+      ],
+      "skills": [],
+      "prerequisites": [],
+      "offerings": [],
+      "mappingStatus": "Pending review",
+      "prerequisiteStatus": "Not transcribed",
+      "source": "USM SA2627, US6481003, printed pp. 81, 82",
+      "sources": [
+        {
+          "programmeId": "US6481003",
+          "sourceFile": "US6481003 SARJANA MUDA SAINS KOMPUTER PERKOMPUTERAN CERDAS DENGAN KEPUJIAN SA2627.pdf",
+          "pdfPages": [
+            88,
+            89
+          ],
+          "printedPages": [
+            81,
+            82
+          ]
+        },
+        {
+          "programmeId": "US6481004",
+          "sourceFile": "US6481004 SARJANA MUDA SAINS KOMPUTER INFRASTRUKTUR KOMPUTERAN DENGAN KEPUJIAN SA2627.pdf",
+          "pdfPages": [
+            88
+          ],
+          "printedPages": [
+            81
+          ]
+        }
+      ]
+    },
+    {
+      "id": "CKC313",
+      "name": "Computer Graphic and Visualisation",
+      "credits": 3,
+      "description": "This course provides comprehensive knowledge of Computer Graphics and Visual Computing. The course introduces graphics systems and models, graphics programming, input and interaction in interactive graphics. Geometric objects, transformations and viewing transformation are covered. The course concludes with discussion on shading, discrete-techniques, implementation of graphics primitives, modelling and visualization techniques.",
+      "outcomes": [
+        "Explain the development, applications, models, systems and algorithms in computer graphics and visualisation.",
+        "Construct graphics program using standard graphics API for a local organization/simple graphics application",
+        "Analyse basic computer graphics & visualization algorithms and techniques that considers the context of use, state-of-the-art response interaction times, and design modalities."
+      ],
+      "programmeIds": [
+        "US6481003",
+        "US6481004"
+      ],
+      "skills": [],
+      "prerequisites": [],
+      "offerings": [],
+      "mappingStatus": "Pending review",
+      "prerequisiteStatus": "Not transcribed",
+      "source": "USM SA2627, US6481003, printed pp. 82",
+      "sources": [
+        {
+          "programmeId": "US6481003",
+          "sourceFile": "US6481003 SARJANA MUDA SAINS KOMPUTER PERKOMPUTERAN CERDAS DENGAN KEPUJIAN SA2627.pdf",
+          "pdfPages": [
+            89
+          ],
+          "printedPages": [
+            82
+          ]
+        },
+        {
+          "programmeId": "US6481004",
+          "sourceFile": "US6481004 SARJANA MUDA SAINS KOMPUTER INFRASTRUKTUR KOMPUTERAN DENGAN KEPUJIAN SA2627.pdf",
+          "pdfPages": [
+            88,
+            89
+          ],
+          "printedPages": [
+            81,
+            82
+          ]
+        }
+      ]
+    },
+    {
+      "id": "CKC314",
+      "name": "Parallel and Cloud Computing",
+      "credits": 3,
+      "description": "This course focuses on concepts and principles in the design and implementation of parallel and cloud computing. Students will be exposed to parallel architecture, data search, memory-sharing programming, communication and parallel modeling design. The course also covers parallel programming on the graphics processing unit. For cloud computing, the course covers the evolution of cloud computing, cross-layer communication, working status and machine conditions, cloud service models, cloud system architecture, resource allocation and scheduling, enrichment and isolation, cloud computing practical skills and titles -advanced title.",
+      "outcomes": [
+        "Apply the concepts of parallel paradigm and cloud computing in the context of computational problem solving",
+        "Construct parallel programs using different parallel platforms and basic cloud services",
+        "Analyse issues in designing and developing parallel applications and cloud applications by using cloud services"
+      ],
+      "programmeIds": [
+        "US6481003",
+        "US6481004"
+      ],
+      "skills": [],
+      "prerequisites": [],
+      "offerings": [],
+      "mappingStatus": "Pending review",
+      "prerequisiteStatus": "Not transcribed",
+      "source": "USM SA2627, US6481003, printed pp. 82, 83",
+      "sources": [
+        {
+          "programmeId": "US6481003",
+          "sourceFile": "US6481003 SARJANA MUDA SAINS KOMPUTER PERKOMPUTERAN CERDAS DENGAN KEPUJIAN SA2627.pdf",
+          "pdfPages": [
+            89,
+            90
+          ],
+          "printedPages": [
+            82,
+            83
+          ]
+        },
+        {
+          "programmeId": "US6481004",
+          "sourceFile": "US6481004 SARJANA MUDA SAINS KOMPUTER INFRASTRUKTUR KOMPUTERAN DENGAN KEPUJIAN SA2627.pdf",
+          "pdfPages": [
+            89
+          ],
+          "printedPages": [
+            82
+          ]
+        }
+      ]
+    },
+    {
+      "id": "CKC411",
+      "name": "Social Issues and Professional Practice",
+      "credits": 3,
+      "description": "A course on social issues and professional practice typically aims to equip students with the knowledge, skills, and perspectives necessary to understand, engage with, and address social issues within their professional roles in the computing industry.",
+      "outcomes": [
+        "Resolve for a group of professionals an innovative computer system by using audience specific language and examples to illustrate the group’s needs.",
+        "Propose a document that addresses the effect of societal change due to technology and is helpful to others.",
+        "Integrate entreprenurship knowledge to develop a program for a local organization.",
+        "Perform a system analysis for a local organisation and present the results to the organisation in a non technical way."
+      ],
+      "programmeIds": [
+        "US6481003",
+        "US6481004"
+      ],
+      "skills": [],
+      "prerequisites": [],
+      "offerings": [],
+      "mappingStatus": "Pending review",
+      "prerequisiteStatus": "Not transcribed",
+      "source": "USM SA2627, US6481003, printed pp. 85",
+      "sources": [
+        {
+          "programmeId": "US6481003",
+          "sourceFile": "US6481003 SARJANA MUDA SAINS KOMPUTER PERKOMPUTERAN CERDAS DENGAN KEPUJIAN SA2627.pdf",
+          "pdfPages": [
+            92
+          ],
+          "printedPages": [
+            85
+          ]
+        },
+        {
+          "programmeId": "US6481004",
+          "sourceFile": "US6481004 SARJANA MUDA SAINS KOMPUTER INFRASTRUKTUR KOMPUTERAN DENGAN KEPUJIAN SA2627.pdf",
+          "pdfPages": [
+            91
+          ],
+          "printedPages": [
+            84
+          ]
+        }
+      ]
+    },
+    {
+      "id": "CKS121",
+      "name": "Software Requirement",
+      "credits": 3,
+      "description": "This course provides an intensive focus on conceptual and practical aspect in carrying a good software requirement phase in software product development. Software requirement is an early phase of any software product development and several key topics are covered specifically on two main tasks namely elicitation stage and modeling stage.",
+      "outcomes": [
+        "Explain the basic concepts of Software Requirement Engineering including its four core activities such as elicitation, negotiation, documentation, validation and management",
+        "Analyze the requirement engineering activities and software model that can be used to identify software requirements.",
+        "Organize suitable methods and techniques for gathering software requirement for system development project using a suitable requirement engineering tools."
+      ],
+      "programmeIds": [
+        "US6481002"
+      ],
+      "skills": [],
+      "prerequisites": [],
+      "offerings": [],
+      "mappingStatus": "Pending review",
+      "prerequisiteStatus": "Not transcribed",
+      "source": "USM SA2627, US6481002, printed pp. 79",
+      "sources": [
+        {
+          "programmeId": "US6481002",
+          "sourceFile": "US6481002 SARJANA MUDA KEJURUTERAAN PERISIAN DENGAN KEPUJIAN SA2627.pdf",
+          "pdfPages": [
+            85
+          ],
+          "printedPages": [
+            79
+          ]
+        }
+      ]
+    },
+    {
+      "id": "CKS221",
+      "name": "Software Architecture and Design",
+      "credits": 3,
+      "description": "This course provides an overview of software design components, including architecture, interfaces, components, and databases. Emphasis is placed on software architecture, exploring its structure, viewpoints, and styles derived from software requirements specifications. Learners engage in evaluating and contrasting different design options to meet both functional and non-functional requirements. They develop high-level system designs by integrating architectural and design patterns, with an emphasis on clarity for non-computing stakeholders. Additionally, the course covers software testing methodologies focused on ensuring quality attributes within software systems. The primary deliverable is a comprehensive software design document",
+      "outcomes": [
+        "Explain the concepts of software architecture, software design, software structures, viewpoints and styles",
+        "Analyze design quality and techniques that appropriate to the system requirements.",
+        "Produce a high-level design of specific subsystems by considering architectural and design patterns and principles that satisfy functional and non-functional requirements which is presentable to non-computing audiences."
+      ],
+      "programmeIds": [
+        "US6481002"
+      ],
+      "skills": [],
+      "prerequisites": [],
+      "offerings": [],
+      "mappingStatus": "Pending review",
+      "prerequisiteStatus": "Not transcribed",
+      "source": "USM SA2627, US6481002, printed pp. 80, 81",
+      "sources": [
+        {
+          "programmeId": "US6481002",
+          "sourceFile": "US6481002 SARJANA MUDA KEJURUTERAAN PERISIAN DENGAN KEPUJIAN SA2627.pdf",
+          "pdfPages": [
+            86,
+            87
+          ],
+          "printedPages": [
+            80,
+            81
+          ]
+        }
+      ]
+    },
+    {
+      "id": "CKS222",
+      "name": "Software Process and Life Cycle",
+      "credits": 3,
+      "description": "This course covers software processes, including modelling, lifecycle models, management, deployment, and improvement. It introduces classical, plan-driven, hybrid, and agile approaches, serving as a reference for software process models and notations. The course also explores fundamental principles and current trends in software engineering and processes.",
+      "outcomes": [
+        "Demonstrate understanding of software theory, concepts and practices to effectively support software development.",
+        "Analyze the techniques for software process management, focusing on deployment, governance and continuous improvement.",
+        "Explain the fundamental principles of software processes and identify emerging trends in software engineering and process management."
+      ],
+      "programmeIds": [
+        "US6481002"
+      ],
+      "skills": [],
+      "prerequisites": [],
+      "offerings": [],
+      "mappingStatus": "Pending review",
+      "prerequisiteStatus": "Not transcribed",
+      "source": "USM SA2627, US6481002, printed pp. 81",
+      "sources": [
+        {
+          "programmeId": "US6481002",
+          "sourceFile": "US6481002 SARJANA MUDA KEJURUTERAAN PERISIAN DENGAN KEPUJIAN SA2627.pdf",
+          "pdfPages": [
+            87
+          ],
+          "printedPages": [
+            81
+          ]
+        }
+      ]
+    },
+    {
+      "id": "CKS223",
+      "name": "Software Construction Design",
+      "credits": 3,
+      "description": "This course introduced students to software construction, which involves navigating complexity through modern development practices and modeling. It encompasses software design emphasizing Object-Oriented Design (OOD) and defensive programming. Thorough documentation, including self-documenting code, helps to manage the construction process and promotes reliable and maintainable software solutions.",
+      "outcomes": [
+        "Untuk memahami reka bentuk pembinaan perisian moden",
+        "Untuk menggariskan reka bentuk berorientasikan objek dan reka bentuk pengaturcaraan defensif dalam reka bentuk pembinaan perisian",
+        "Untuk bekerja secara kolaboratif dalam projek reka bentuk pembinaan perisian dalam kumpulan"
+      ],
+      "programmeIds": [
+        "US6481002"
+      ],
+      "skills": [],
+      "prerequisites": [],
+      "offerings": [],
+      "mappingStatus": "Pending review",
+      "prerequisiteStatus": "Not transcribed",
+      "source": "USM SA2627, US6481002, printed pp. 81",
+      "sources": [
+        {
+          "programmeId": "US6481002",
+          "sourceFile": "US6481002 SARJANA MUDA KEJURUTERAAN PERISIAN DENGAN KEPUJIAN SA2627.pdf",
+          "pdfPages": [
+            87
+          ],
+          "printedPages": [
+            81
+          ]
+        }
+      ]
+    },
+    {
+      "id": "CKS224",
+      "name": "Behavioural Software Engineering",
+      "credits": 3,
+      "description": "In this course, students must demonstrate teamwork, critical thinking, writing and oral communication, and time management skills to complete a software engineering-related problem, considering the economic, social, legal, and/or environmental impacts of working with different stakeholders. Students must able to acquire the right learning resources and reflect upon their learning.",
+      "outcomes": [
+        "Distinguish the impact of economic, social, and/or environmental factors on complex problem-solving.",
+        "Propose a solution for a complex problem by considering the needs of stakeholders from diverse cultures, needs and/or geographic locations and conforms to professional and ethical expectations.",
+        "Demonstrate relevant oral and/or written communication skills to solve a software-related problem by collaborating and engaging with other team members."
+      ],
+      "programmeIds": [
+        "US6481002"
+      ],
+      "skills": [],
+      "prerequisites": [],
+      "offerings": [],
+      "mappingStatus": "Pending review",
+      "prerequisiteStatus": "Not transcribed",
+      "source": "USM SA2627, US6481002, printed pp. 81, 82",
+      "sources": [
+        {
+          "programmeId": "US6481002",
+          "sourceFile": "US6481002 SARJANA MUDA KEJURUTERAAN PERISIAN DENGAN KEPUJIAN SA2627.pdf",
+          "pdfPages": [
+            87,
+            88
+          ],
+          "printedPages": [
+            81,
+            82
+          ]
+        }
+      ]
+    },
+    {
+      "id": "CKS321",
+      "name": "Software Construction Evaluation",
+      "credits": 3,
+      "description": "This course focuses on the evaluation of software construction practices to ensure the development of high-quality, efficient, and maintainable of software systems. Various aspects of software construction, including quality assessment, collaborative development, testing, debugging, refactoring, and code tuning strategies are explored.",
+      "outcomes": [
+        "Untuk memahami penilaian pembinaan perisian.",
+        "Untuk mengenal pasti teknik dan strategi penilaian pembinaan perisian dalam sistem perisian.",
+        "Untuk bekerja secara kolaboratif dalam menilai projek perisian dalam kumpulan."
+      ],
+      "programmeIds": [
+        "US6481002"
+      ],
+      "skills": [],
+      "prerequisites": [],
+      "offerings": [],
+      "mappingStatus": "Pending review",
+      "prerequisiteStatus": "Not transcribed",
+      "source": "USM SA2627, US6481002, printed pp. 82",
+      "sources": [
+        {
+          "programmeId": "US6481002",
+          "sourceFile": "US6481002 SARJANA MUDA KEJURUTERAAN PERISIAN DENGAN KEPUJIAN SA2627.pdf",
+          "pdfPages": [
+            88
+          ],
+          "printedPages": [
+            82
+          ]
+        }
+      ]
+    },
+    {
+      "id": "CKS322",
+      "name": "Software Testing",
+      "credits": 3,
+      "description": "This course introduces students to the theory and practice of software testing. The discussion of the course focuses on the importance of software testing in producing quality software. This includes the study on the fundamentals of testing which includes the principles of testing, unit, integration, system, regression and acceptance testing.",
+      "outcomes": [
+        "Demonstrate the knowledge of software testing theory, principles, techniques and the importance of software testing.",
+        "Construct testing scenarios and programming scripts based on the testing principles and techniques of the International Software Testing Qualifications Board (ISTQB).",
+        "Apply testing techniques and assessments that are appropriate to the system requirements."
+      ],
+      "programmeIds": [
+        "US6481002"
+      ],
+      "skills": [],
+      "prerequisites": [],
+      "offerings": [],
+      "mappingStatus": "Pending review",
+      "prerequisiteStatus": "Not transcribed",
+      "source": "USM SA2627, US6481002, printed pp. 82",
+      "sources": [
+        {
+          "programmeId": "US6481002",
+          "sourceFile": "US6481002 SARJANA MUDA KEJURUTERAAN PERISIAN DENGAN KEPUJIAN SA2627.pdf",
+          "pdfPages": [
+            88
+          ],
+          "printedPages": [
+            82
+          ]
+        }
+      ]
+    },
+    {
+      "id": "CKS323",
+      "name": "Software Quality Assurance",
+      "credits": 3,
+      "description": "This course introduces students to the concepts of software processess, software process models, and software quality assurance (SQA), as well as its standard practice and management. These include the quality concepts in software development and/or production, quality management process and software measurement.",
+      "outcomes": [
+        "Demonstrate the knowledge of software theory, software process and development practices to achieve quality software.",
+        "Organize the different quallity attributes and standards for software processes, phases and activities involved in the software development process and quality assurance",
+        "Develop plans for the measurement of software processes and work products using appropriate methods, tools and abilities."
+      ],
+      "programmeIds": [
+        "US6481002"
+      ],
+      "skills": [],
+      "prerequisites": [],
+      "offerings": [],
+      "mappingStatus": "Pending review",
+      "prerequisiteStatus": "Not transcribed",
+      "source": "USM SA2627, US6481002, printed pp. 82, 83",
+      "sources": [
+        {
+          "programmeId": "US6481002",
+          "sourceFile": "US6481002 SARJANA MUDA KEJURUTERAAN PERISIAN DENGAN KEPUJIAN SA2627.pdf",
+          "pdfPages": [
+            88,
+            89
+          ],
+          "printedPages": [
+            82,
+            83
+          ]
+        }
+      ]
+    },
+    {
+      "id": "CKS324",
+      "name": "Software System Engineering",
+      "credits": 3,
+      "description": "This course is tailored for systems engineers, focusing on essential software engineering principles and practices for developing robust software systems. The course explores software engineering processes, metrics, and delve into real-time, distributed, and object- oriented software. The course also emphasizes aligning software systems with overall system design and covers unique aspects of software planning, requirements, architecture, design, implementation, testing, and maintenance. Key considerations like performance, security, and networking will be addressed, along with the latest trends in software engineering technology.",
+      "outcomes": [
+        "Demonstrate the knowledge of software system engineering management and the process that involved.",
+        "Apply system engineering process that provide structure for solving design problems.",
+        "Examine the procedures and considerations for assessing the impact of software changes."
+      ],
+      "programmeIds": [
+        "US6481002"
+      ],
+      "skills": [],
+      "prerequisites": [],
+      "offerings": [],
+      "mappingStatus": "Pending review",
+      "prerequisiteStatus": "Not transcribed",
+      "source": "USM SA2627, US6481002, printed pp. 83",
+      "sources": [
+        {
+          "programmeId": "US6481002",
+          "sourceFile": "US6481002 SARJANA MUDA KEJURUTERAAN PERISIAN DENGAN KEPUJIAN SA2627.pdf",
+          "pdfPages": [
+            89
+          ],
+          "printedPages": [
+            83
+          ]
+        }
+      ]
+    },
+    {
+      "id": "CKS325",
+      "name": "Project Management",
+      "credits": 3,
+      "description": "The course presents the importance of project management and processes involved at different phases of a project. The five project management process groups and ten project management knowledge areas will be covered. The course also involves the implementation of a real project using a project management tool.",
+      "outcomes": [
+        "Apply the five process groups and ten knowledge areas of project management in a real project.",
+        "Demonstrate entrepreneural skills in a real life project.",
+        "Demonstrate group leadership skills in a real life project."
+      ],
+      "programmeIds": [
+        "US6481002",
+        "US6481003",
+        "US6481004"
+      ],
+      "skills": [],
+      "prerequisites": [],
+      "offerings": [],
+      "mappingStatus": "Pending review",
+      "prerequisiteStatus": "Not transcribed",
+      "source": "USM SA2627, US6481002, printed pp. 83",
+      "sources": [
+        {
+          "programmeId": "US6481002",
+          "sourceFile": "US6481002 SARJANA MUDA KEJURUTERAAN PERISIAN DENGAN KEPUJIAN SA2627.pdf",
+          "pdfPages": [
+            89
+          ],
+          "printedPages": [
+            83
+          ]
+        },
+        {
+          "programmeId": "US6481003",
+          "sourceFile": "US6481003 SARJANA MUDA SAINS KOMPUTER PERKOMPUTERAN CERDAS DENGAN KEPUJIAN SA2627.pdf",
+          "pdfPages": [
+            90
+          ],
+          "printedPages": [
+            83
+          ]
+        },
+        {
+          "programmeId": "US6481004",
+          "sourceFile": "US6481004 SARJANA MUDA SAINS KOMPUTER INFRASTRUKTUR KOMPUTERAN DENGAN KEPUJIAN SA2627.pdf",
+          "pdfPages": [
+            89
+          ],
+          "printedPages": [
+            82
+          ]
+        }
+      ]
+    },
+    {
+      "id": "CKS421",
+      "name": "Software Safety and Security",
+      "credits": 3,
+      "description": "In current digital landscape, safeguarding software systems is crucial. This course equips project managers, engineers, and stakeholders with practical strategies to embed security in the development process. Covering key areas like threat modeling, secure coding, and risk assessment, it fosters a proactive stance towards software security, by effectively mitigating risks and building robust software applications",
+      "outcomes": [
+        "Apply the principles, methodologies, and best practices for designing, developing, and maintaining secure and reliable software applications.",
+        "Analyse diverse viewpoints from project managers, software engineers, and other stakeholders involved in software development projects to enhance their understanding of real-world challenges and solutions",
+        "Prepare practical strategies to seamlessly incorporate security into each stage of the software development lifecycle, making security an integral part of the process"
+      ],
+      "programmeIds": [
+        "US6481002"
+      ],
+      "skills": [],
+      "prerequisites": [],
+      "offerings": [],
+      "mappingStatus": "Pending review",
+      "prerequisiteStatus": "Not transcribed",
+      "source": "USM SA2627, US6481002, printed pp. 86, 87",
+      "sources": [
+        {
+          "programmeId": "US6481002",
+          "sourceFile": "US6481002 SARJANA MUDA KEJURUTERAAN PERISIAN DENGAN KEPUJIAN SA2627.pdf",
+          "pdfPages": [
+            92,
+            93
+          ],
+          "printedPages": [
+            86,
+            87
+          ]
+        }
+      ]
+    },
+    {
+      "id": "CNS341",
+      "name": "Network and Communication Security",
+      "credits": 3,
+      "description": "This course exposes students to the field of network and communication security. Network security relates to the principles of packet capture and analysis, network devices or tools, policy, auditing, network forensics; cloud networks, etc. The topic of communication security is about secure, secret/covert communications, hidden channels, etc.",
+      "outcomes": [
+        "Apply principles, practices, and technologies to monitor and protect network and communication systems.",
+        "Build configurations of network security equipment such as firewalls, intrusion detection systems, NAT, proxies, anti-malwer software, and various other network monitoring equipment and tools.",
+        "Evaluate schemes, structures or designs related to network and communication security from different elements, subjects, aspects and perspectives.",
+        "Study different types of threats, attack agents and attacks against network and communication systems."
+      ],
+      "programmeIds": [
+        "US6481002",
+        "US6481004"
+      ],
+      "skills": [],
+      "prerequisites": [],
+      "offerings": [],
+      "mappingStatus": "Pending review",
+      "prerequisiteStatus": "Not transcribed",
+      "source": "USM SA2627, US6481002, printed pp. 85",
+      "sources": [
+        {
+          "programmeId": "US6481002",
+          "sourceFile": "US6481002 SARJANA MUDA KEJURUTERAAN PERISIAN DENGAN KEPUJIAN SA2627.pdf",
+          "pdfPages": [
+            91
+          ],
+          "printedPages": [
+            85
+          ]
+        },
+        {
+          "programmeId": "US6481004",
+          "sourceFile": "US6481004 SARJANA MUDA SAINS KOMPUTER INFRASTRUKTUR KOMPUTERAN DENGAN KEPUJIAN SA2627.pdf",
+          "pdfPages": [
+            89,
+            90
+          ],
+          "printedPages": [
+            82,
+            83
+          ]
+        }
+      ]
+    },
+    {
+      "id": "CNS342",
+      "name": "Network Programming",
+      "credits": 3,
+      "description": "This course provides a solid foundation in network programming, especially in developing client-server applications using sockets. It covers creating, using and manipulating both UDP and TCP sockets to create client-server applications; incorporating the usage of threads, DNS and IPv6. Some alternative client-server designs are also explored.",
+      "outcomes": [
+        "Explain various network programming methods and services used for Internet- based applications.",
+        "Construct networked applications using suitable techniques.",
+        "Apply suitable programming techniques for building networked applications",
+        "Configure network router, network switch and firewall using visual simulation tool"
+      ],
+      "programmeIds": [
+        "US6481002",
+        "US6481004"
+      ],
+      "skills": [],
+      "prerequisites": [],
+      "offerings": [],
+      "mappingStatus": "Pending review",
+      "prerequisiteStatus": "Not transcribed",
+      "source": "USM SA2627, US6481002, printed pp. 85",
+      "sources": [
+        {
+          "programmeId": "US6481002",
+          "sourceFile": "US6481002 SARJANA MUDA KEJURUTERAAN PERISIAN DENGAN KEPUJIAN SA2627.pdf",
+          "pdfPages": [
+            91
+          ],
+          "printedPages": [
+            85
+          ]
+        },
+        {
+          "programmeId": "US6481004",
+          "sourceFile": "US6481004 SARJANA MUDA SAINS KOMPUTER INFRASTRUKTUR KOMPUTERAN DENGAN KEPUJIAN SA2627.pdf",
+          "pdfPages": [
+            90
+          ],
+          "printedPages": [
+            83
+          ]
+        }
+      ]
+    },
+    {
+      "id": "CNS343",
+      "name": "Systems Security and Protection",
+      "credits": 3,
+      "description": "This course gives students exposure to security systems and computer system protection such as threats and how to respond to them. It involves cryptographic algorithms and their use towards system protection. In addition, user authentication, authorization, and auditing and Internet user security mechanisms are also emphasized further.",
+      "outcomes": [
+        "Explain systems security and protection of ccomputer and cryptography for computer applications.",
+        "Traces the usage of several cryptographic ciphers to complete security operation",
+        "Evaluate current computer security techniques for solving exisiting computer security issues",
+        "Propose computer security charactertistics for solving security vulnerabilities scenarios ethically"
+      ],
+      "programmeIds": [
+        "US6481002",
+        "US6481004"
+      ],
+      "skills": [],
+      "prerequisites": [],
+      "offerings": [],
+      "mappingStatus": "Pending review",
+      "prerequisiteStatus": "Not transcribed",
+      "source": "USM SA2627, US6481002, printed pp. 86",
+      "sources": [
+        {
+          "programmeId": "US6481002",
+          "sourceFile": "US6481002 SARJANA MUDA KEJURUTERAAN PERISIAN DENGAN KEPUJIAN SA2627.pdf",
+          "pdfPages": [
+            92
+          ],
+          "printedPages": [
+            86
+          ]
+        },
+        {
+          "programmeId": "US6481004",
+          "sourceFile": "US6481004 SARJANA MUDA SAINS KOMPUTER INFRASTRUKTUR KOMPUTERAN DENGAN KEPUJIAN SA2627.pdf",
+          "pdfPages": [
+            90
+          ],
+          "printedPages": [
+            83
+          ]
+        }
+      ]
+    },
+    {
+      "id": "CNS344",
+      "name": "Routing and Switching",
+      "credits": 3,
+      "description": "This course introduces the concepts of Internet switching and routing. It enables students to manage router and switches configuration and to design Internet networks for small and medium enterprises.",
+      "outcomes": [
+        "Explain key switching and routing concepts that support small-to-medium business networks.",
+        "Construct efficient and manageable networks by applying technical knowledge to actual practice.",
+        "Devise network architecture and design solutions, incorporating the use of internet protocols for small and medium enterprises.",
+        "Configure network switches and routers for small and medium enterprises using a network simulator."
+      ],
+      "programmeIds": [
+        "US6481002",
+        "US6481004"
+      ],
+      "skills": [],
+      "prerequisites": [],
+      "offerings": [],
+      "mappingStatus": "Pending review",
+      "prerequisiteStatus": "Not transcribed",
+      "source": "USM SA2627, US6481002, printed pp. 86",
+      "sources": [
+        {
+          "programmeId": "US6481002",
+          "sourceFile": "US6481002 SARJANA MUDA KEJURUTERAAN PERISIAN DENGAN KEPUJIAN SA2627.pdf",
+          "pdfPages": [
+            92
+          ],
+          "printedPages": [
+            86
+          ]
+        },
+        {
+          "programmeId": "US6481004",
+          "sourceFile": "US6481004 SARJANA MUDA SAINS KOMPUTER INFRASTRUKTUR KOMPUTERAN DENGAN KEPUJIAN SA2627.pdf",
+          "pdfPages": [
+            90,
+            91
+          ],
+          "printedPages": [
+            83,
+            84
+          ]
+        }
+      ]
+    },
+    {
+      "id": "CNS441",
+      "name": "Digital Forensics",
+      "credits": 3,
+      "description": "This course introduces basic knowledge and techniques in computer forensics and digital investigation. Starting with an introduction to digital forensics, issues in digital forensics and investigations into public data, digital forensic techniques and tools as well as presenting the evidence in the court.",
+      "outcomes": [
+        "Evaluate the principles and techniques in digital forensics and investigations",
+        "Report the potential security breaches of computer data that suggest violations of legal, ethical, moral, policy and/or societal standards",
+        "Demonstrate digital investigations that conform to accepted professional standards and are based on the investigative process"
+      ],
+      "programmeIds": [
+        "US6481002",
+        "US6481004"
+      ],
+      "skills": [],
+      "prerequisites": [],
+      "offerings": [],
+      "mappingStatus": "Pending review",
+      "prerequisiteStatus": "Not transcribed",
+      "source": "USM SA2627, US6481002, printed pp. 88, 89",
+      "sources": [
+        {
+          "programmeId": "US6481002",
+          "sourceFile": "US6481002 SARJANA MUDA KEJURUTERAAN PERISIAN DENGAN KEPUJIAN SA2627.pdf",
+          "pdfPages": [
+            94,
+            95
+          ],
+          "printedPages": [
+            88,
+            89
+          ]
+        },
+        {
+          "programmeId": "US6481004",
+          "sourceFile": "US6481004 SARJANA MUDA SAINS KOMPUTER INFRASTRUKTUR KOMPUTERAN DENGAN KEPUJIAN SA2627.pdf",
+          "pdfPages": [
+            92
+          ],
+          "printedPages": [
+            85
+          ]
+        }
+      ]
+    },
+    {
+      "id": "CNS442",
+      "name": "Computing and Communication Networks",
+      "credits": 3,
+      "description": "This course introduces novel concepts in computing for future communication networks and systems. Advanced topics such as edge and fog computing, collaborative communications and SDN important for future tactile internet applications are taught.",
+      "outcomes": [
+        "Appraise the emerging and advanced methods in computing important for future communication networks",
+        "Distinguish the fundamental theories and solutions in computing and communication networks",
+        "Describe understanding and wisdom in future communication networks with focus on 4IR use cases and tactile applications"
+      ],
+      "programmeIds": [
+        "US6481002",
+        "US6481004"
+      ],
+      "skills": [],
+      "prerequisites": [],
+      "offerings": [],
+      "mappingStatus": "Pending review",
+      "prerequisiteStatus": "Not transcribed",
+      "source": "USM SA2627, US6481002, printed pp. 89",
+      "sources": [
+        {
+          "programmeId": "US6481002",
+          "sourceFile": "US6481002 SARJANA MUDA KEJURUTERAAN PERISIAN DENGAN KEPUJIAN SA2627.pdf",
+          "pdfPages": [
+            95
+          ],
+          "printedPages": [
+            89
+          ]
+        },
+        {
+          "programmeId": "US6481004",
+          "sourceFile": "US6481004 SARJANA MUDA SAINS KOMPUTER INFRASTRUKTUR KOMPUTERAN DENGAN KEPUJIAN SA2627.pdf",
+          "pdfPages": [
+            93
+          ],
+          "printedPages": [
+            86
+          ]
+        }
+      ]
     }
   ],
   "resources": [
@@ -110,7 +2094,10 @@
       "description": "Illustrative mapping to a public SQL tutorial; not a certification.",
       "provider": "PostgreSQL documentation",
       "url": "https://www.postgresql.org/docs/current/tutorial.html",
-      "skills": ["sql", "database"],
+      "skills": [
+        "sql",
+        "database"
+      ],
       "prerequisites": [],
       "source": "Mapping is a development fixture"
     },
@@ -120,7 +2107,9 @@
       "description": "Illustrative resource mapping for API learning.",
       "provider": "MDN",
       "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Extensions/Server-side",
-      "skills": ["api"],
+      "skills": [
+        "api"
+      ],
       "prerequisites": [],
       "source": "Mapping is a development fixture"
     },
@@ -130,9 +2119,684 @@
       "description": "Illustrative resource mapping for modelling practice.",
       "provider": "scikit-learn",
       "url": "https://scikit-learn.org/stable/tutorial/index.html",
-      "skills": ["ml", "analysis"],
+      "skills": [
+        "ml",
+        "analysis"
+      ],
       "prerequisites": [],
       "source": "Mapping is a development fixture"
+    }
+  ],
+  "edition": "USM-2026-27",
+  "programmes": [
+    {
+      "id": "US6481002",
+      "name": "Software Engineering",
+      "academicYear": "2026/27",
+      "requirements": [
+        {
+          "courseId": "CCA101",
+          "listedCode": "CCA101",
+          "listedName": "Programming Fundamentals",
+          "credits": 3,
+          "category": "core"
+        },
+        {
+          "courseId": "CCA102",
+          "listedCode": "CCA102",
+          "listedName": "Computer Organisation",
+          "credits": 3,
+          "category": "core"
+        },
+        {
+          "courseId": "CCA103",
+          "listedCode": "CCA103",
+          "listedName": "System Analysis and Design",
+          "credits": 3,
+          "category": "core"
+        },
+        {
+          "courseId": "CKC111",
+          "listedCode": "CKC111",
+          "listedName": "Discrete Structures",
+          "credits": 3,
+          "category": "core"
+        },
+        {
+          "courseId": "CKC112",
+          "listedCode": "CKC112",
+          "listedName": "Object-Oriented Programming",
+          "credits": 3,
+          "category": "core"
+        },
+        {
+          "courseId": "CKS121",
+          "listedCode": "CKS121",
+          "listedName": "Software Requirement",
+          "credits": 3,
+          "category": "core"
+        },
+        {
+          "courseId": "CCA201",
+          "listedCode": "CCA201",
+          "listedName": "Operating Systems",
+          "credits": 3,
+          "category": "core"
+        },
+        {
+          "courseId": "CCA202",
+          "listedCode": "CCA202",
+          "listedName": "Database Fundamentals",
+          "credits": 3,
+          "category": "core"
+        },
+        {
+          "courseId": "CKS221",
+          "listedCode": "CKS221",
+          "listedName": "Software Architecture and Design",
+          "credits": 3,
+          "category": "core"
+        },
+        {
+          "courseId": "CKS222",
+          "listedCode": "CKS222",
+          "listedName": "Software Process and Life Cycle",
+          "credits": 3,
+          "category": "core"
+        },
+        {
+          "courseId": "CCA203",
+          "listedCode": "CCA203",
+          "listedName": "Data Communications and Networking",
+          "credits": 3,
+          "category": "core"
+        },
+        {
+          "courseId": "CKS223",
+          "listedCode": "CKS223",
+          "listedName": "Software Construction Design",
+          "credits": 3,
+          "category": "core"
+        },
+        {
+          "courseId": "CKS224",
+          "listedCode": "CKS224",
+          "listedName": "Behavioural Software Engineering",
+          "credits": 3,
+          "category": "core"
+        },
+        {
+          "courseId": "CKS321",
+          "listedCode": "CKS321",
+          "listedName": "Software Construction Evaluation",
+          "credits": 3,
+          "category": "core"
+        },
+        {
+          "courseId": "CKS322",
+          "listedCode": "CKS322",
+          "listedName": "Software Testing",
+          "credits": 3,
+          "category": "core"
+        },
+        {
+          "courseId": "CKS323",
+          "listedCode": "CKS323",
+          "listedName": "Software Quality Assurance",
+          "credits": 3,
+          "category": "core"
+        },
+        {
+          "courseId": "CKS324",
+          "listedCode": "CKS324",
+          "listedName": "Software System Engineering",
+          "credits": 3,
+          "category": "core"
+        },
+        {
+          "courseId": "CKS325",
+          "listedCode": "CKS325",
+          "listedName": "Project Management",
+          "credits": 3,
+          "category": "core"
+        },
+        {
+          "courseId": "CKS421",
+          "listedCode": "CKS421",
+          "listedName": "Software Safety and Security",
+          "credits": 3,
+          "category": "core"
+        },
+        {
+          "courseId": "CFS451",
+          "listedCode": "CFS451",
+          "listedName": "Final Year Project: Proposal and Analysis",
+          "credits": 3,
+          "category": "core"
+        },
+        {
+          "courseId": "CFS452",
+          "listedCode": "CFS452",
+          "listedName": "Final Year Project: Implementation",
+          "credits": 5,
+          "category": "core"
+        },
+        {
+          "courseId": "CFS453",
+          "listedCode": "CFS453",
+          "listedName": "Industrial Training",
+          "credits": 12,
+          "category": "core"
+        },
+        {
+          "courseId": "CIC331",
+          "listedCode": "CIC331",
+          "listedName": "Machine Learning",
+          "credits": 3,
+          "category": "field-elective"
+        },
+        {
+          "courseId": "CIC332",
+          "listedCode": "CIC332",
+          "listedName": "Natural Language Processing",
+          "credits": 3,
+          "category": "field-elective"
+        },
+        {
+          "courseId": "CIC333",
+          "listedCode": "CIC333",
+          "listedName": "Computing Intelligence",
+          "credits": 3,
+          "category": "field-elective"
+        },
+        {
+          "courseId": "CIC334",
+          "listedCode": "CIC334",
+          "listedName": "Business Analytics",
+          "credits": 3,
+          "category": "field-elective"
+        },
+        {
+          "courseId": "CIC431",
+          "listedCode": "CIC431",
+          "listedName": "Internet of Things",
+          "credits": 3,
+          "category": "field-elective"
+        },
+        {
+          "courseId": "CIC432",
+          "listedCode": "CIC432",
+          "listedName": "Computer Vision",
+          "credits": 3,
+          "category": "field-elective"
+        },
+        {
+          "courseId": "CNS341",
+          "listedCode": "CNS341",
+          "listedName": "Network and Communication Security",
+          "credits": 3,
+          "category": "field-elective"
+        },
+        {
+          "courseId": "CNS342",
+          "listedCode": "CNS342",
+          "listedName": "Network Programming",
+          "credits": 3,
+          "category": "field-elective"
+        },
+        {
+          "courseId": "CNS343",
+          "listedCode": "CNS343",
+          "listedName": "Systems Security and Protection",
+          "credits": 3,
+          "category": "field-elective"
+        },
+        {
+          "courseId": "CNS344",
+          "listedCode": "CNS344",
+          "listedName": "Routing and Switching",
+          "credits": 3,
+          "category": "field-elective"
+        },
+        {
+          "courseId": "CNS441",
+          "listedCode": "CNS441",
+          "listedName": "Digital Forensics",
+          "credits": 3,
+          "category": "field-elective"
+        },
+        {
+          "courseId": "CNS442",
+          "listedCode": "CNS442",
+          "listedName": "Computing and Communication Networks",
+          "credits": 3,
+          "category": "field-elective"
+        }
+      ],
+      "electivesToChoose": 6,
+      "freeModuleMinimumCredits": 10,
+      "sourceFile": "US6481002 SARJANA MUDA KEJURUTERAAN PERISIAN DENGAN KEPUJIAN SA2627.pdf",
+      "requirementsPdfPage": 60,
+      "requirementsPrintedPage": 54,
+      "sourceSha256": "3e32c85ec08aff48028715b3a8fa6f69d299ddaae06eb53289a525947643fe9e"
+    },
+    {
+      "id": "US6481003",
+      "name": "Intelligent Computing",
+      "academicYear": "2026/27",
+      "requirements": [
+        {
+          "courseId": "CCA101",
+          "listedCode": "CCA101",
+          "listedName": "Programming Fundamentals",
+          "credits": 3,
+          "category": "core"
+        },
+        {
+          "courseId": "CKC111",
+          "listedCode": "CKC111",
+          "listedName": "Discrete Structures",
+          "credits": 3,
+          "category": "core"
+        },
+        {
+          "courseId": "CKC112",
+          "listedCode": "CKC112",
+          "listedName": "Object-Oriented Programming",
+          "credits": 3,
+          "category": "core"
+        },
+        {
+          "courseId": "CCA102",
+          "listedCode": "CCA102",
+          "listedName": "Computer Organisation",
+          "credits": 3,
+          "category": "core"
+        },
+        {
+          "courseId": "CKC113",
+          "listedCode": "CKC113",
+          "listedName": "Fundamental of Artificial Intelligence",
+          "credits": 3,
+          "category": "core"
+        },
+        {
+          "courseId": "CCA202",
+          "listedCode": "CCA202",
+          "listedName": "Database Fundamentals",
+          "credits": 3,
+          "category": "core"
+        },
+        {
+          "courseId": "CKC211",
+          "listedCode": "CKC211",
+          "listedName": "Foundation of Software Engineering",
+          "credits": 3,
+          "category": "core"
+        },
+        {
+          "courseId": "CCA201",
+          "listedCode": "CCA201",
+          "listedName": "Operating Systems",
+          "credits": 3,
+          "category": "core"
+        },
+        {
+          "courseId": "CKC213",
+          "listedCode": "CKC213",
+          "listedName": "Algorithms and Complexity",
+          "credits": 3,
+          "category": "core"
+        },
+        {
+          "courseId": "CFC453",
+          "listedCode": "CFC453",
+          "listedName": "Industrial Training",
+          "credits": 12,
+          "category": "core"
+        },
+        {
+          "courseId": "CKC411",
+          "listedCode": "CKC411",
+          "listedName": "Social Issues and Professional Practice",
+          "credits": 3,
+          "category": "core"
+        },
+        {
+          "courseId": "CKC314",
+          "listedCode": "CKC314",
+          "listedName": "Parallel and Cloud Computing",
+          "credits": 3,
+          "category": "core"
+        },
+        {
+          "courseId": "CCA103",
+          "listedCode": "CCA103",
+          "listedName": "System Analysis and Design",
+          "credits": 3,
+          "category": "core"
+        },
+        {
+          "courseId": "CCA203",
+          "listedCode": "CCA203",
+          "listedName": "Network and Data Communication",
+          "credits": 3,
+          "category": "core"
+        },
+        {
+          "courseId": "CKC212",
+          "listedCode": "CKC212",
+          "listedName": "Data Structures",
+          "credits": 3,
+          "category": "core"
+        },
+        {
+          "courseId": "CKC214",
+          "listedCode": "CKC214",
+          "listedName": "Introduction to Security",
+          "credits": 3,
+          "category": "core"
+        },
+        {
+          "courseId": "CKC311",
+          "listedCode": "CKC311",
+          "listedName": "Specialised Platform Development",
+          "credits": 3,
+          "category": "core"
+        },
+        {
+          "courseId": "CKC312",
+          "listedCode": "CKC312",
+          "listedName": "Human-Computer Interaction",
+          "credits": 3,
+          "category": "core"
+        },
+        {
+          "courseId": "CKC313",
+          "listedCode": "CKC313",
+          "listedName": "Computer Graphic and Visualization",
+          "credits": 3,
+          "category": "core"
+        },
+        {
+          "courseId": "CKS325",
+          "listedCode": "CKC325",
+          "listedName": "Project Management",
+          "credits": 3,
+          "category": "core"
+        },
+        {
+          "courseId": "CFC451",
+          "listedCode": "CFC451",
+          "listedName": "Final Year Project: Proposal and Analysis",
+          "credits": 3,
+          "category": "core"
+        },
+        {
+          "courseId": "CFC452",
+          "listedCode": "CFC452",
+          "listedName": "Final Year Project: Implementation",
+          "credits": 5,
+          "category": "core"
+        },
+        {
+          "courseId": "CIC333",
+          "listedCode": "CIC333",
+          "listedName": "Computational Intelligence",
+          "credits": 3,
+          "category": "specialisation"
+        },
+        {
+          "courseId": "CIC331",
+          "listedCode": "CIC331",
+          "listedName": "Machine Learning",
+          "credits": 3,
+          "category": "specialisation"
+        },
+        {
+          "courseId": "CIC332",
+          "listedCode": "CIC332",
+          "listedName": "Natural Language Processing",
+          "credits": 3,
+          "category": "specialisation"
+        },
+        {
+          "courseId": "CIC334",
+          "listedCode": "CIC334",
+          "listedName": "Business Analytics",
+          "credits": 3,
+          "category": "specialisation"
+        },
+        {
+          "courseId": "CIC431",
+          "listedCode": "CIC431",
+          "listedName": "Internet of Things",
+          "credits": 3,
+          "category": "specialisation"
+        },
+        {
+          "courseId": "CIC432",
+          "listedCode": "CIC432",
+          "listedName": "Computer Vision",
+          "credits": 3,
+          "category": "specialisation"
+        }
+      ],
+      "electivesToChoose": 0,
+      "freeModuleMinimumCredits": 10,
+      "sourceFile": "US6481003 SARJANA MUDA SAINS KOMPUTER PERKOMPUTERAN CERDAS DENGAN KEPUJIAN SA2627.pdf",
+      "requirementsPdfPage": 61,
+      "requirementsPrintedPage": 54,
+      "sourceSha256": "85a8c9330d1a84566db9b4796f6af5098e43ca5643ca50935b65a1a6f95cb2d2"
+    },
+    {
+      "id": "US6481004",
+      "name": "Computing Infrastructure",
+      "academicYear": "2026/27",
+      "requirements": [
+        {
+          "courseId": "CCA101",
+          "listedCode": "CCA101",
+          "listedName": "Programming Fundamentals",
+          "credits": 3,
+          "category": "core"
+        },
+        {
+          "courseId": "CCA102",
+          "listedCode": "CCA102",
+          "listedName": "Computer Organisation",
+          "credits": 3,
+          "category": "core"
+        },
+        {
+          "courseId": "CCA103",
+          "listedCode": "CCA103",
+          "listedName": "System Analysis and Design",
+          "credits": 3,
+          "category": "core"
+        },
+        {
+          "courseId": "CKC111",
+          "listedCode": "CKC111",
+          "listedName": "Discrete Structures",
+          "credits": 3,
+          "category": "core"
+        },
+        {
+          "courseId": "CKC112",
+          "listedCode": "CKC112",
+          "listedName": "Object-Oriented Programming",
+          "credits": 3,
+          "category": "core"
+        },
+        {
+          "courseId": "CKC113",
+          "listedCode": "CKC113",
+          "listedName": "Fundamental of Artificial Intelligence",
+          "credits": 3,
+          "category": "core"
+        },
+        {
+          "courseId": "CCA201",
+          "listedCode": "CCA201",
+          "listedName": "Operating Systems",
+          "credits": 3,
+          "category": "core"
+        },
+        {
+          "courseId": "CCA202",
+          "listedCode": "CCA202",
+          "listedName": "Database Fundamentals",
+          "credits": 3,
+          "category": "core"
+        },
+        {
+          "courseId": "CCA203",
+          "listedCode": "CCA203",
+          "listedName": "Network and Data Communications",
+          "credits": 3,
+          "category": "core"
+        },
+        {
+          "courseId": "CKC211",
+          "listedCode": "CKC211",
+          "listedName": "Foundations of Software Engineering",
+          "credits": 3,
+          "category": "core"
+        },
+        {
+          "courseId": "CKC212",
+          "listedCode": "CKC212",
+          "listedName": "Data Structures",
+          "credits": 3,
+          "category": "core"
+        },
+        {
+          "courseId": "CKC213",
+          "listedCode": "CKC213",
+          "listedName": "Algorithm and Complexity",
+          "credits": 3,
+          "category": "core"
+        },
+        {
+          "courseId": "CKC214",
+          "listedCode": "CKC214",
+          "listedName": "Introduction to Security",
+          "credits": 3,
+          "category": "core"
+        },
+        {
+          "courseId": "CKC311",
+          "listedCode": "CKC311",
+          "listedName": "Specialized Platform Development",
+          "credits": 3,
+          "category": "core"
+        },
+        {
+          "courseId": "CKC312",
+          "listedCode": "CKC312",
+          "listedName": "Human-Computer Interaction",
+          "credits": 3,
+          "category": "core"
+        },
+        {
+          "courseId": "CKC313",
+          "listedCode": "CKC313",
+          "listedName": "Computer Graphics and Visualization",
+          "credits": 3,
+          "category": "core"
+        },
+        {
+          "courseId": "CKC314",
+          "listedCode": "CKC314",
+          "listedName": "Parallel and Cloud Computing",
+          "credits": 3,
+          "category": "core"
+        },
+        {
+          "courseId": "CKS325",
+          "listedCode": "CKS325",
+          "listedName": "Project Management",
+          "credits": 3,
+          "category": "core"
+        },
+        {
+          "courseId": "CKC411",
+          "listedCode": "CKC411",
+          "listedName": "Social Issues and Professional Practice",
+          "credits": 3,
+          "category": "core"
+        },
+        {
+          "courseId": "CFC451",
+          "listedCode": "CFC451",
+          "listedName": "Final Year Project: Proposal and Analysis",
+          "credits": 3,
+          "category": "core"
+        },
+        {
+          "courseId": "CFC452",
+          "listedCode": "CFC452",
+          "listedName": "Final Year Project: Implementation",
+          "credits": 5,
+          "category": "core"
+        },
+        {
+          "courseId": "CFC453",
+          "listedCode": "CFC453",
+          "listedName": "Industrial Training",
+          "credits": 12,
+          "category": "core"
+        },
+        {
+          "courseId": "CNS341",
+          "listedCode": "CNS341",
+          "listedName": "Network and Communication Security",
+          "credits": 3,
+          "category": "specialisation"
+        },
+        {
+          "courseId": "CNS342",
+          "listedCode": "CNS342",
+          "listedName": "Network Programming",
+          "credits": 3,
+          "category": "specialisation"
+        },
+        {
+          "courseId": "CNS343",
+          "listedCode": "CNS343",
+          "listedName": "Systems Security and Protection",
+          "credits": 3,
+          "category": "specialisation"
+        },
+        {
+          "courseId": "CNS344",
+          "listedCode": "CNS344",
+          "listedName": "Routing and Switching",
+          "credits": 3,
+          "category": "specialisation"
+        },
+        {
+          "courseId": "CNS441",
+          "listedCode": "CNS441",
+          "listedName": "Digital Forensics",
+          "credits": 3,
+          "category": "specialisation"
+        },
+        {
+          "courseId": "CNS442",
+          "listedCode": "CNS442",
+          "listedName": "Computing and Communication Networks",
+          "credits": 3,
+          "category": "specialisation"
+        }
+      ],
+      "electivesToChoose": 0,
+      "freeModuleMinimumCredits": 10,
+      "sourceFile": "US6481004 SARJANA MUDA SAINS KOMPUTER INFRASTRUKTUR KOMPUTERAN DENGAN KEPUJIAN SA2627.pdf",
+      "requirementsPdfPage": 60,
+      "requirementsPrintedPage": 53,
+      "sourceSha256": "a3b6cab52ac3b40af2522c10e2317a61ecc673c1b17bb74a43eed96aa4fb7d00"
     }
   ]
 }

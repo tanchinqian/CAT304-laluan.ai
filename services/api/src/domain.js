@@ -44,8 +44,36 @@ for (const x of items)
     x.prerequisites.every((id) => ids.includes(id)),
     "Unknown prerequisite.",
   );
+for (const p of catalog.programmes || []) {
+  check(p.requirements.every((r) => catalog.courses.some((c) => c.id === r.courseId)),
+    "Unknown programme course.");
+}
+function courseAllowed(id, programme) {
+  if (!catalog.programmes?.length) return true;
+  return !!catalog.programmes.find((p) => p.id === programme)
+    ?.requirements.some((r) => r.courseId === id);
+}
+function reconcileCatalogue(state) {
+  if (!catalog.edition || state.catalogueEdition === catalog.edition) return state;
+  // Preserve previous records; sample scores must not become USM course evidence.
+  const next = structuredClone(state);
+  next.previousCatalogue = {profile: next.profile, activities: next.activities,
+    analysis: next.analysis, candidates: next.candidates, plan: next.plan, snapshots: next.snapshots};
+  next.profile = {...next.profile, programme: "", courses: []};
+  next.activities = {};
+  next.analysis = null;
+  next.candidates = null;
+  next.plan = [];
+  next.snapshots = [];
+  next.analysisStatus = "Select your programme and completed courses on Academic Profile.";
+  next.planStatus = "Not generated";
+  next.catalogueEdition = catalog.edition;
+  next.catalogueChanged = true;
+  return next;
+}
 function initial() {
   return {
+    catalogueEdition: catalog.edition,
     revision: 0,
     profile: { programme: "", year: "1", careerId: "", courses: [] },
     activities: {},
@@ -59,9 +87,14 @@ function initial() {
     analysisStatus: "Not run",
   };
 }
+function mappingsPending(state) {
+  const completed = state.profile.courses.concat(Object.keys(state.activities)
+    .filter((id) => state.activities[id] === "Completed"));
+  return completed.some((id) => itemById(id)?.mappingStatus === "Pending review");
+}
 function coverage(state) {
   const role = catalog.careers.find((x) => x.id === state.profile.careerId);
-  if (!role?.skills.length) return null;
+  if (!role?.skills.length || mappingsPending(state)) return null;
   const required = unique(role.skills),
     sources = {};
   const completed = unique([
@@ -96,7 +129,7 @@ function coverage(state) {
   };
 }
 function conflicts(item, state) {
-  if (item.kind !== "course") return [];
+  if (!item || item.kind !== "course") return [];
   const offerings = (item.offerings || []).filter(
     (o) => o.semester === state.semester,
   );
@@ -137,6 +170,7 @@ function recommendations(state) {
   ]);
   return items
     .filter((x) => !completed.includes(x.id))
+    .filter((x) => x.kind !== "course" || courseAllowed(x.id, state.profile.programme))
     .map((x) => {
       const addressed = x.skills.filter((s) => a.missing.includes(s));
       return {
@@ -155,6 +189,11 @@ function validateProfile(p) {
     p && typeof p.programme === "string" && p.programme.trim().length <= 120,
     "Programme must be at most 120 characters.",
   );
+  if (catalog.programmes?.length) {
+    check(catalog.programmes.some((x) => x.id === p.programme), "Choose a programme from the list.");
+    check(Array.isArray(p.courses) && p.courses.every((id) => courseAllowed(id, p.programme)),
+      "Choose courses offered in your programme.");
+  }
   check(
     ["1", "2", "3", "4", "5", "6"].includes(p.year),
     "Choose a valid year.",
@@ -308,6 +347,9 @@ module.exports = {
   catalog,
   items,
   itemById,
+  courseAllowed,
+  reconcileCatalogue,
+  mappingsPending,
   initial,
   coverage,
   recommendations,

@@ -253,6 +253,39 @@ input[type="checkbox"] {
 .course-list label:hover {
   background: #f1ebf7;
 }
+.course-picker {
+  position: relative;
+  max-width: 760px;
+  padding: 0;
+  border: 0;
+}
+.course-picker > summary {
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid #b7a9c4;
+  border-radius: 7px;
+  background: white;
+  font-size: 16px;
+}
+.course-picker-panel {
+  position: absolute;
+  inset: calc(100% + 6px) 0 auto;
+  z-index: 2;
+  padding: 0 12px 8px;
+  background: white;
+  border: 1px solid #b7a9c4;
+  border-radius: 7px;
+}
+.course-picker-panel input[type="search"] {
+  max-width: none;
+}
+.course-picker .course-list {
+  max-height: min(280px, 35dvh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: #b7a9c4 white;
+  margin: 0 0 8px;
+}
 .notice {
   padding: 14px 18px;
   border-radius: 8px;

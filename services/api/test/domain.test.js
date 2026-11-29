@@ -1,5 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
+process.env.CATALOGUE_PATH = require("node:path").join(__dirname, "fixtures/catalogue.json");
 const D = require("../src/domain");
 test("coverage uses unique accepted skills, completed status only, and role denominator", () => {
   const s = D.initial();

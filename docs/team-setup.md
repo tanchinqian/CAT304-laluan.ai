@@ -6,7 +6,7 @@ Follow this guide once on each development computer. Run commands in PowerShell 
 
 | Component | Shared or individual? |
 | --- | --- |
-| Source code and sample catalogue | Shared through this repository. |
+| Source code and USM course catalogue | Shared through this repository; skill mappings still need review. |
 | Firebase project | Use the team's existing CAT304 project, `cat304-89545`. |
 | Firebase web configuration | The coordinator supplies the same four web configuration values to everyone. |
 | Firebase server credential JSON | Each backend developer obtains an authorised credential, stores it privately, and uses their own file path. It is not downloaded with Git. |
@@ -228,7 +228,7 @@ Expected results:
 7. Mark a mapped activity Completed. Coverage should update; selecting a pending activity alone must not increase it.
 8. In **My Semester Timetable**, add/save a session. Conflicting recommendations stay visible with the overlapping course/time; missing schedule data shows **Timetable not checked**.
 
-The current catalogue is illustrative. Sample course codes, skill coverage and schedules demonstrate the workflows and are not real USM/DOSM evaluation results. Reviewed handbook/CLO and occupational data is a shared project task, not a separate setup job for each teammate.
+The default course catalogue now uses the three USM 2026/27 handbooks: Software Engineering, Intelligent Computing and Computing Infrastructure. Programme selection filters its courses. Course-to-skill mappings still need review; readiness stays unavailable for completed courses awaiting that review. Career profiles and external-resource mappings remain illustrative, and class schedules are not included. See [source notes](../data/usm/2026-27/README.md). Reviewing these shared records is a project task, not a separate setup job for each teammate.
 
 ### Code checks
 
@@ -237,7 +237,7 @@ npm.cmd test
 npm.cmd run build:web
 ```
 
-The HTTP integration test is opt-in and expects a separate development-mode API, not the Firebase-protected API you just configured. It is skipped when `API_TEST_URL` is unset. The full workflow browser test also expects a development workspace and fixture catalogue; it does not automate real Firebase sign-in. `node scripts/validate-layout.cjs` checks layout with isolated fixture responses against a running frontend and requires Microsoft Edge. See [the validation report](validation.md) for what was actually exercised.
+The HTTP integration test is opt-in and expects a separate development-mode API, not the Firebase-protected API you just configured. It is skipped when `API_TEST_URL` is unset. The full workflow browser test also expects a development workspace with `CATALOGUE_PATH` pointing to `services/api/test/fixtures/catalogue.json`; it does not automate real Firebase sign-in. See [test setup](setup.md#checks-and-collaboration). `node scripts/validate-layout.cjs` checks layout with isolated fixture responses, and `node scripts/validate-programmes.cjs` checks the USM programme selector. Both require a running frontend and Microsoft Edge. See [the validation report](validation.md) for what was actually exercised.
 
 ## 11. Common problems
 

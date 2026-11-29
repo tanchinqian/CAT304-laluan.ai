@@ -1,5 +1,8 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
+process.env.CATALOGUE_PATH = require("node:path").join(__dirname, "fixtures/catalogue.json");
+process.env.AUTH_REQUIRED = "false";
+process.env.DATABASE_URL = "";
 const D = require("../src/domain");
 const { generate } = require("../src/application");
 test("Gemini rejects invalid IDs and preserves a previous plan, then accepts validated output", async (t) => {

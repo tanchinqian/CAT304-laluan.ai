@@ -18,7 +18,7 @@ Copy the environment example only on first setup. Open http://localhost:5173. Lo
 
 New teammate? Follow [the Windows team setup guide](docs/team-setup.md) for the complete installation checklist, shared Firebase settings, private credentials, local PostgreSQL, NLP and Gemini setup, startup and troubleshooting. See [integration details](docs/setup.md) for catalogue preparation and hosting, and [use-case plan](plan.md) for the 18 flows and validation results.
 
-The catalogue is illustrative, not reviewed USM/DOSM data. Supply the academic handbook/CLOs and current schedules before meaningful evaluation. The score measures recorded coverage, not proficiency.
+The default catalogue contains 47 courses and CLOs from the three USM 2026/27 handbooks, filtered by programme. [Source notes and review tasks](data/usm/2026-27/README.md) describe handbook inconsistencies and remaining work. Course-to-skill mappings are pending review; career profiles and external-resource mappings remain illustrative. Readiness stays unavailable for unreviewed course mappings. The score measures recorded coverage, not proficiency.
 
 ```powershell
 npm test

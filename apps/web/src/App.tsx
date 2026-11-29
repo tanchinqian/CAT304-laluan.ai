@@ -28,6 +28,7 @@ type Item = {
   skills: string[];
   prerequisites: string[];
   outcomes?: string[];
+  programmeIds?: string[];
   source: string;
   provider?: string;
   url?: string;
@@ -40,6 +41,12 @@ type Item = {
 };
 type Conflict = { group: string; status: string; overlaps: string[] };
 type Catalogue = {
+  programmes?: {
+    id: string;
+    name: string;
+    academicYear: string;
+    requirements: {courseId: string; category: string; credits: number}[];
+  }[];
   notice: string;
   skills: { id: string; name: string }[];
   careers: { id: string; name: string; skills: string[] }[];
@@ -71,6 +78,7 @@ type Analysis = {
   date: string;
 };
 type Workspace = {
+  catalogueChanged?: boolean;
   revision: number;
   profile: Profile;
   activities: Record<string, string>;
@@ -281,6 +289,10 @@ export default function App() {
       (x) => x.id === id,
     );
   const role = catalog?.careers.find((x) => x.id === state?.profile.careerId);
+  const programme = catalog?.programmes?.find((p) => p.id === profile.programme);
+  const courseOptions = (catalog?.courses || []).filter(
+    (x) => !catalog?.programmes?.length || x.programmeIds?.includes(profile.programme),
+  ).filter((x) => `${x.id} ${x.name}`.toLowerCase().includes(search.trim().toLowerCase()));
   const a = state?.analysis;
   const history =
     state?.snapshots.filter((x) => x.careerId === state.profile.careerId) || [];
@@ -488,7 +500,7 @@ export default function App() {
                       <p>
                         {a
                           ? `${a.covered.length} of ${a.required} career skills covered`
-                          : "No score calculated yet"}
+                          : state.analysisStatus}
                       </p>
                     </div>
                     <div>
@@ -598,6 +610,9 @@ export default function App() {
               {tab === tabs[1] && (
                 <section>
                   <h2>Academic Profile</h2>
+                  {state.catalogueChanged && (
+                    <p role="status">The course catalogue has changed. Choose your 2026/27 programme and select your completed courses. Your previous records have been retained.</p>
+                  )}
                   <form
                     onSubmit={(e) => {
                       e.preventDefault();
@@ -607,7 +622,19 @@ export default function App() {
                     <div className="form-grid">
                       <label>
                         Programme
-                        <input
+                        {catalog.programmes?.length ? (
+                          <select value={profile.programme} required
+                            onChange={(e) => {
+                              const programme = e.target.value;
+                              setSearch("");
+                              const allowed = catalog.programmes?.find((p) => p.id === programme)?.requirements || [];
+                              setProfile({...profile, programme,
+                                courses: profile.courses.filter((id) => allowed.some((r) => r.courseId === id))});
+                            }}>
+                            <option value="">Select a programme</option>
+                            {catalog.programmes.map((p) => <option key={p.id} value={p.id}>{p.name} ({p.academicYear})</option>)}
+                          </select>
+                        ) : <input
                           maxLength={120}
                           value={profile.programme}
                           onChange={(e) =>
@@ -616,7 +643,7 @@ export default function App() {
                               programme: e.target.value,
                             })
                           }
-                        />
+                        />}
                       </label>
                       <label>
                         Year of study
@@ -649,22 +676,33 @@ export default function App() {
                       </label>
                     </div>
                     <h3>Completed courses</h3>
+                    {catalog.programmes?.length && !profile.programme && <p>Select your programme to see its courses.</p>}
+                    <details className="course-picker"
+                      onToggle={(e) => {if (!e.currentTarget.open) setSearch("");}}
+                      onKeyDown={(e) => {
+                        if (e.key === "Escape") {
+                          e.currentTarget.open = false;
+                          e.currentTarget.querySelector("summary")?.focus();
+                        }
+                      }}>
+                    <summary>
+                      {profile.courses.length
+                        ? `${profile.courses.length} ${profile.courses.length === 1 ? "course" : "courses"} selected`
+                        : "Select completed courses"}
+                    </summary>
+                    <div className="course-picker-panel">
                     <label>
                       Search course code or name
                       <input
                         type="search"
                         value={search}
+                        onKeyDown={(e) => {if (e.key === "Enter") e.preventDefault();}}
                         onChange={(e) => setSearch(e.target.value)}
                       />
                     </label>
                     <div className="course-list">
-                      {catalog.courses
-                        .filter((x) =>
-                          (x.name + x.id)
-                            .toLowerCase()
-                            .includes(search.toLowerCase()),
-                        )
-                        .map((x) => (
+                      {!courseOptions.length && <p>No courses found. {profile.programme || !catalog.programmes?.length ? "Try another code or name." : "Select your programme first."}</p>}
+                      {courseOptions.map((x) => (
                           <label className="check-row" key={x.id}>
                             <input
                               type="checkbox"
@@ -682,15 +720,28 @@ export default function App() {
                             />
                             <span>
                               <strong>{x.id}</strong> {x.name}
+                              {catalog.programmes?.length && (
+                                <small className="muted"> · {programme?.requirements.find((r) => r.courseId === x.id)?.category.replace("field-elective", "field elective")} · {programme?.requirements.find((r) => r.courseId === x.id)?.credits} credits</small>
+                              )}
                             </span>
                           </label>
                         ))}
                     </div>
+                    <button type="button" className="button button-secondary"
+                      onClick={(e) => {
+                        const picker = e.currentTarget.closest("details");
+                        if (picker) {
+                          picker.open = false;
+                          picker.querySelector("summary")?.focus();
+                        }
+                      }}>Done</button>
+                    </div>
+                    </details>
                     <p>
                       {profile.courses.length} selected. Saving replaces your
                       previous course selections.
                     </p>
-                    <button disabled={busy} className="button button-primary">
+                    <button disabled={busy || (!!catalog.programmes?.length && !profile.programme)} className="button button-primary">
                       Save & analyse
                     </button>
                   </form>
@@ -718,8 +769,7 @@ export default function App() {
                   </button>
                   {!a ? (
                     <p>
-                      Choose a career and save your learning records to
-                      calculate coverage.
+                      {state.analysisStatus}
                     </p>
                   ) : (
                     <>
