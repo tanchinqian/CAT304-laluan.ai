@@ -40,6 +40,8 @@ Deliver a working React/TypeScript client, Express API, PostgreSQL persistence a
 
 ## Validation and handoff
 
+The [student interface improvements](docs/interface-plan.md) extend the 18 cases above. Editable career titles, weekly goals, layout, icons, notifications and timetable presentation do not replace their main scenarios or accepted-evidence rules.
+
 Track actual commands, browser evidence and remaining setup gates here after implementation. Never include credentials or generated Gemini payloads in committed reports. No automatic commit or push is part of this request.
 
 ### Automated checks completed

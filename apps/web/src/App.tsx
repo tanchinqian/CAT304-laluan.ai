@@ -1,4 +1,4 @@
-import { FormEvent, useCallback, useEffect, useState } from "react";
+import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import {
   createUserWithEmailAndPassword,
   onAuthStateChanged,
@@ -7,6 +7,7 @@ import {
   User,
 } from "@firebase/auth";
 import { firebaseAuth } from "./firebase";
+import { Icon } from "./Icon";
 
 type Session = {
   course: string;
@@ -16,11 +17,7 @@ type Session = {
   end: string;
   semester?: string;
 };
-type Offering = {
-  semester: string;
-  group: string;
-  sessions: { day: string; start: string; end: string }[];
-};
+type Conflict = { group: string; status: string; overlaps: string[] };
 type Item = {
   id: string;
   name: string;
@@ -32,22 +29,21 @@ type Item = {
   source: string;
   provider?: string;
   url?: string;
-  offerings?: Offering[];
+  prerequisiteStatus?: string;
+  credits?: number;
   kind?: string;
   addressed?: string[];
   unmet?: string[];
   rank?: number;
   conflicts?: Conflict[];
 };
-type Conflict = { group: string; status: string; overlaps: string[] };
 type Catalogue = {
   programmes?: {
     id: string;
     name: string;
     academicYear: string;
-    requirements: {courseId: string; category: string; credits: number}[];
+    requirements: { courseId: string; category: string; credits: number }[];
   }[];
-  notice: string;
   skills: { id: string; name: string }[];
   careers: { id: string; name: string; skills: string[] }[];
   courses: Item[];
@@ -57,6 +53,7 @@ type Profile = {
   programme: string;
   year: string;
   careerId: string;
+  careerTitle?: string;
   courses: string[];
 };
 type Analysis = {
@@ -65,6 +62,7 @@ type Analysis = {
   missing: string[];
   required: number;
   score: number;
+  date: string;
   sources: Record<
     string,
     {
@@ -75,13 +73,15 @@ type Analysis = {
       source: string;
     }[]
   >;
-  date: string;
 };
 type Workspace = {
-  catalogueChanged?: boolean;
   revision: number;
   profile: Profile;
+  catalogueChanged?: boolean;
   activities: Record<string, string>;
+  activityCompletedAt?: Record<string, string>;
+  updatedAt?: string;
+  weeklyGoal?: { weekStart: string; target: number };
   timetable: Session[];
   semester: string;
   analysis: Analysis | null;
@@ -129,6 +129,14 @@ const tabs = [
   "Learning Plan",
   "My Semester Timetable",
 ];
+const icons = [
+  "overview",
+  "profile",
+  "analysis",
+  "recommendations",
+  "plan",
+  "calendar",
+] as const;
 const weekdays = [
   "Monday",
   "Tuesday",
@@ -153,37 +161,113 @@ function sessionId() {
   }
   return id;
 }
+function weekStart() {
+  const date = new Date();
+  date.setDate(date.getDate() - ((date.getDay() + 6) % 7));
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+}
+function dateLabel(value?: string, withTime = false) {
+  if (!value) return "Not saved yet";
+  return new Date(value).toLocaleString(undefined, {
+    day: "numeric",
+    month: "short",
+    ...(withTime ? { hour: "numeric", minute: "2-digit" } : {}),
+  });
+}
+function normaliseProfile(p: Profile, c: Catalogue | null): Profile {
+  return {
+    ...p,
+    careerTitle:
+      p.careerTitle ?? c?.careers.find((r) => r.id === p.careerId)?.name ?? "",
+  };
+}
 export default function App() {
   const [navigationOpen, setNavigationOpen] = useState(false);
-  const [config, setConfig] = useState<Config | null>(null),
-    [catalog, setCatalog] = useState<Catalogue | null>(null),
-    [state, setState] = useState<Workspace | null>(null);
+  const [config, setConfig] = useState<Config | null>(null);
+  const [catalog, setCatalog] = useState<Catalogue | null>(null);
+  const [state, setState] = useState<Workspace | null>(null);
   const [profile, setProfile] = useState<Profile>({
-      programme: "",
-      year: "1",
-      careerId: "",
-      courses: [],
-    }),
-    [tab, setTab] = useState(tabs[0]),
-    [search, setSearch] = useState("");
-  const [user, setUser] = useState<User | null>(null),
-    [authReady, setAuthReady] = useState(!firebaseAuth),
-    [email, setEmail] = useState(""),
-    [password, setPassword] = useState(""),
-    [register, setRegister] = useState(false);
-  const [busy, setBusy] = useState(false),
-    [message, setMessage] = useState(""),
-    [failed, setFailed] = useState(false),
-    [selected, setSelected] = useState<string[]>([]);
-  const [semester, setSemester] = useState("2026/27-1"),
-    [sessions, setSessions] = useState<Session[]>([]),
-    [entry, setEntry] = useState<Session>(blankSession());
+    programme: "",
+    year: "1",
+    careerId: "",
+    careerTitle: "",
+    courses: [],
+  });
+  const [tab, setTab] = useState(tabs[0]);
+  const [search, setSearch] = useState("");
+  const [user, setUser] = useState<User | null>(null);
+  const [authReady, setAuthReady] = useState(!firebaseAuth);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [register, setRegister] = useState(false);
+  const [authSubmitting, setAuthSubmitting] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [pendingLabel, setPendingLabel] = useState("Loading your workspace…");
+  const [message, setMessage] = useState("");
+  const [failed, setFailed] = useState(false);
+  const [toastPaused, setToastPaused] = useState(false);
+  const [selected, setSelected] = useState<string[]>([]);
+  const [semester, setSemester] = useState("2026/27-1");
+  const [sessions, setSessions] = useState<Session[]>([]);
+  const [entry, setEntry] = useState<Session>(blankSession());
+  const [sessionFormOpen, setSessionFormOpen] = useState(false);
+  const [editingSession, setEditingSession] = useState<number | null>(null);
+  const [sessionError, setSessionError] = useState("");
+  const [timetableView, setTimetableView] = useState<"week" | "list">(() =>
+    window.matchMedia("(max-width: 760px)").matches ? "list" : "week",
+  );
+  const [resourceSearch, setResourceSearch] = useState("");
+  const [resourceType, setResourceType] = useState("all");
+  const [resourceSkill, setResourceSkill] = useState("");
+  const [resourceSchedule, setResourceSchedule] = useState("all");
+  const [activityFilter, setActivityFilter] = useState("all");
+  const [goalTarget, setGoalTarget] = useState(2);
+  const [reviewCourseId, setReviewCourseId] = useState("");
+  const heading = useRef<HTMLHeadingElement>(null);
+  const picker = useRef<HTMLDetailsElement>(null);
+  const sessionCourse = useRef<HTMLInputElement>(null);
+  const sessionAdd = useRef<HTMLButtonElement>(null);
+  const thisWeek = weekStart();
   useEffect(() => {
     if (firebaseAuth)
       return onAuthStateChanged(firebaseAuth, (u) => {
         setUser(u);
+        if (!u) {
+          setState(null);
+          setCatalog(null);
+          setPassword("");
+        }
         setAuthReady(true);
       });
+  }, []);
+  useEffect(() => {
+    heading.current?.focus({ preventScroll: true });
+    setSessionError("");
+  }, [tab]);
+  useEffect(() => {
+    if (sessionFormOpen && tab === tabs[5]) sessionCourse.current?.focus();
+  }, [sessionFormOpen, tab]);
+  useEffect(() => {
+    if (!message || failed || toastPaused || busy) return;
+    const timer = window.setTimeout(() => setMessage(""), 5500);
+    return () => window.clearTimeout(timer);
+  }, [message, failed, toastPaused, busy]);
+  useEffect(() => {
+    const close = (event: PointerEvent) => {
+      if (
+        picker.current?.open &&
+        !picker.current.contains(event.target as Node)
+      )
+        picker.current.open = false;
+    };
+    document.addEventListener("pointerdown", close);
+    return () => document.removeEventListener("pointerdown", close);
+  }, []);
+  useEffect(() => {
+    const media = window.matchMedia("(max-width: 760px)");
+    const resize = () => setTimetableView(media.matches ? "list" : "week");
+    media.addEventListener("change", resize);
+    return () => media.removeEventListener("change", resize);
   }, []);
   const request = useCallback(
     async (path: string, method = "GET", body?: object) => {
@@ -205,15 +289,28 @@ export default function App() {
     },
     [user],
   );
-  function accept(s: Workspace) {
+  function accept(s: Workspace, c: Catalogue | null, path = "load") {
     setState(s);
-    setProfile(s.profile);
-    setSelected(Object.keys(s.activities));
-    setSessions(s.timetable);
-    setSemester(s.semester);
+    if (path === "load" || path === "/api/profile")
+      setProfile(normaliseProfile(s.profile, c));
+    if (
+      path === "load" ||
+      ["/api/activities", "/api/activity", "/api/plan"].includes(path)
+    )
+      setSelected(Object.keys(s.activities));
+    if (path === "load" || path === "/api/timetable") {
+      setSessions(s.timetable);
+      setSemester(s.semester);
+    }
+    if (path === "load" || path === "/api/goal")
+      setGoalTarget(
+        s.weeklyGoal?.weekStart === thisWeek ? s.weeklyGoal.target : 2,
+      );
   }
   const load = useCallback(async () => {
     setBusy(true);
+    setFailed(false);
+    setPendingLabel("Loading your workspace…");
     setMessage("");
     try {
       const cfg = await request("/api/config");
@@ -222,17 +319,19 @@ export default function App() {
         setState(null);
         return;
       }
-      const [cat, s] = await Promise.all([
+      const [c, s] = await Promise.all([
         request("/api/catalogue"),
         request("/api/workspace"),
       ]);
-      setCatalog(cat);
-      accept(s);
+      setCatalog(c);
+      accept(s, c);
       setFailed(false);
-    } catch (e) {
+    } catch (error) {
       setFailed(true);
       setMessage(
-        e instanceof Error ? e.message : "Unable to connect. Please try again.",
+        error instanceof Error
+          ? error.message
+          : "Unable to connect. Please retry.",
       );
     } finally {
       setBusy(false);
@@ -242,35 +341,74 @@ export default function App() {
     if (authReady) void load();
   }, [load, authReady]);
   async function action(path: string, method: string, body: object = {}) {
-    if (!state) return;
+    if (!state || busy) return;
+    const labels: Record<string, [string, string]> = {
+      "/api/profile": [
+        "Saving profile and updating analysis…",
+        "Academic profile saved.",
+      ],
+      "/api/analyze": [
+        "Analysing your recorded learning…",
+        "Skill analysis updated.",
+      ],
+      "/api/activities": [
+        "Saving selected activities…",
+        "Learning activities saved.",
+      ],
+      "/api/activity": [
+        "Saving activity and updating results…",
+        "Activity status saved.",
+      ],
+      "/api/timetable": [
+        "Saving timetable and checking conflicts…",
+        "Timetable saved and checked.",
+      ],
+      "/api/plan": ["Preparing your learning plan…", "Learning plan updated."],
+      "/api/goal": ["Saving weekly goal…", "Weekly goal saved."],
+    };
     setBusy(true);
+    setFailed(false);
+    setPendingLabel(labels[path]?.[0] || "Saving changes…");
     setMessage("");
     try {
-      accept(
-        await request(path, method, { ...body, revision: state.revision }),
+      const next = await request(path, method, {
+        ...body,
+        revision: state.revision,
+      });
+      accept(next, catalog, path);
+      const planFailed =
+        path === "/api/plan" && next.planStatus.startsWith("Awaiting refresh");
+      setFailed(planFailed);
+      setMessage(
+        planFailed
+          ? "Your plan could not be updated. The previous plan has been retained. Try again or preview without AI."
+          : labels[path]?.[1] || "Changes saved.",
       );
-      setFailed(false);
-      setMessage("Changes saved.");
-    } catch (e) {
+    } catch (error) {
       setFailed(true);
-      setMessage(e instanceof Error ? e.message : "Could not save. Retry.");
+      setMessage(
+        error instanceof Error
+          ? error.message
+          : "Could not save. Your saved records are preserved.",
+      );
     } finally {
       setBusy(false);
     }
   }
-  async function authenticate(e: FormEvent) {
-    e.preventDefault();
+  async function authenticate(event: FormEvent) {
+    event.preventDefault();
     if (!firebaseAuth) return;
-    setBusy(true);
+    setAuthSubmitting(true);
+    setFailed(false);
     setMessage("");
     try {
       if (register)
         await createUserWithEmailAndPassword(firebaseAuth, email, password);
       else await signInWithEmailAndPassword(firebaseAuth, email, password);
       setPassword("");
-    } catch (e) {
+    } catch (error) {
       setFailed(true);
-      const code = (e as { code?: string }).code;
+      const code = (error as { code?: string }).code;
       setMessage(
         code === "auth/email-already-in-use"
           ? "This email is already registered. Sign in instead."
@@ -279,7 +417,7 @@ export default function App() {
             : "Unable to sign in. Check your email and password, then try again.",
       );
     } finally {
-      setBusy(false);
+      setAuthSubmitting(false);
     }
   }
   const skill = (id: string) =>
@@ -288,71 +426,261 @@ export default function App() {
     [...(catalog?.courses || []), ...(catalog?.resources || [])].find(
       (x) => x.id === id,
     );
-  const role = catalog?.careers.find((x) => x.id === state?.profile.careerId);
-  const programme = catalog?.programmes?.find((p) => p.id === profile.programme);
-  const courseOptions = (catalog?.courses || []).filter(
-    (x) => !catalog?.programmes?.length || x.programmeIds?.includes(profile.programme),
-  ).filter((x) => `${x.id} ${x.name}`.toLowerCase().includes(search.trim().toLowerCase()));
+  const role = catalog?.careers.find((r) => r.id === state?.profile.careerId);
+  const target =
+    state?.profile.careerTitle || role?.name || "Career goal not set";
+  const programme = catalog?.programmes?.find(
+    (p) => p.id === profile.programme,
+  );
+  const savedProgramme = catalog?.programmes?.find(
+    (p) => p.id === state?.profile.programme,
+  );
+  const courseOptions = (catalog?.courses || [])
+    .filter(
+      (x) =>
+        !catalog?.programmes?.length ||
+        x.programmeIds?.includes(profile.programme),
+    )
+    .filter((x) =>
+      `${x.id} ${x.name}`.toLowerCase().includes(search.trim().toLowerCase()),
+    );
   const a = state?.analysis;
   const history =
     state?.snapshots.filter((x) => x.careerId === state.profile.careerId) || [];
-  function warnings(xs: Conflict[] = []) {
-    return xs.map((x, i) => (
+  const reviewCourses = (state?.profile.courses || [])
+    .map(item)
+    .filter((course): course is Item => !!course);
+  const reviewCourse =
+    reviewCourses.find((course) => course.id === reviewCourseId) ||
+    reviewCourses[0];
+  const chartHistory = history.filter(
+    (x, i) => !i || x.score !== history[i - 1].score,
+  );
+  const activeIds = Object.keys(state?.activities || {}).filter(
+    (id) => state?.activities[id] !== "Completed",
+  );
+  const nextId =
+    activeIds.find((id) => state?.activities[id] === "In Progress") ||
+    activeIds[0];
+  const completedActivities = Object.values(state?.activities || {}).filter(
+    (s) => s === "Completed",
+  ).length;
+  const courseChecks = (state?.recommendations || []).filter(
+    (x) => x.kind === "course",
+  );
+  const conflictingCourses = courseChecks.filter((x) =>
+    x.conflicts?.some((c) => c.overlaps.length),
+  );
+  const uncheckedCourses = courseChecks.filter((x) =>
+    x.conflicts?.some((c) => c.status === "Timetable not checked"),
+  );
+  const profileDirty =
+    !!state &&
+    JSON.stringify(profile) !==
+      JSON.stringify(normaliseProfile(state.profile, catalog));
+  const timetableDirty =
+    !!state &&
+    (semester !== state.semester ||
+      JSON.stringify(sessions) !== JSON.stringify(state.timetable));
+  const selectionsDirty =
+    !!state &&
+    JSON.stringify([...selected].sort()) !==
+      JSON.stringify(Object.keys(state.activities).sort());
+  const entryDirty =
+    sessionFormOpen &&
+    JSON.stringify(entry) !==
+      JSON.stringify(
+        editingSession === null ? blankSession() : sessions[editingSession],
+      );
+  const dirty = profileDirty || timetableDirty || selectionsDirty || entryDirty;
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
+  const weekDate = new Date(thisWeek + "T00:00:00");
+  const nextWeek = new Date(weekDate);
+  nextWeek.setDate(nextWeek.getDate() + 7);
+  const weeklyCompleted = Object.entries(
+    state?.activityCompletedAt || {},
+  ).filter(
+    ([id, date]) =>
+      state?.activities[id] === "Completed" &&
+      new Date(date) >= weekDate &&
+      new Date(date) < nextWeek,
+  ).length;
+  const goal =
+    state?.weeklyGoal?.weekStart === thisWeek ? state.weeklyGoal : null;
+  const recommendations = (state?.recommendations || []).filter(
+    (x) =>
+      `${x.id} ${x.name} ${x.provider || ""}`
+        .toLowerCase()
+        .includes(resourceSearch.toLowerCase()) &&
+      (resourceType === "all" || x.kind === resourceType) &&
+      (!resourceSkill || x.addressed?.includes(resourceSkill)) &&
+      (resourceSchedule === "all" ||
+        (resourceSchedule === "conflict"
+          ? x.conflicts?.some((c) => c.overlaps.length)
+          : resourceSchedule === "unchecked"
+            ? x.kind === "course" &&
+              x.conflicts?.some((c) => c.status === "Timetable not checked")
+            : x.kind === "course" &&
+              x.conflicts?.some((c) => c.status === "No conflict detected"))),
+  );
+  const planIds = [
+    ...new Set([
+      ...(state?.plan || []).map((p) => p.id),
+      ...Object.keys(state?.activities || {}),
+    ]),
+  ];
+  const selectedRecommendationCount = selected.filter((id) =>
+    state?.recommendations.some((x) => x.id === id),
+  ).length;
+  const planStatus =
+    state?.planStatus === "Gemini plan — validated"
+      ? "Plan ready"
+      : state?.planStatus === "Local preview (not Gemini)"
+        ? "Preview ready"
+        : state?.planStatus.startsWith("Awaiting refresh")
+          ? "Plan needs updating"
+          : state?.planStatus || "Not generated";
+  function warnings(checks: Conflict[] = []) {
+    return checks.map((c, i) => (
       <div
-        className={x.overlaps.length ? "warning" : "schedule"}
-        key={`${x.group}-${i}`}
+        className={`schedule-status ${c.overlaps.length ? "is-conflict" : c.status === "Timetable not checked" ? "is-unknown" : "is-clear"}`}
+        key={`${c.group}-${i}`}
       >
-        <strong>
-          {state?.semester} · Group {x.group}: {x.status}
-        </strong>
-        {x.overlaps.map((o, j) => (
-          <p key={j}>{o}</p>
-        ))}
+        <Icon
+          name={
+            c.overlaps.length
+              ? "alert"
+              : c.status === "Timetable not checked"
+                ? "clock"
+                : "check"
+          }
+        />
+        <div>
+          <strong>
+            {state?.semester} · Group {c.group}: {c.status}
+          </strong>
+          {c.overlaps.map((text) => (
+            <p key={text}>{text}</p>
+          ))}
+        </div>
       </div>
     ));
   }
   function details(x: Item) {
     return (
-      <details>
+      <details className="resource-details">
         <summary>View details — {x.name}</summary>
-        <p>{x.description}</p>
-        <p>Skills: {x.skills.map(skill).join(", ") || "Not listed"}</p>
-        <p>
-          Prerequisites:{" "}
-          {x.prerequisites.map((id) => item(id)?.name || id).join(", ") ||
-            "None listed"}
-        </p>
-        {x.unmet?.length ? (
-          <p className="warning">Not yet completed: {x.unmet.join(", ")}</p>
-        ) : null}
-        {x.outcomes?.map((o, i) => (
-          <blockquote key={i}>{o}</blockquote>
-        ))}
-        <p className="muted">Source: {x.source}</p>
-        {x.url && (
-          <a className="provider" href={x.url} target="_blank" rel="noreferrer">
-            Open {x.provider} resource
-          </a>
-        )}
+        <div className="detail-body">
+          <p>{x.description}</p>
+          <dl className="metadata">
+            <div>
+              <dt>Skills</dt>
+              <dd>
+                {x.skills.map(skill).join(", ") || "Awaiting reviewed mappings"}
+              </dd>
+            </div>
+            <div>
+              <dt>Prerequisites</dt>
+              <dd>
+                {x.prerequisiteStatus === "Not transcribed"
+                  ? "Not verified yet"
+                  : x.prerequisites
+                      .map((id) => item(id)?.name || id)
+                      .join(", ") || "None listed"}
+              </dd>
+            </div>
+          </dl>
+          {!!x.unmet?.length && (
+            <p className="inline-warning">
+              Not yet completed: {x.unmet.join(", ")}
+            </p>
+          )}
+          {x.outcomes?.map((outcome, i) => (
+            <blockquote key={i}>{outcome}</blockquote>
+          ))}
+          <p className="source">Source: {x.source}</p>
+          {x.url && (
+            <a
+              className="resource-link"
+              href={x.url}
+              target="_blank"
+              rel="noreferrer"
+            >
+              Open {x.provider} resource <Icon name="arrow" />
+            </a>
+          )}
+        </div>
       </details>
     );
   }
+  function closeSession() {
+    setSessionFormOpen(false);
+    setEditingSession(null);
+    setSessionError("");
+    sessionAdd.current?.focus();
+  }
+  function openSession(index: number | null = null) {
+    setEditingSession(index);
+    setEntry(index === null ? blankSession() : { ...sessions[index] });
+    setSessionError("");
+    setSessionFormOpen(true);
+  }
+  function saveSession(event: FormEvent) {
+    event.preventDefault();
+    if (entry.end <= entry.start) {
+      setSessionError("End time must be later than start time.");
+      return;
+    }
+    const value = { ...entry, course: entry.course.trim(), semester };
+    if (!value.course) {
+      setSessionError("Enter a course code or name.");
+      return;
+    }
+    setSessions(
+      editingSession === null
+        ? [...sessions, value]
+        : sessions.map((s, i) => (i === editingSession ? value : s)),
+    );
+    closeSession();
+    setEntry(blankSession());
+  }
+  const firstHour = Math.min(
+    8,
+    ...sessions.map((s) => Number(s.start.slice(0, 2))),
+  );
+  const lastHour = Math.max(
+    18,
+    ...sessions.map((s) =>
+      Math.ceil((Number(s.end.slice(0, 2)) * 60 + Number(s.end.slice(3))) / 60),
+    ),
+  );
+  const minute = (time: string) =>
+    Number(time.slice(0, 2)) * 60 + Number(time.slice(3));
   return (
     <div className="app-shell">
+      <a className="skip-link" href="#main">
+        Skip to content
+      </a>
       <aside className={`sidebar${navigationOpen ? " is-open" : ""}`}>
         <div className="sidebar-heading">
           <a
             className="brand"
             href="#main"
+            aria-label="laluan.ai home"
             onClick={() => {
               setTab(tabs[0]);
               setNavigationOpen(false);
             }}
-            aria-label="laluan.ai home"
           >
-            <span>
-              laluan<span className="brand-dot">.ai</span>
-            </span>
+            laluan<span>.ai</span>
           </a>
           {state && catalog && (
             <button
@@ -361,73 +689,80 @@ export default function App() {
               aria-controls="workspace-navigation"
               onClick={() => setNavigationOpen(!navigationOpen)}
             >
+              <Icon name={navigationOpen ? "close" : "menu"} />
               {navigationOpen ? "Close menu" : "Menu"}
             </button>
           )}
         </div>
         {state && catalog && (
           <nav id="workspace-navigation" aria-label="Workspace sections">
-            {tabs.map((t) => (
+            {tabs.map((name, i) => (
               <button
-                key={t}
-                aria-current={tab === t ? "page" : undefined}
-                className={tab === t ? "active" : ""}
+                key={name}
+                aria-current={tab === name ? "page" : undefined}
+                className={tab === name ? "active" : ""}
                 onClick={() => {
-                  setTab(t);
+                  setTab(name);
                   setNavigationOpen(false);
                 }}
               >
-                {t}
+                <Icon name={icons[i]} />
+                <span>{name}</span>
               </button>
             ))}
           </nav>
         )}
-      </aside>
-      <main className="page" id="main">
-        {user && (
-          <header className="topbar">
-            <div className="top-actions">
-              {user && (
-                <button
-                  className="button button-quiet"
-                  disabled={busy}
-                  onClick={() => firebaseAuth && signOut(firebaseAuth)}
-                >
-                  {user.email} · Sign out
-                </button>
-              )}
+        {(user || state) && (
+          <div className="account-block">
+            <div className="avatar" aria-hidden="true">
+              {user?.email?.slice(0, 2).toUpperCase() || <Icon name="user" />}
             </div>
-          </header>
-        )}
-        {message && (
-          <div
-            className={failed ? "notice error" : "notice"}
-            role={failed ? "alert" : "status"}
-          >
-            {message}
-            {failed && (
+            <div className="account-copy">
+              <strong>Student account</strong>
+              <span title={user?.email || ""}>{user?.email || "Student"}</span>
+            </div>
+            {user && (
               <button
-                className="button button-quiet"
+                className="sign-out"
+                aria-label="Sign out"
+                title="Sign out"
                 disabled={busy}
-                onClick={() => void load()}
+                onClick={async () => {
+                  try {
+                    if (firebaseAuth) await signOut(firebaseAuth);
+                  } catch {
+                    setFailed(true);
+                    setMessage("Unable to sign out. Please try again.");
+                  }
+                }}
               >
-                Reload saved workspace
+                <Icon name="logout" />
               </button>
             )}
           </div>
         )}
-        {busy && (
-          <p role="status" aria-live="polite">
-            Saving and updating your results…
-          </p>
+      </aside>
+      <main className="page" id="main">
+        {!state && busy && (
+          <section className="panel loading-panel" role="status">
+            <Icon name="clock" />
+            <h1>Loading your workspace</h1>
+            <div className="skeleton" />
+            <div className="skeleton short" />
+          </section>
         )}
-        {!state && (
+        {!state && !busy && (
           <section className="panel auth-panel">
-            <h2>
-              {config?.authRequired
-                ? "Sign in to your workspace"
-                : "Connect to laluan.ai"}
-            </h2>
+            <div className="page-heading">
+              <Icon name="profile" />
+              <h1>
+                {config?.authRequired
+                  ? register
+                    ? "Create your account"
+                    : "Sign in"
+                  : "Connect to your workspace"}
+              </h1>
+            </div>
             {config?.authRequired && firebaseAuth ? (
               <form onSubmit={authenticate}>
                 <label>
@@ -453,197 +788,603 @@ export default function App() {
                     onChange={(e) => setPassword(e.target.value)}
                   />
                 </label>
-                <button className="button button-primary" disabled={busy}>
-                  {register ? "Create account" : "Sign in"}
-                </button>
-                <button
-                  className="button button-quiet"
-                  type="button"
-                  onClick={() => setRegister(!register)}
-                >
-                  {register
-                    ? "Already registered? Sign in"
-                    : "Create a student account"}
-                </button>
+                <div className="actions">
+                  <button
+                    className="button button-primary"
+                    disabled={authSubmitting}
+                  >
+                    {authSubmitting
+                      ? register
+                        ? "Creating account…"
+                        : "Signing in…"
+                      : register
+                        ? "Create account"
+                        : "Sign in"}
+                  </button>
+                  <button
+                    className="button button-quiet"
+                    type="button"
+                    disabled={authSubmitting}
+                    onClick={() => setRegister(!register)}
+                  >
+                    {register
+                      ? "Already registered? Sign in"
+                      : "Create a student account"}
+                  </button>
+                </div>
               </form>
             ) : (
-              <p>
-                {config?.authRequired
-                  ? "Sign-in is unavailable. Please contact the project team."
-                  : "Unable to connect to the server. Please try again shortly."}
-              </p>
+              <div className="empty-state">
+                <p>
+                  {config?.authRequired
+                    ? "Sign-in is unavailable. Please contact the project team."
+                    : "Unable to connect to the server. Check that the app is running and try again."}
+                </p>
+                <button
+                  className="button button-primary"
+                  disabled={busy}
+                  onClick={() => void load()}
+                >
+                  Retry connection
+                </button>
+              </div>
             )}
-            <button
-              className="button button-quiet"
-              disabled={busy}
-              onClick={() => void load()}
-            >
-              Retry connection
-            </button>
           </section>
         )}
         {state && catalog && (
-          <>
-            <div className="content" aria-busy={busy}>
-              {tab === tabs[0] && (
-                <section>
-                  <h2>Career readiness</h2>
+          <div className="content" aria-busy={busy}>
+            <header className="page-header">
+              <div>
+                <div className="page-heading">
+                  <Icon name={icons[tabs.indexOf(tab)]} />
+                  <h1 ref={heading} tabIndex={-1}>
+                    {tab}
+                  </h1>
+                </div>
+                <p>
+                  {savedProgramme?.name ||
+                    state.profile.programme ||
+                    "Programme not selected"}
+                  <span className="meta-separator">/</span>
+                  {state.semester}
+                </p>
+              </div>
+              <div className="header-actions">
+                {tab === tabs[0] && (
+                  <button
+                    className="button button-primary"
+                    onClick={() => setTab(tabs[4])}
+                  >
+                    Open Learning Plan <Icon name="arrow" />
+                  </button>
+                )}
+                {tab === tabs[1] && (
+                  <>
+                    <span
+                      className={`save-state ${profileDirty ? "unsaved" : ""}`}
+                    >
+                      {profileDirty ? "Unsaved changes" : "Up to date"}
+                    </span>
+                    <button
+                      className="button button-primary"
+                      form="academic-profile"
+                      disabled={
+                        busy ||
+                        (!!catalog.programmes?.length && !profile.programme)
+                      }
+                    >
+                      Save & analyse
+                    </button>
+                  </>
+                )}
+                {tab === tabs[2] && (
+                  <button
+                    className="button button-primary"
+                    disabled={busy || !state.profile.careerId}
+                    onClick={() => void action("/api/analyze", "POST")}
+                  >
+                    Run Analysis <Icon name="analysis" />
+                  </button>
+                )}
+                {tab === tabs[3] && (
+                  <button
+                    className="button button-primary"
+                    disabled={
+                      busy ||
+                      (!selected.length &&
+                        !Object.keys(state.activities).length)
+                    }
+                    onClick={() =>
+                      void action("/api/activities", "PUT", { ids: selected })
+                    }
+                  >
+                    Save selected activities
+                    {selectedRecommendationCount > 0 && (
+                      <span className="button-count">
+                        {selectedRecommendationCount}
+                      </span>
+                    )}
+                  </button>
+                )}
+                {tab === tabs[4] && (
+                  <button
+                    className="button button-primary"
+                    disabled={busy || !a || !config?.geminiConfigured}
+                    title={
+                      !a
+                        ? "Complete skill analysis first"
+                        : !config?.geminiConfigured
+                          ? "Plan generation is not configured yet"
+                          : undefined
+                    }
+                    onClick={() =>
+                      void action("/api/plan", "POST", { mode: "gemini" })
+                    }
+                  >
+                    Generate learning plan <Icon name="plan" />
+                  </button>
+                )}
+                {tab === tabs[5] && (
+                  <button
+                    className="button button-primary"
+                    disabled={busy}
+                    onClick={() =>
+                      void action("/api/timetable", "PUT", {
+                        semester,
+                        timetable: sessions,
+                      })
+                    }
+                  >
+                    Save timetable & check conflicts
+                  </button>
+                )}
+              </div>
+            </header>
+            {profileDirty && tab !== tabs[1] && (
+              <section className="panel context-note">
+                <Icon name="profile" />
+                <div>
                   <p>
-                    {role?.name ||
-                      "Choose a target career on Academic Profile."}
+                    Your academic profile has unsaved edits. Results still use
+                    your saved selections.
                   </p>
-                  <div className="overview">
-                    <div>
-                      <strong className="score">
+                  <button
+                    className="button button-quiet"
+                    onClick={() => setTab(tabs[1])}
+                  >
+                    Review changes <Icon name="arrow" />
+                  </button>
+                </div>
+              </section>
+            )}
+            {tab === tabs[0] && (
+              <>
+                <section
+                  className="summary-strip panel"
+                  aria-label="Learning summary"
+                >
+                  <div>
+                    <span>Completed courses</span>
+                    <strong>{state.profile.courses.length}</strong>
+                  </div>
+                  <div>
+                    <span>Career skills covered</span>
+                    <strong>
+                      {a
+                        ? `${a.covered.length} / ${a.required}`
+                        : "Awaiting analysis"}
+                      {a && <small>{a.score}%</small>}
+                    </strong>
+                  </div>
+                  <div>
+                    <span>Activities in progress</span>
+                    <strong>
+                      {
+                        Object.values(state.activities).filter(
+                          (x) => x === "In Progress",
+                        ).length
+                      }
+                    </strong>
+                  </div>
+                  <div>
+                    <span>Timetable conflicts</span>
+                    <strong>
+                      {conflictingCourses.length}
+                      <small>{uncheckedCourses.length} unchecked</small>
+                    </strong>
+                  </div>
+                </section>
+                <div className="workspace-grid">
+                  <div className="main-column">
+                    <section className="panel">
+                      <div className="panel-heading">
+                        <h2>Continue learning</h2>
+                        <span className="badge">{activeIds.length} active</span>
+                      </div>
+                      {nextId && item(nextId) ? (
+                        <>
+                          <div className="next-activity">
+                            <span className="activity-marker">
+                              <Icon name="plan" />
+                            </span>
+                            <div>
+                              <span className="muted">
+                                {state.activities[nextId]}
+                              </span>
+                              <h3>{item(nextId)!.name}</h3>
+                              <div className="skill-tags">
+                                {item(nextId)!.skills.map((id) => (
+                                  <span key={id}>{skill(id)}</span>
+                                ))}
+                              </div>
+                            </div>
+                          </div>
+                          <div className="actions">
+                            {item(nextId)?.url ? (
+                              <a
+                                className="button button-secondary"
+                                href={item(nextId)!.url}
+                                target="_blank"
+                                rel="noreferrer"
+                              >
+                                Continue learning <Icon name="arrow" />
+                              </a>
+                            ) : (
+                              <button
+                                className="button button-secondary"
+                                onClick={() => setTab(tabs[4])}
+                              >
+                                View activity <Icon name="arrow" />
+                              </button>
+                            )}
+                            <button
+                              className="button button-quiet"
+                              disabled={busy}
+                              onClick={() =>
+                                void action("/api/activity", "PATCH", {
+                                  id: nextId,
+                                  status: "Completed",
+                                })
+                              }
+                            >
+                              Mark completed <Icon name="check" />
+                            </button>
+                          </div>
+                        </>
+                      ) : (
+                        <div className="empty-state">
+                          <Icon name="plan" />
+                          <h3>
+                            {completedActivities
+                              ? "Your selected activities are complete"
+                              : "Choose your next activity"}
+                          </h3>
+                          <p>
+                            Browse learning that addresses your skill gaps, then
+                            add it to your plan.
+                          </p>
+                          <button
+                            className="button button-secondary"
+                            onClick={() => setTab(a ? tabs[3] : tabs[1])}
+                          >
+                            {a
+                              ? "Browse recommendations"
+                              : "Review academic profile"}
+                            <Icon name="arrow" />
+                          </button>
+                        </div>
+                      )}
+                    </section>
+                    <section className="panel">
+                      <div className="panel-heading">
+                        <h2>Progress for {target}</h2>
+                        <span className="badge">
+                          {chartHistory.length > 1
+                            ? `${chartHistory.length} milestones`
+                            : "Baseline"}
+                        </span>
+                      </div>
+                      {chartHistory.length > 1 ? (
+                        <>
+                          <svg
+                            className="progress-chart"
+                            viewBox="0 0 640 195"
+                            role="img"
+                            aria-label="Recorded skill coverage over time, for the selected career"
+                          >
+                            <title>Recorded skill coverage for {target}</title>
+                            <desc>
+                              {chartHistory
+                                .map((x) => `${dateLabel(x.date)}: ${x.score}%`)
+                                .join("; ")}
+                            </desc>
+                            {[0, 25, 50, 75, 100].map((n) => (
+                              <g key={n}>
+                                <line
+                                  x1="42"
+                                  y1={150 - n * 1.2}
+                                  x2="620"
+                                  y2={150 - n * 1.2}
+                                />
+                                <text x="0" y={154 - n * 1.2}>
+                                  {n}%
+                                </text>
+                              </g>
+                            ))}
+                            <polyline
+                              fill="none"
+                              stroke="var(--purple)"
+                              strokeWidth="2.5"
+                              points={chartHistory
+                                .map(
+                                  (h, i) =>
+                                    `${42 + (i * 578) / (chartHistory.length - 1)},${150 - h.score * 1.2}`,
+                                )
+                                .join(" ")}
+                            />
+                            {chartHistory.map((h, i) => (
+                              <circle
+                                key={i}
+                                cx={42 + (i * 578) / (chartHistory.length - 1)}
+                                cy={150 - h.score * 1.2}
+                                r="4"
+                                fill="var(--deep)"
+                              >
+                                <title>
+                                  {dateLabel(h.date)}: {h.score}%
+                                </title>
+                              </circle>
+                            ))}
+                            <text x="42" y="180">
+                              {dateLabel(chartHistory[0].date)}
+                            </text>
+                            <text x="620" y="180" textAnchor="end">
+                              {dateLabel(chartHistory.at(-1)!.date)}
+                            </text>
+                          </svg>
+                        </>
+                      ) : (
+                        <div className="baseline">
+                          <strong>
+                            {a ? `${a.score}%` : "Not calculated"}
+                          </strong>
+                          <p>
+                            {chartHistory.length === 1
+                              ? "Your starting point. Future changes in skill coverage will appear here."
+                              : state.analysisStatus === "Not run"
+                                ? "Save your completed courses and career profile to establish your starting point."
+                                : state.analysisStatus}
+                          </p>
+                        </div>
+                      )}
+                      {history.length > 0 && (
+                        <details className="resource-details">
+                          <summary>Recent changes</summary>
+                          <ol className="milestones">
+                            {history
+                              .slice(-5)
+                              .reverse()
+                              .map((h, i) => (
+                                <li key={i}>
+                                  <span>
+                                    <strong>{h.reason}</strong>
+                                    <time>{dateLabel(h.date, true)}</time>
+                                  </span>
+                                  <span className="badge">
+                                    {h.score}% · {h.covered}{" "}
+                                    {h.covered === 1 ? "skill" : "skills"}
+                                  </span>
+                                </li>
+                              ))}
+                          </ol>
+                        </details>
+                      )}
+                    </section>
+                  </div>
+                  <div className="side-column">
+                    <section className="panel readiness-panel">
+                      <div className="panel-heading">
+                        <h2>Career readiness</h2>
+                        <Icon name="analysis" />
+                      </div>
+                      <p className="career-name">{target}</p>
+                      <strong
+                        className={`score ${!a ? "score-unavailable" : ""}`}
+                      >
                         {a ? `${a.score}%` : "Unavailable"}
                       </strong>
                       <p>
                         {a
                           ? `${a.covered.length} of ${a.required} career skills covered`
-                          : state.analysisStatus}
+                          : state.analysisStatus === "Not run"
+                            ? "Choose your career profile and run analysis."
+                            : state.analysisStatus}
                       </p>
-                    </div>
-                    <div>
-                      <p>
-                        {state.profile.courses.length} completed{" "}
-                        {state.profile.courses.length === 1
-                          ? "course"
-                          : "courses"}
-                      </p>
-                      <p>
-                        {a?.missing.length ?? "—"}{" "}
-                        {a?.missing.length === 1 ? "skill" : "skills"} to
-                        develop
-                      </p>
+                      {a && (
+                        <div className="coverage-track">
+                          <span style={{ width: `${a.score}%` }} />
+                        </div>
+                      )}
                       <button
-                        className="button button-secondary"
+                        className="button button-quiet"
                         onClick={() => setTab(tabs[2])}
                       >
-                        View Skill Breakdown
+                        View Skill Breakdown <Icon name="arrow" />
                       </button>
-                    </div>
-                  </div>
-                  <h2>Progress for {role?.name || "your career"}</h2>
-                  {history.length ? (
-                    <>
-                      <svg
-                        className="progress-chart"
-                        viewBox="0 0 600 150"
-                        role="img"
-                        aria-label="Recorded skill coverage over time, for the selected career"
-                      >
-                        <line
-                          x1="20"
-                          y1="130"
-                          x2="580"
-                          y2="130"
-                          stroke="currentColor"
-                        />
-                        <polyline
-                          fill="none"
-                          stroke="#5f259f"
-                          strokeWidth="3"
-                          points={history
-                            .map(
-                              (h, i) =>
-                                `${20 + (i * 560) / Math.max(history.length - 1, 1)},${130 - h.score * 1.1}`,
-                            )
-                            .join(" ")}
-                        />
-                        {history.map((h, i) => (
-                          <circle
-                            key={i}
-                            cx={
-                              20 + (i * 560) / Math.max(history.length - 1, 1)
-                            }
-                            cy={130 - h.score * 1.1}
-                            r="4"
-                            fill="#805600"
-                          />
-                        ))}
-                      </svg>
-                      {history.length === 1 && (
-                        <p>
-                          This is your baseline. Future updates add progress
-                          points.
+                      {role && (
+                        <p className="panel-note">
+                          Based on {role.name}. Recorded coverage does not
+                          verify proficiency.
                         </p>
                       )}
-                      <ol className="milestones">
-                        {history.slice(-10).map((h, i) => (
-                          <li key={i}>
-                            <time>{new Date(h.date).toLocaleString()}</time> —{" "}
-                            {h.reason}: {h.score}% ({h.covered} skills)
-                          </li>
+                      {a && (
+                        <p className="panel-note">
+                          Last calculated {dateLabel(a.date, true)}
+                        </p>
+                      )}
+                    </section>
+                    <section className="panel">
+                      <div className="panel-heading">
+                        <h2>This week</h2>
+                        <Icon name="check" />
+                      </div>
+                      <p className="muted">
+                        Week of {dateLabel(thisWeek + "T12:00:00")}
+                      </p>
+                      {goal && (
+                        <>
+                          <p className="goal-progress">
+                            <strong>{weeklyCompleted}</strong> / {goal.target}{" "}
+                            activities completed
+                          </p>
+                          <div className="coverage-track">
+                            <span
+                              style={{
+                                width: `${Math.min(100, (weeklyCompleted / goal.target) * 100)}%`,
+                              }}
+                            />
+                          </div>
+                        </>
+                      )}
+                      <form
+                        className="goal-form"
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          void action("/api/goal", "PUT", {
+                            goal: { target: goalTarget, weekStart: thisWeek },
+                          });
+                        }}
+                      >
+                        <label>
+                          Weekly activity target
+                          <input
+                            type="number"
+                            min="1"
+                            max="20"
+                            step="1"
+                            required
+                            value={goalTarget}
+                            onChange={(e) =>
+                              setGoalTarget(Number(e.target.value))
+                            }
+                          />
+                        </label>
+                        <button
+                          className="button button-secondary"
+                          disabled={busy}
+                        >
+                          {goal ? "Update goal" : "Set goal"}
+                        </button>
+                      </form>
+                      <p className="panel-note">
+                        Counts activities you mark completed this week.
+                      </p>
+                    </section>
+                    <section className="panel">
+                      <div className="panel-heading">
+                        <h2>Semester checks</h2>
+                        <Icon name="calendar" />
+                      </div>
+                      <p>
+                        {state.timetable.length} saved{" "}
+                        {state.timetable.length === 1 ? "session" : "sessions"}{" "}
+                        · {uncheckedCourses.length}{" "}
+                        {uncheckedCourses.length === 1
+                          ? "recommendation"
+                          : "recommendations"}{" "}
+                        unchecked
+                      </p>
+                      <details className="resource-details">
+                        <summary>
+                          Timetable checks for recommended courses
+                        </summary>
+                        {courseChecks.map((x) => (
+                          <div className="check-result" key={x.id}>
+                            <strong>{x.name}</strong>
+                            {warnings(x.conflicts)}
+                          </div>
                         ))}
-                      </ol>
-                    </>
-                  ) : (
+                        {!courseChecks.length && (
+                          <p>No recommended course sessions to check.</p>
+                        )}
+                      </details>
+                      <button
+                        className="button button-quiet"
+                        onClick={() => setTab(tabs[5])}
+                      >
+                        View timetable <Icon name="arrow" />
+                      </button>
+                    </section>
+                  </div>
+                </div>
+              </>
+            )}
+            {tab === tabs[1] && (
+              <form
+                id="academic-profile"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void action("/api/profile", "PUT", { profile });
+                }}
+              >
+                {state.catalogueChanged && (
+                  <div className="panel context-note" role="status">
+                    <Icon name="profile" />
                     <p>
-                      No milestones yet. Save a career and your completed
-                      courses.
+                      The course catalogue has changed. Choose your 2026/27
+                      programme and completed courses. Your previous records
+                      have been retained.
                     </p>
-                  )}
-                  <h2>Current plan</h2>
-                  <p>{state.planStatus}</p>
-                  <details>
-                    <summary>Timetable checks for recommended courses</summary>
-                    {state.recommendations
-                      .filter((x) => x.kind === "course")
-                      .map((x) => (
-                        <div key={x.id}>
-                          <h3>{x.name}</h3>
-                          {warnings(x.conflicts)}
-                        </div>
-                      ))}
-                    {!state.recommendations.some(
-                      (x) => x.kind === "course",
-                    ) && <p>No recommended course sessions to check.</p>}
-                  </details>
-                  <button
-                    className="button button-secondary"
-                    onClick={() => setTab(tabs[4])}
-                  >
-                    Open Learning Plan
-                  </button>
-                </section>
-              )}
-              {tab === tabs[1] && (
-                <section>
-                  <h2>Academic Profile</h2>
-                  {state.catalogueChanged && (
-                    <p role="status">The course catalogue has changed. Choose your 2026/27 programme and select your completed courses. Your previous records have been retained.</p>
-                  )}
-                  <form
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      void action("/api/profile", "PUT", { profile });
-                    }}
-                  >
-                    <div className="form-grid">
+                  </div>
+                )}
+                <div className="equal-grid">
+                  <section className="panel">
+                    <div className="panel-heading">
+                      <h2>Academic details</h2>
+                      <Icon name="profile" />
+                    </div>
+                    <div className="field-grid">
                       <label>
                         Programme
                         {catalog.programmes?.length ? (
-                          <select value={profile.programme} required
+                          <select
+                            required
+                            value={profile.programme}
                             onChange={(e) => {
-                              const programme = e.target.value;
+                              const programmeId = e.target.value;
                               setSearch("");
-                              const allowed = catalog.programmes?.find((p) => p.id === programme)?.requirements || [];
-                              setProfile({...profile, programme,
-                                courses: profile.courses.filter((id) => allowed.some((r) => r.courseId === id))});
-                            }}>
+                              const allowed =
+                                catalog.programmes?.find(
+                                  (p) => p.id === programmeId,
+                                )?.requirements || [];
+                              setProfile({
+                                ...profile,
+                                programme: programmeId,
+                                courses: profile.courses.filter((id) =>
+                                  allowed.some((r) => r.courseId === id),
+                                ),
+                              });
+                            }}
+                          >
                             <option value="">Select a programme</option>
-                            {catalog.programmes.map((p) => <option key={p.id} value={p.id}>{p.name} ({p.academicYear})</option>)}
+                            {catalog.programmes.map((p) => (
+                              <option key={p.id} value={p.id}>
+                                {p.name} ({p.academicYear})
+                              </option>
+                            ))}
                           </select>
-                        ) : <input
-                          maxLength={120}
-                          value={profile.programme}
-                          onChange={(e) =>
-                            setProfile({
-                              ...profile,
-                              programme: e.target.value,
-                            })
-                          }
-                        />}
+                        ) : (
+                          <input
+                            maxLength={120}
+                            value={profile.programme}
+                            onChange={(e) =>
+                              setProfile({
+                                ...profile,
+                                programme: e.target.value,
+                              })
+                            }
+                          />
+                        )}
                       </label>
                       <label>
                         Year of study
@@ -658,170 +1399,472 @@ export default function App() {
                           ))}
                         </select>
                       </label>
-                      <label>
-                        Target career
-                        <select
-                          value={profile.careerId}
-                          onChange={(e) =>
-                            setProfile({ ...profile, careerId: e.target.value })
-                          }
-                        >
-                          <option value="">Select a career</option>
-                          {catalog.careers.map((r) => (
-                            <option key={r.id} value={r.id}>
-                              {r.name}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
                     </div>
-                    <h3>Completed courses</h3>
-                    {catalog.programmes?.length && !profile.programme && <p>Select your programme to see its courses.</p>}
-                    <details className="course-picker"
-                      onToggle={(e) => {if (!e.currentTarget.open) setSearch("");}}
-                      onKeyDown={(e) => {
-                        if (e.key === "Escape") {
-                          e.currentTarget.open = false;
-                          e.currentTarget.querySelector("summary")?.focus();
-                        }
-                      }}>
-                    <summary>
-                      {profile.courses.length
-                        ? `${profile.courses.length} ${profile.courses.length === 1 ? "course" : "courses"} selected`
-                        : "Select completed courses"}
-                    </summary>
-                    <div className="course-picker-panel">
+                    <p className="panel-note">
+                      Your programme determines the courses available for
+                      selection.
+                    </p>
+                  </section>
+                  <section className="panel">
+                    <div className="panel-heading">
+                      <h2>Career direction</h2>
+                      <Icon name="recommendations" />
+                    </div>
                     <label>
-                      Search course code or name
+                      Target career
                       <input
-                        type="search"
-                        value={search}
-                        onKeyDown={(e) => {if (e.key === "Enter") e.preventDefault();}}
-                        onChange={(e) => setSearch(e.target.value)}
+                        list="career-suggestions"
+                        maxLength={120}
+                        autoComplete="off"
+                        placeholder="e.g. Backend Developer"
+                        value={profile.careerTitle || ""}
+                        onChange={(e) => {
+                          const title = e.target.value;
+                          const match = catalog.careers.find(
+                            (r) =>
+                              r.name.toLowerCase() ===
+                              title.trim().toLowerCase(),
+                          );
+                          setProfile({
+                            ...profile,
+                            careerTitle: title,
+                            careerId: match?.id || "",
+                          });
+                        }}
                       />
+                      <datalist id="career-suggestions">
+                        {catalog.careers.map((r) => (
+                          <option key={r.id} value={r.name} />
+                        ))}
+                      </datalist>
                     </label>
-                    <div className="course-list">
-                      {!courseOptions.length && <p>No courses found. {profile.programme || !catalog.programmes?.length ? "Try another code or name." : "Select your programme first."}</p>}
-                      {courseOptions.map((x) => (
-                          <label className="check-row" key={x.id}>
-                            <input
-                              type="checkbox"
-                              checked={profile.courses.includes(x.id)}
-                              onChange={(e) =>
+                    <label>
+                      Skills assessed against
+                      <select
+                        value={profile.careerId}
+                        onChange={(e) =>
+                          setProfile({
+                            ...profile,
+                            careerId: e.target.value,
+                            careerTitle:
+                              profile.careerTitle?.trim() ||
+                              catalog.careers.find(
+                                (r) => r.id === e.target.value,
+                              )?.name ||
+                              "",
+                          })
+                        }
+                      >
+                        <option value="">Select an assessment profile</option>
+                        {catalog.careers.map((r) => (
+                          <option key={r.id} value={r.id}>
+                            {r.name}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <p className="panel-note">
+                      Keep your own career title. Confirm the profile whose
+                      skills should be used for analysis.
+                      {!profile.careerId &&
+                        profile.careerTitle &&
+                        " You can save your goal now; readiness will be available once an assessment profile is selected."}
+                    </p>
+                  </section>
+                </div>
+                <section className="panel">
+                  <div className="panel-heading">
+                    <h2>Completed courses</h2>
+                    <span className="badge">
+                      {profile.courses.length} selected
+                    </span>
+                  </div>
+                  <div className="equal-grid course-selection-grid">
+                    <div>
+                      <p className="field-description">
+                        Choose courses you have already completed.
+                      </p>
+                      {!!catalog.programmes?.length && !profile.programme && (
+                        <p className="inline-warning">
+                          Select your programme to see its courses.
+                        </p>
+                      )}
+                      <details
+                        className="course-picker"
+                        ref={picker}
+                        onToggle={(e) => {
+                          if (!e.currentTarget.open) setSearch("");
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === "Escape") {
+                            e.currentTarget.open = false;
+                            e.currentTarget.querySelector("summary")?.focus();
+                          }
+                        }}
+                      >
+                        <summary>
+                          {profile.courses.length
+                            ? `${profile.courses.length} ${profile.courses.length === 1 ? "course" : "courses"} selected`
+                            : "Select completed courses"}
+                        </summary>
+                        <div className="course-picker-panel">
+                          <label>
+                            Search course code or name
+                            <div className="search-field">
+                              <Icon name="search" />
+                              <input
+                                type="search"
+                                value={search}
+                                onKeyDown={(e) => {
+                                  if (e.key === "Enter") e.preventDefault();
+                                }}
+                                onChange={(e) => setSearch(e.target.value)}
+                              />
+                            </div>
+                          </label>
+                          <div className="course-list">
+                            {!courseOptions.length && (
+                              <p>
+                                No courses found.{" "}
+                                {profile.programme ||
+                                !catalog.programmes?.length
+                                  ? "Try another code or name."
+                                  : "Select your programme first."}
+                              </p>
+                            )}
+                            {courseOptions.map((x) => (
+                              <label className="check-row" key={x.id}>
+                                <input
+                                  type="checkbox"
+                                  checked={profile.courses.includes(x.id)}
+                                  onChange={(e) =>
+                                    setProfile({
+                                      ...profile,
+                                      courses: e.target.checked
+                                        ? [...profile.courses, x.id]
+                                        : profile.courses.filter(
+                                            (id) => id !== x.id,
+                                          ),
+                                    })
+                                  }
+                                />
+                                <span>
+                                  <strong>{x.id}</strong> {x.name}
+                                  {catalog.programmes?.length && (
+                                    <small>
+                                      {programme?.requirements
+                                        .find((r) => r.courseId === x.id)
+                                        ?.category.replace(
+                                          "field-elective",
+                                          "field elective",
+                                        )}{" "}
+                                      · {x.credits} credits
+                                    </small>
+                                  )}
+                                </span>
+                              </label>
+                            ))}
+                          </div>
+                          <button
+                            type="button"
+                            className="button button-secondary"
+                            onClick={() => {
+                              if (picker.current) {
+                                picker.current.open = false;
+                                picker.current
+                                  .querySelector("summary")
+                                  ?.focus();
+                              }
+                            }}
+                          >
+                            Done
+                          </button>
+                        </div>
+                      </details>
+                      <p className="panel-note">
+                        Shared course selections are retained when you change
+                        programme.
+                      </p>
+                    </div>
+                    <div
+                      className="selected-courses"
+                      aria-label="Selected completed courses"
+                    >
+                      {profile.courses.length ? (
+                        profile.courses.map((id) => (
+                          <div className="selected-course" key={id}>
+                            <div>
+                              <strong>{id}</strong>
+                              <span>
+                                {item(id)?.name || "Course unavailable"}
+                              </span>
+                            </div>
+                            <button
+                              type="button"
+                              className="icon-button"
+                              aria-label={`Remove ${id}`}
+                              onClick={() =>
                                 setProfile({
                                   ...profile,
-                                  courses: e.target.checked
-                                    ? [...profile.courses, x.id]
-                                    : profile.courses.filter(
-                                        (id) => id !== x.id,
-                                      ),
+                                  courses: profile.courses.filter(
+                                    (x) => x !== id,
+                                  ),
                                 })
                               }
-                            />
-                            <span>
-                              <strong>{x.id}</strong> {x.name}
-                              {catalog.programmes?.length && (
-                                <small className="muted"> · {programme?.requirements.find((r) => r.courseId === x.id)?.category.replace("field-elective", "field elective")} · {programme?.requirements.find((r) => r.courseId === x.id)?.credits} credits</small>
-                              )}
-                            </span>
-                          </label>
-                        ))}
-                    </div>
-                    <button type="button" className="button button-secondary"
-                      onClick={(e) => {
-                        const picker = e.currentTarget.closest("details");
-                        if (picker) {
-                          picker.open = false;
-                          picker.querySelector("summary")?.focus();
-                        }
-                      }}>Done</button>
-                    </div>
-                    </details>
-                    <p>
-                      {profile.courses.length} selected. Saving replaces your
-                      previous course selections.
-                    </p>
-                    <button disabled={busy || (!!catalog.programmes?.length && !profile.programme)} className="button button-primary">
-                      Save & analyse
-                    </button>
-                  </form>
-                </section>
-              )}
-              {tab === tabs[2] && (
-                <section>
-                  <h2>Skill-Gap Analysis</h2>
-                  <p>
-                    Saved target: {role?.name || "Not selected"}. Saved courses:{" "}
-                    {state.profile.courses.join(", ") || "None"}.
-                  </p>
-                  <details>
-                    <summary>Review saved course outcomes</summary>
-                    {state.profile.courses.map((id) => (
-                      <div key={id}>{details(item(id)!)}</div>
-                    ))}
-                  </details>
-                  <button
-                    className="button button-primary"
-                    disabled={busy || !state.profile.careerId}
-                    onClick={() => void action("/api/analyze", "POST")}
-                  >
-                    Run Analysis
-                  </button>
-                  {!a ? (
-                    <p>
-                      {state.analysisStatus}
-                    </p>
-                  ) : (
-                    <>
-                      <p>
-                        {a.score}% coverage — {a.covered.length}/{a.required}{" "}
-                        required skills
-                      </p>
-                      <div className="result-columns">
-                        <div>
-                          <h3>Matched Skills</h3>
-                          {!a.covered.length && <p>No covered skills yet.</p>}
-                          {a.covered.map((s) => (
-                            <details key={s}>
-                              <summary>{skill(s)} — View Evidence</summary>
-                              {a.sources[s].map((source, i) => (
-                                <div key={i}>
-                                  <strong>{source.name}</strong>
-                                  {source.evidence.map((e, j) => (
-                                    <blockquote key={j}>{e}</blockquote>
-                                  ))}
-                                  <p className="muted">{source.source}</p>
-                                </div>
-                              ))}
-                            </details>
-                          ))}
+                            >
+                              <Icon name="close" />
+                            </button>
+                          </div>
+                        ))
+                      ) : (
+                        <div className="empty-state compact">
+                          <Icon name="profile" />
+                          <p>Your selected courses will appear here.</p>
                         </div>
-                        <div>
-                          <h3>Missing Skills</h3>
-                          {!a.missing.length && (
-                            <p>All listed skills are covered.</p>
+                      )}
+                    </div>
+                  </div>
+                  <p className="panel-note">
+                    {profile.courses.length} selected. Saving replaces your
+                    previous course selections.
+                  </p>
+                </section>
+              </form>
+            )}
+            {tab === tabs[2] && (
+              <>
+                <section className="panel">
+                  <div className="panel-heading">
+                    <h2>Analysis inputs</h2>
+                    <span className={`badge ${a ? "badge-success" : ""}`}>
+                      {a ? "Calculated" : "Awaiting analysis"}
+                    </span>
+                  </div>
+                  <dl className="metadata analysis-metadata">
+                    <div>
+                      <dt>Career goal</dt>
+                      <dd>{target}</dd>
+                    </div>
+                    <div>
+                      <dt>Assessment profile</dt>
+                      <dd>{role?.name || "Not selected"}</dd>
+                    </div>
+                    <div>
+                      <dt>Completed courses</dt>
+                      <dd>
+                        {state.profile.courses.length
+                          ? state.profile.courses.join(", ")
+                          : "None selected"}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>Last calculated</dt>
+                      <dd>{a ? dateLabel(a.date, true) : "Not calculated"}</dd>
+                    </div>
+                  </dl>
+                  <details className="resource-details">
+                    <summary>Review saved course outcomes</summary>
+                    {reviewCourse ? (
+                      <div className="outcome-review">
+                        <div className="outcome-toolbar">
+                          <label>
+                            Course to review
+                            <select
+                              value={reviewCourse.id}
+                              onChange={(event) => {
+                                setReviewCourseId(event.target.value);
+                              }}
+                            >
+                              {reviewCourses.map((course) => (
+                                <option key={course.id} value={course.id}>
+                                  {course.id} — {course.name}
+                                </option>
+                              ))}
+                            </select>
+                          </label>
+                          <span className="badge">
+                            {reviewCourses.length} saved{" "}
+                            {reviewCourses.length === 1 ? "course" : "courses"}
+                          </span>
+                        </div>
+                        <div
+                          className="outcome-content"
+                          key={reviewCourse.id}
+                          tabIndex={0}
+                          role="region"
+                          aria-label={`Course outcomes for ${reviewCourse.id}`}
+                        >
+                          <h3>
+                            {reviewCourse.id} — {reviewCourse.name}
+                          </h3>
+                          <h4>Learning outcomes</h4>
+                          {reviewCourse.outcomes?.length ? (
+                            <ol className="outcome-list">
+                              {reviewCourse.outcomes.map((outcome, index) => (
+                                <li key={index}>{outcome}</li>
+                              ))}
+                            </ol>
+                          ) : (
+                            <p>
+                              No learning outcomes have been recorded for this
+                              course.
+                            </p>
                           )}
-                          {a.missing.map((s) => (
-                            <details key={s}>
-                              <summary>{skill(s)}</summary>
-                              <p>
-                                Your completed learning does not cover this
-                                skill yet.
-                              </p>
-                              <button
-                                className="button button-quiet"
-                                onClick={() => setTab(tabs[3])}
-                              >
-                                Find relevant learning
-                              </button>
-                            </details>
-                          ))}
+                          <details className="course-description resource-details">
+                            <summary>Course description</summary>
+                            <p>{reviewCourse.description}</p>
+                          </details>
+                          <dl className="metadata">
+                            <div>
+                              <dt>Accepted skill mappings</dt>
+                              <dd>
+                                {reviewCourse.skills.map(skill).join(", ") ||
+                                  "Awaiting reviewed mappings"}
+                              </dd>
+                            </div>
+                            <div>
+                              <dt>Prerequisites</dt>
+                              <dd>
+                                {reviewCourse.prerequisiteStatus ===
+                                "Not transcribed"
+                                  ? "Not verified yet"
+                                  : reviewCourse.prerequisites
+                                      .map((id) => item(id)?.name || id)
+                                      .join(", ") || "None listed"}
+                              </dd>
+                            </div>
+                          </dl>
+                          <p className="source">
+                            Source: {reviewCourse.source}
+                          </p>
                         </div>
                       </div>
-                    </>
-                  )}
-                  <details>
-                    <summary>Suggested skill matches</summary>
+                    ) : (
+                      <p>Select completed courses on Academic Profile.</p>
+                    )}
+                  </details>
+                </section>
+                {!a ? (
+                  <section className="panel empty-state">
+                    <Icon name="analysis" />
+                    <h2>Coverage is not available yet</h2>
+                    <p>
+                      {state.analysisStatus === "Not run"
+                        ? "Save your completed courses and select an assessment profile, then run analysis."
+                        : state.analysisStatus}
+                    </p>
+                    <button
+                      className="button button-secondary"
+                      onClick={() => setTab(tabs[1])}
+                    >
+                      Review academic profile <Icon name="arrow" />
+                    </button>
+                  </section>
+                ) : (
+                  <>
+                    <section className="panel coverage-summary">
+                      <div>
+                        <strong>{a.score}%</strong>
+                        <span>
+                          {a.covered.length} of {a.required} career skills
+                          covered
+                        </span>
+                      </div>
+                      <p>
+                        Based on recorded learning with accepted skill mappings.
+                      </p>
+                    </section>
+                    <div className="equal-grid">
+                      <section className="panel">
+                        <div className="panel-heading">
+                          <h2>Matched Skills</h2>
+                          <span className="badge badge-success">
+                            {a.covered.length}
+                          </span>
+                        </div>
+                        {!a.covered.length && (
+                          <div className="empty-state compact">
+                            <p>
+                              No covered skills yet. Accepted matches will
+                              appear here with their supporting evidence.
+                            </p>
+                          </div>
+                        )}
+                        {a.covered.map((id) => (
+                          <details className="skill-row" key={id}>
+                            <summary>
+                              <Icon name="check" />
+                              <span>{skill(id)} — View Evidence</span>
+                              <span className="row-count">
+                                {a.sources[id].length}{" "}
+                                {a.sources[id].length === 1
+                                  ? "source"
+                                  : "sources"}
+                              </span>
+                            </summary>
+                            <div className="detail-body">
+                              {a.sources[id].map((source, i) => (
+                                <div className="evidence-source" key={i}>
+                                  <h3>{source.name}</h3>
+                                  {source.evidence.map((text, j) => (
+                                    <blockquote key={j}>{text}</blockquote>
+                                  ))}
+                                  <p className="source">{source.source}</p>
+                                </div>
+                              ))}
+                            </div>
+                          </details>
+                        ))}
+                      </section>
+                      <section className="panel">
+                        <div className="panel-heading">
+                          <h2>Missing Skills</h2>
+                          <span className="badge">{a.missing.length}</span>
+                        </div>
+                        {!a.missing.length && (
+                          <div className="empty-state compact">
+                            <Icon name="check" />
+                            <p>
+                              All listed career skills are covered by your
+                              recorded learning.
+                            </p>
+                          </div>
+                        )}
+                        {a.missing.map((id) => (
+                          <details className="skill-row" key={id}>
+                            <summary>
+                              <Icon name="plus" />
+                              <span>{skill(id)}</span>
+                            </summary>
+                            <div className="detail-body">
+                              <p>
+                                Your completed learning has no accepted mapping
+                                for this skill yet.
+                              </p>
+                              <button
+                                className="button button-secondary"
+                                onClick={() => {
+                                  setResourceSkill(id);
+                                  setTab(tabs[3]);
+                                }}
+                              >
+                                Find relevant learning <Icon name="arrow" />
+                              </button>
+                            </div>
+                          </details>
+                        ))}
+                      </section>
+                    </div>
+                  </>
+                )}
+                <section className="panel">
+                  <details className="suggestions">
+                    <summary>
+                      <span>Suggested skill matches</span>
+                      <span className="badge">
+                        {state.candidates?.matches.length || 0} to review
+                      </span>
+                    </summary>
                     <p>
                       Suggestions require review before they count towards your
                       score.
@@ -830,7 +1873,7 @@ export default function App() {
                       <p>Run analysis to find suggestions.</p>
                     )}
                     {state.candidates?.note.includes("unavailable") && (
-                      <p>
+                      <p className="inline-warning">
                         Some suggestions are unavailable. Try running analysis
                         again later.
                       </p>
@@ -838,39 +1881,142 @@ export default function App() {
                     {state.candidates && !state.candidates.matches.length && (
                       <p>No additional suggestions.</p>
                     )}
-                    {state.candidates?.matches.map((m, i) => (
+                    {state.candidates?.matches.map((match, i) => (
                       <div className="candidate" key={i}>
-                        <strong>{m.name}</strong> · {Math.round(m.score * 100)}%
-                        similarity
-                        <blockquote>{m.evidence}</blockquote>
+                        <div>
+                          <strong>{match.name}</strong>
+                          <span className="badge">
+                            {match.method} · {Math.round(match.score * 100)}%
+                            similarity
+                          </span>
+                        </div>
+                        {match.evidence && (
+                          <blockquote>{match.evidence}</blockquote>
+                        )}
                       </div>
                     ))}
                   </details>
                 </section>
-              )}
-              {tab === tabs[3] && (
-                <section>
-                  <h2>Recommendations</h2>
-                  <p>
-                    Ranked by the proportion of your missing skills addressed.
-                    Prerequisites are shown before selection.
-                  </p>
-                  {!a && <p>Run skill-gap analysis first.</p>}
-                  {["course", "external"].map((kind) => (
-                    <div key={kind}>
-                      <h3>
-                        {kind === "course"
-                          ? "USM courses"
-                          : "External learning resources"}
-                      </h3>
-                      {!state.recommendations.filter((x) => x.kind === kind)
-                        .length && (
-                        <p>No matching options in the current catalogue.</p>
-                      )}
-                      {state.recommendations
-                        .filter((x) => x.kind === kind)
-                        .map((x) => (
-                          <article className="learning-row" key={x.id}>
+              </>
+            )}
+            {tab === tabs[3] && (
+              <>
+                <section
+                  className="panel filter-panel"
+                  aria-label="Recommendation filters"
+                >
+                  <label>
+                    Search learning
+                    <div className="search-field">
+                      <Icon name="search" />
+                      <input
+                        type="search"
+                        placeholder="Course, resource or provider"
+                        value={resourceSearch}
+                        onChange={(e) => setResourceSearch(e.target.value)}
+                      />
+                    </div>
+                  </label>
+                  <label>
+                    Learning type
+                    <select
+                      value={resourceType}
+                      onChange={(e) => setResourceType(e.target.value)}
+                    >
+                      <option value="all">All learning</option>
+                      <option value="course">USM courses</option>
+                      <option value="external">External resources</option>
+                    </select>
+                  </label>
+                  <label>
+                    Skill
+                    <select
+                      value={resourceSkill}
+                      onChange={(e) => setResourceSkill(e.target.value)}
+                    >
+                      <option value="">All missing skills</option>
+                      {a?.missing.map((id) => (
+                        <option key={id} value={id}>
+                          {skill(id)}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label>
+                    Timetable
+                    <select
+                      value={resourceSchedule}
+                      onChange={(e) => setResourceSchedule(e.target.value)}
+                    >
+                      <option value="all">All statuses</option>
+                      <option value="clear">No conflict detected</option>
+                      <option value="conflict">Has a conflict</option>
+                      <option value="unchecked">Not checked</option>
+                    </select>
+                  </label>
+                </section>
+                {!a && (
+                  <section className="panel context-note">
+                    <Icon name="analysis" />
+                    <div>
+                      <h2>Run skill-gap analysis first</h2>
+                      <p>
+                        {state.analysisStatus === "Not run"
+                          ? "Recommendations will use the missing skills in your selected career profile."
+                          : state.analysisStatus}
+                      </p>
+                      <button
+                        className="button button-secondary"
+                        onClick={() => setTab(tabs[2])}
+                      >
+                        View analysis <Icon name="arrow" />
+                      </button>
+                    </div>
+                  </section>
+                )}
+                {a && !recommendations.length && (
+                  <section className="panel empty-state">
+                    <Icon name="search" />
+                    <h2>No matching learning</h2>
+                    <p>
+                      {state.recommendations.length
+                        ? "Try a different search or filter."
+                        : a.missing.length
+                          ? "There are no reviewed resources for these gaps in the current catalogue."
+                          : "Your recorded learning covers all the skills in this career profile."}
+                    </p>
+                    {!!state.recommendations.length && (
+                      <button
+                        className="button button-quiet"
+                        onClick={() => {
+                          setResourceSearch("");
+                          setResourceType("all");
+                          setResourceSkill("");
+                          setResourceSchedule("all");
+                        }}
+                      >
+                        Clear filters
+                      </button>
+                    )}
+                  </section>
+                )}
+                {recommendations.length > 0 && (
+                  <section className="panel">
+                    <div className="panel-heading">
+                      <h2>Learning opportunities</h2>
+                      <span className="badge">
+                        {recommendations.length} results ·{" "}
+                        {selectedRecommendationCount} selected
+                      </span>
+                    </div>
+                    <p className="panel-note">
+                      Ranked by how many of your missing skills they address.
+                      Review prerequisites before adding a course.
+                    </p>
+                    <div className="recommendation-list">
+                      {recommendations.map((x) => (
+                        <article className="learning-row" key={x.id}>
+                          <div className="learning-row-heading">
                             <label className="check-row">
                               <input
                                 type="checkbox"
@@ -885,57 +2031,76 @@ export default function App() {
                               />
                               <strong>{x.name}</strong>
                             </label>
+                            <span className="badge">
+                              {x.kind === "course"
+                                ? "USM course"
+                                : x.provider || "External resource"}
+                            </span>
+                          </div>
+                          <div className="learning-description">
                             <p>
-                              Addresses {x.addressed?.map(skill).join(", ")} ·{" "}
-                              {Math.round((x.rank || 0) * 100)}% of missing
-                              skills
+                              {x.kind === "course" && (
+                                <span className="course-code">{x.id} · </span>
+                              )}
+                              Addresses {x.addressed?.length} of{" "}
+                              {a?.missing.length} missing{" "}
+                              {a?.missing.length === 1 ? "skill" : "skills"}
                             </p>
+                            <div className="skill-tags">
+                              {x.addressed?.map((id) => (
+                                <span key={id}>{skill(id)}</span>
+                              ))}
+                            </div>
+                            {!!x.unmet?.length && (
+                              <p className="inline-warning">
+                                Prerequisites still to complete:{" "}
+                                {x.unmet.join(", ")}
+                              </p>
+                            )}
                             {warnings(x.conflicts)}
                             {details(x)}
-                          </article>
-                        ))}
+                          </div>
+                        </article>
+                      ))}
                     </div>
-                  ))}
-                  <button
-                    className="button button-primary"
-                    disabled={busy || !selected.length}
-                    onClick={() =>
-                      void action("/api/activities", "PUT", { ids: selected })
-                    }
-                  >
-                    Save selected activities
-                  </button>
-                </section>
-              )}
-              {tab === tabs[4] && (
-                <section>
-                  <h2>Learning Plan</h2>
-                  <p role="status">
-                    {state.planStatus === "Gemini plan — validated"
-                      ? "Plan ready"
-                      : state.planStatus === "Local preview (not Gemini)"
-                        ? "Preview ready"
-                        : state.planStatus.startsWith("Awaiting refresh")
-                          ? "Your plan needs updating. Generate a new plan or preview without AI."
-                          : state.planStatus}
-                  </p>
-                  {state.planCareerId &&
-                    state.planCareerId !== state.profile.careerId && (
-                      <p className="warning">
-                        This retained plan belongs to a previous target career.
-                        Refresh before using it.
+                  </section>
+                )}
+                {selectionsDirty && (
+                  <div className="panel selection-summary">
+                    <Icon name="check" />
+                    <p>
+                      {selected.length} activities selected. Save to update your
+                      learning plan.
+                    </p>
+                    <button
+                      className="button button-quiet"
+                      onClick={() => setSelected(Object.keys(state.activities))}
+                    >
+                      Reset selection
+                    </button>
+                  </div>
+                )}
+              </>
+            )}
+            {tab === tabs[4] && (
+              <>
+                <section className="panel plan-toolbar">
+                  <div>
+                    <span className="badge">{planStatus}</span>
+                    {a && !config?.geminiConfigured && (
+                      <p className="panel-note">
+                        Plan generation is unavailable. Preview your plan to
+                        continue.
                       </p>
                     )}
+                    <p>
+                      {planIds.length}{" "}
+                      {planIds.length === 1 ? "activity" : "activities"} ·{" "}
+                      {completedActivities} completed · {activeIds.length}{" "}
+                      remaining
+                    </p>
+                  </div>
                   <div className="actions">
-                    <button
-                      className="button button-primary"
-                      disabled={busy || !a}
-                      onClick={() =>
-                        void action("/api/plan", "POST", { mode: "gemini" })
-                      }
-                    >
-                      Generate learning plan
-                    </button>
                     <button
                       className="button button-secondary"
                       disabled={busy || !a}
@@ -945,93 +2110,209 @@ export default function App() {
                     >
                       Preview without AI
                     </button>
+                    <button
+                      className="button button-quiet"
+                      onClick={() => setTab(tabs[3])}
+                    >
+                      Add learning <Icon name="plus" />
+                    </button>
                   </div>
-                  {state.plan.map((p) => (
-                    <article className="learning-row" key={p.id}>
-                      <h3>
-                        {p.order}. {p.item.name}
-                      </h3>
-                      <p>{p.explanation}</p>
-                      {warnings(p.conflicts)}
-                      {details(p.item)}
-                      {!state.activities[p.id] && (
-                        <button
-                          disabled={busy}
-                          className="button button-quiet"
-                          onClick={() =>
-                            void action("/api/activities", "PUT", {
-                              ids: [...Object.keys(state.activities), p.id],
-                            })
-                          }
-                        >
-                          Add to tracker
-                        </button>
-                      )}
-                    </article>
-                  ))}
-                  <h2>Learning Activity Tracker</h2>
-                  <p>
-                    Mark completed activities here. Only skills linked to an
-                    activity count towards your score.
-                  </p>
-                  {!Object.keys(state.activities).length && (
-                    <p>
-                      Select recommendations or add plan activities to begin
-                      tracking.
-                    </p>
-                  )}
-                  {Object.entries(state.activities).map(([id, status]) => (
-                    <article className="learning-row" key={id}>
-                      <div className="tracker-row">
-                        <strong>{item(id)?.name || id}</strong>
-                        <label>
-                          Status for {id}
-                          <select
-                            disabled={busy}
-                            value={status}
-                            onChange={(e) =>
-                              void action("/api/activity", "PATCH", {
-                                id,
-                                status: e.target.value,
-                              })
-                            }
-                          >
-                            {["Pending", "In Progress", "Completed"].map(
-                              (x) => (
-                                <option key={x}>{x}</option>
-                              ),
-                            )}
-                          </select>
-                        </label>
-                        <button
-                          className="button button-quiet"
-                          disabled={busy}
-                          onClick={() =>
-                            void action("/api/activities", "PUT", {
-                              ids: Object.keys(state.activities).filter(
-                                (x) => x !== id,
-                              ),
-                            })
-                          }
-                        >
-                          Remove {id}
-                        </button>
-                      </div>
-                      {warnings(state.activityChecks?.[id])}
-                    </article>
-                  ))}
                 </section>
-              )}
-              {tab === tabs[5] && (
-                <section>
-                  <h2>My Semester Timetable</h2>
-                  <p>
-                    Enter existing lectures, tutorials and labs. Each row is one
-                    weekly session. Recommendations are checked against the
-                    saved semester and class group data; adjacent sessions do
-                    not clash.
-                  </p>
-                  <label>
+                {state.planCareerId &&
+                  state.planCareerId !== state.profile.careerId && (
+                    <section className="panel context-note">
+                      <Icon name="alert" />
+                      <p>
+                        This retained plan belongs to a previous assessment
+                        profile. Update the plan before using it for your
+                        current goal.
+                      </p>
+                    </section>
+                  )}
+                {!a && (
+                  <section className="panel context-note">
+                    <Icon name="analysis" />
+                    <p>
+                      {state.analysisStatus === "Not run"
+                        ? "Complete skill-gap analysis to generate a plan. Your saved activities remain available below."
+                        : state.analysisStatus}
+                    </p>
+                  </section>
+                )}
+                {!planIds.length ? (
+                  <section className="panel empty-state">
+                    <Icon name="plan" />
+                    <h2>Build your learning plan</h2>
+                    <p>
+                      Select recommended learning, then generate an ordered plan
+                      or preview it without AI.
+                    </p>
+                    <button
+                      className="button button-secondary"
+                      onClick={() => setTab(a ? tabs[3] : tabs[1])}
+                    >
+                      {a ? "Browse recommendations" : "Review academic profile"}
+                      <Icon name="arrow" />
+                    </button>
+                  </section>
+                ) : (
+                  <section className="panel">
+                    <div className="panel-heading">
+                      <h2>Learning activities</h2>
+                      <label className="inline-label">
+                        Show
+                        <select
+                          value={activityFilter}
+                          onChange={(e) => setActivityFilter(e.target.value)}
+                        >
+                          <option value="all">All activities</option>
+                          <option value="active">Active</option>
+                          <option value="completed">Completed</option>
+                        </select>
+                      </label>
+                    </div>
+                    <p className="panel-note">
+                      Completion is self-reported. Only accepted skill mappings
+                      contribute to readiness.
+                    </p>
+                    {planIds
+                      .filter(
+                        (id) =>
+                          activityFilter === "all" ||
+                          (activityFilter === "completed"
+                            ? state.activities[id] === "Completed"
+                            : state.activities[id] !== "Completed"),
+                      )
+                      .map((id) => {
+                        const x = item(id);
+                        const p = state.plan.find((entry) => entry.id === id);
+                        const status = state.activities[id];
+                        if (!x) return null;
+                        return (
+                          <article
+                            className={`learning-row plan-activity ${status === "Completed" ? "is-completed" : ""}`}
+                            key={id}
+                          >
+                            <div className="plan-activity-heading">
+                              <div>
+                                <h3>
+                                  {p ? `${p.order}. ` : ""}
+                                  {x.name}
+                                </h3>
+                                <p>
+                                  {p?.explanation ||
+                                    (status === "Completed"
+                                      ? "Recorded learning activity"
+                                      : "Selected for your learning plan")}
+                                </p>
+                              </div>
+                              {status ? (
+                                <label className="inline-label">
+                                  Status for {id}
+                                  <select
+                                    disabled={busy}
+                                    value={status}
+                                    onChange={(e) =>
+                                      void action("/api/activity", "PATCH", {
+                                        id,
+                                        status: e.target.value,
+                                      })
+                                    }
+                                  >
+                                    {[
+                                      "Pending",
+                                      "In Progress",
+                                      "Completed",
+                                    ].map((value) => (
+                                      <option key={value}>{value}</option>
+                                    ))}
+                                  </select>
+                                </label>
+                              ) : (
+                                <button
+                                  className="button button-secondary"
+                                  disabled={busy}
+                                  onClick={() =>
+                                    void action("/api/activities", "PUT", {
+                                      ids: [
+                                        ...Object.keys(state.activities),
+                                        id,
+                                      ],
+                                    })
+                                  }
+                                >
+                                  Track activity <Icon name="plus" />
+                                </button>
+                              )}
+                            </div>
+                            <div className="skill-tags">
+                              {x.skills.map((skillId) => (
+                                <span key={skillId}>{skill(skillId)}</span>
+                              ))}
+                            </div>
+                            {warnings(
+                              p?.conflicts || state.activityChecks?.[id],
+                            )}
+                            {details(x)}
+                            <div className="activity-actions">
+                              {x.url && (
+                                <a
+                                  className="button button-secondary"
+                                  href={x.url}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                >
+                                  {status === "Completed"
+                                    ? "Review resource"
+                                    : "Continue learning"}{" "}
+                                  <Icon name="arrow" />
+                                </a>
+                              )}
+                              {state.activityCompletedAt?.[id] && (
+                                <span className="muted">
+                                  Completed{" "}
+                                  {dateLabel(state.activityCompletedAt[id])}
+                                </span>
+                              )}
+                              {status && (
+                                <button
+                                  className="button button-quiet remove-activity"
+                                  disabled={busy}
+                                  aria-label={`Remove ${id}`}
+                                  onClick={() =>
+                                    void action("/api/activities", "PUT", {
+                                      ids: Object.keys(state.activities).filter(
+                                        (x) => x !== id,
+                                      ),
+                                    })
+                                  }
+                                >
+                                  Remove from plan
+                                </button>
+                              )}
+                            </div>
+                          </article>
+                        );
+                      })}
+                    {!planIds.some(
+                      (id) =>
+                        activityFilter === "all" ||
+                        (activityFilter === "completed"
+                          ? state.activities[id] === "Completed"
+                          : state.activities[id] !== "Completed"),
+                    ) && (
+                      <div className="empty-state compact">
+                        <p>No {activityFilter} activities.</p>
+                      </div>
+                    )}
+                  </section>
+                )}
+              </>
+            )}
+            {tab === tabs[5] && (
+              <>
+                <section className="panel timetable-toolbar">
+                  <label className="inline-label">
                     Semester
                     <input
                       value={semester}
@@ -1039,130 +2320,365 @@ export default function App() {
                       onChange={(e) => setSemester(e.target.value)}
                     />
                   </label>
-                  <form
-                    className="session-form"
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      if (entry.end <= entry.start) {
-                        setFailed(true);
-                        setMessage("End time must be later than start time.");
-                        return;
-                      }
-                      setSessions([...sessions, { ...entry, semester }]);
-                      setEntry(blankSession());
-                    }}
-                  >
-                    <label>
-                      Course
-                      <input
-                        required
-                        maxLength={100}
-                        value={entry.course}
-                        onChange={(e) =>
-                          setEntry({ ...entry, course: e.target.value })
-                        }
-                      />
-                    </label>
-                    <label>
-                      Class group
-                      <input
-                        maxLength={30}
-                        value={entry.group}
-                        onChange={(e) =>
-                          setEntry({ ...entry, group: e.target.value })
-                        }
-                      />
-                    </label>
-                    <label>
-                      Day
-                      <select
-                        value={entry.day}
-                        onChange={(e) =>
-                          setEntry({ ...entry, day: e.target.value })
-                        }
+                  <div className="actions">
+                    <span
+                      className={`save-state ${timetableDirty ? "unsaved" : ""}`}
+                    >
+                      {timetableDirty
+                        ? "Unsaved timetable changes"
+                        : `${sessions.length} saved ${sessions.length === 1 ? "session" : "sessions"}`}
+                    </span>
+                    <div className="segmented" aria-label="Timetable view">
+                      <button
+                        aria-pressed={timetableView === "week"}
+                        onClick={() => setTimetableView("week")}
                       >
-                        {weekdays.map((x) => (
-                          <option key={x}>{x}</option>
-                        ))}
-                      </select>
-                    </label>
-                    <label>
-                      Start
-                      <input
-                        type="time"
-                        required
-                        value={entry.start}
-                        onChange={(e) =>
-                          setEntry({ ...entry, start: e.target.value })
-                        }
-                      />
-                    </label>
-                    <label>
-                      End
-                      <input
-                        type="time"
-                        required
-                        value={entry.end}
-                        onChange={(e) =>
-                          setEntry({ ...entry, end: e.target.value })
-                        }
-                      />
-                    </label>
-                    <button className="button button-secondary">
+                        Week
+                      </button>
+                      <button
+                        aria-pressed={timetableView === "list"}
+                        onClick={() => setTimetableView("list")}
+                      >
+                        List
+                      </button>
+                    </div>
+                    <button
+                      className="button button-secondary"
+                      ref={sessionAdd}
+                      onClick={() => openSession()}
+                    >
+                      <Icon name="plus" />
                       Add session
                     </button>
-                  </form>
-                  <ul className="session-list">
-                    {sessions.map((s, i) => (
-                      <li key={i}>
-                        {s.course} ({s.group}) — {s.day} {s.start}–{s.end}
-                        <button
-                          className="button button-quiet"
-                          onClick={() => {
-                            setEntry(s);
-                            setSessions(sessions.filter((_, j) => j !== i));
-                          }}
-                        >
-                          Edit session {i + 1}
-                        </button>
-                        <button
-                          className="button button-quiet"
-                          onClick={() =>
-                            setSessions(sessions.filter((_, j) => j !== i))
+                  </div>
+                </section>
+                {sessionFormOpen && (
+                  <section className="panel session-editor">
+                    <div className="panel-heading">
+                      <h2>
+                        {editingSession === null
+                          ? "Add a weekly session"
+                          : "Edit weekly session"}
+                      </h2>
+                      <button
+                        className="icon-button"
+                        aria-label="Close session editor"
+                        onClick={closeSession}
+                      >
+                        <Icon name="close" />
+                      </button>
+                    </div>
+                    <form className="session-form" onSubmit={saveSession}>
+                      <label>
+                        Course
+                        <input
+                          ref={sessionCourse}
+                          aria-label="Course"
+                          required
+                          list="timetable-courses"
+                          maxLength={100}
+                          value={entry.course}
+                          onChange={(e) =>
+                            setEntry({ ...entry, course: e.target.value })
+                          }
+                        />
+                        <datalist id="timetable-courses">
+                          {catalog.courses.map((x) => (
+                            <option key={x.id} value={x.id}>
+                              {x.name}
+                            </option>
+                          ))}
+                        </datalist>
+                      </label>
+                      <label>
+                        Class group
+                        <input
+                          maxLength={30}
+                          value={entry.group}
+                          onChange={(e) =>
+                            setEntry({ ...entry, group: e.target.value })
+                          }
+                        />
+                      </label>
+                      <label>
+                        Day
+                        <select
+                          value={entry.day}
+                          onChange={(e) =>
+                            setEntry({ ...entry, day: e.target.value })
                           }
                         >
-                          Remove session {i + 1}
+                          {weekdays.map((day) => (
+                            <option key={day}>{day}</option>
+                          ))}
+                        </select>
+                      </label>
+                      <label>
+                        Start
+                        <input
+                          type="time"
+                          required
+                          value={entry.start}
+                          onChange={(e) =>
+                            setEntry({ ...entry, start: e.target.value })
+                          }
+                        />
+                      </label>
+                      <label>
+                        End
+                        <input
+                          type="time"
+                          required
+                          aria-invalid={!!sessionError}
+                          aria-describedby={
+                            sessionError ? "session-error" : undefined
+                          }
+                          value={entry.end}
+                          onChange={(e) =>
+                            setEntry({ ...entry, end: e.target.value })
+                          }
+                        />
+                      </label>
+                      {sessionError && (
+                        <p
+                          id="session-error"
+                          className="field-error"
+                          role="alert"
+                        >
+                          {sessionError}
+                        </p>
+                      )}
+                      <div className="actions">
+                        <button className="button button-secondary">
+                          {editingSession === null
+                            ? "Add to timetable"
+                            : "Update session"}
                         </button>
-                      </li>
-                    ))}
-                  </ul>
-                  <button
-                    className="button button-primary"
-                    disabled={busy}
-                    onClick={() =>
-                      void action("/api/timetable", "PUT", {
-                        semester,
-                        timetable: sessions,
-                      })
-                    }
-                  >
-                    Save timetable & check conflicts
-                  </button>
-                  <h3>Current recommendation checks</h3>
-                  {state.recommendations
-                    .filter((x) => x.kind === "course")
-                    .map((x) => (
-                      <article className="learning-row" key={x.id}>
+                        <button
+                          type="button"
+                          className="button button-quiet"
+                          onClick={closeSession}
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    </form>
+                    <p className="panel-note">
+                      Enter lectures, tutorials and labs separately. Save the
+                      timetable to apply your edits and check recommendations.
+                    </p>
+                  </section>
+                )}
+                <div className="timetable-layout">
+                  <section className="panel">
+                    <div className="panel-heading">
+                      <h2>Weekly schedule</h2>
+                      <span className="badge">
+                        {sessions.length}{" "}
+                        {sessions.length === 1 ? "session" : "sessions"}
+                      </span>
+                    </div>
+                    {!sessions.length ? (
+                      <div className="empty-state">
+                        <Icon name="calendar" />
+                        <h3>Add your semester schedule</h3>
+                        <p>
+                          Record your existing classes so recommended courses
+                          can be checked for clashes.
+                        </p>
+                        <button
+                          className="button button-secondary"
+                          onClick={() => openSession()}
+                        >
+                          <Icon name="plus" />
+                          Add your first session
+                        </button>
+                      </div>
+                    ) : timetableView === "list" ? (
+                      <ul className="session-list">
+                        {sessions.map((s, i) => (
+                          <li key={i}>
+                            <div className="session-day">
+                              <strong>{s.day.slice(0, 3)}</strong>
+                              <span>{s.start}</span>
+                            </div>
+                            <div className="session-description">
+                              <strong>{s.course}</strong>
+                              <span>
+                                Group {s.group || "—"} · {s.start}–{s.end}
+                              </span>
+                            </div>
+                            <div className="session-actions">
+                              <button
+                                className="button button-quiet"
+                                aria-label={`Edit session ${i + 1}`}
+                                onClick={() => openSession(i)}
+                              >
+                                Edit
+                              </button>
+                              <button
+                                className="button button-quiet"
+                                aria-label={`Remove session ${i + 1}`}
+                                onClick={() =>
+                                  setSessions(
+                                    sessions.filter((_, j) => j !== i),
+                                  )
+                                }
+                              >
+                                Remove
+                              </button>
+                            </div>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <div
+                        className="week-scroll"
+                        tabIndex={0}
+                        aria-label="Weekly timetable, scroll horizontally for all days"
+                      >
+                        <div className="week-grid">
+                          <div className="time-column">
+                            <div className="week-heading">Time</div>
+                            <div
+                              style={{ height: (lastHour - firstHour) * 48 }}
+                            >
+                              {Array.from(
+                                { length: lastHour - firstHour },
+                                (_, i) => (
+                                  <span key={i} style={{ top: i * 48 }}>
+                                    {String(firstHour + i).padStart(2, "0")}:00
+                                  </span>
+                                ),
+                              )}
+                            </div>
+                          </div>
+                          {weekdays.map((day) => (
+                            <div className="week-day" key={day}>
+                              <div className="week-heading">
+                                {day.slice(0, 3)}
+                              </div>
+                              <div
+                                className="day-slots"
+                                style={{ height: (lastHour - firstHour) * 48 }}
+                              >
+                                {sessions.map(
+                                  (s, i) =>
+                                    s.day === day && (
+                                      <button
+                                        className="calendar-session"
+                                        key={i}
+                                        aria-label={`Edit session ${i + 1}`}
+                                        title={`${s.course} (${s.group}) ${s.start}–${s.end}`}
+                                        onClick={() => openSession(i)}
+                                        style={{
+                                          top:
+                                            (minute(s.start) - firstHour * 60) *
+                                            0.8,
+                                          height: Math.max(
+                                            32,
+                                            (minute(s.end) - minute(s.start)) *
+                                              0.8,
+                                          ),
+                                        }}
+                                      >
+                                        <strong>
+                                          {s.course}
+                                          {s.group ? ` (${s.group})` : ""}
+                                        </strong>
+                                        <span>
+                                          {s.start}–{s.end}
+                                        </span>
+                                      </button>
+                                    ),
+                                )}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </section>
+                  <section className="panel">
+                    <div className="panel-heading">
+                      <h2>Recommendation checks</h2>
+                      <span className="badge">
+                        {conflictingCourses.length} conflicts
+                      </span>
+                    </div>
+                    <p className="panel-note">
+                      Checks use saved sessions and known course groups.
+                      Adjacent sessions do not clash.
+                    </p>
+                    {timetableDirty && (
+                      <p className="inline-warning">
+                        Save your timetable to update these checks.
+                      </p>
+                    )}
+                    {courseChecks.map((x) => (
+                      <div className="check-result" key={x.id}>
                         <h3>{x.name}</h3>
                         {warnings(x.conflicts)}
-                      </article>
+                      </div>
                     ))}
-                </section>
-              )}
-            </div>
-          </>
+                    {!courseChecks.length && (
+                      <div className="empty-state compact">
+                        <Icon name="clock" />
+                        <p>
+                          No recommended courses to check yet. Courses without
+                          published sessions remain unchecked.
+                        </p>
+                      </div>
+                    )}
+                  </section>
+                </div>
+              </>
+            )}
+          </div>
         )}
       </main>
+      {(message || (busy && state)) && (
+        <div
+          className={`toast ${failed ? "toast-error" : busy ? "toast-pending" : "toast-success"}`}
+          role={failed ? "alert" : "status"}
+          aria-live={failed ? "assertive" : "polite"}
+          onMouseEnter={() => setToastPaused(true)}
+          onMouseLeave={() => setToastPaused(false)}
+          onFocus={() => setToastPaused(true)}
+          onBlur={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget))
+              setToastPaused(false);
+          }}
+        >
+          <span className="toast-icon">
+            <Icon name={failed ? "alert" : busy ? "clock" : "check"} />
+          </span>
+          <div className="toast-copy">
+            <strong>{busy ? pendingLabel : message}</strong>
+            {failed && state && (
+              <button
+                className="button button-quiet"
+                disabled={busy}
+                onClick={() => void load()}
+              >
+                Reload saved workspace
+              </button>
+            )}
+          </div>
+          {!busy && (
+            <button
+              className="icon-button"
+              aria-label="Dismiss notification"
+              onClick={() => {
+                setMessage("");
+                setToastPaused(false);
+              }}
+            >
+              <Icon name="close" />
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 }

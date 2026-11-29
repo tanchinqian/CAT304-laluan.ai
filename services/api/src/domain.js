@@ -45,27 +45,42 @@ for (const x of items)
     "Unknown prerequisite.",
   );
 for (const p of catalog.programmes || []) {
-  check(p.requirements.every((r) => catalog.courses.some((c) => c.id === r.courseId)),
-    "Unknown programme course.");
+  check(
+    p.requirements.every((r) =>
+      catalog.courses.some((c) => c.id === r.courseId),
+    ),
+    "Unknown programme course.",
+  );
 }
 function courseAllowed(id, programme) {
   if (!catalog.programmes?.length) return true;
-  return !!catalog.programmes.find((p) => p.id === programme)
+  return !!catalog.programmes
+    .find((p) => p.id === programme)
     ?.requirements.some((r) => r.courseId === id);
 }
 function reconcileCatalogue(state) {
-  if (!catalog.edition || state.catalogueEdition === catalog.edition) return state;
+  if (!catalog.edition || state.catalogueEdition === catalog.edition)
+    return state;
   // Preserve previous records; sample scores must not become USM course evidence.
   const next = structuredClone(state);
-  next.previousCatalogue = {profile: next.profile, activities: next.activities,
-    analysis: next.analysis, candidates: next.candidates, plan: next.plan, snapshots: next.snapshots};
-  next.profile = {...next.profile, programme: "", courses: []};
+  next.previousCatalogue = {
+    profile: next.profile,
+    activities: next.activities,
+    analysis: next.analysis,
+    candidates: next.candidates,
+    plan: next.plan,
+    snapshots: next.snapshots,
+    activityCompletedAt: next.activityCompletedAt,
+  };
+  next.profile = { ...next.profile, programme: "", courses: [] };
   next.activities = {};
+  next.activityCompletedAt = {};
   next.analysis = null;
   next.candidates = null;
   next.plan = [];
   next.snapshots = [];
-  next.analysisStatus = "Select your programme and completed courses on Academic Profile.";
+  next.analysisStatus =
+    "Select your programme and completed courses on Academic Profile.";
   next.planStatus = "Not generated";
   next.catalogueEdition = catalog.edition;
   next.catalogueChanged = true;
@@ -77,6 +92,7 @@ function initial() {
     revision: 0,
     profile: { programme: "", year: "1", careerId: "", courses: [] },
     activities: {},
+    activityCompletedAt: {},
     timetable: [],
     semester: "2026/27-1",
     analysis: null,
@@ -88,9 +104,14 @@ function initial() {
   };
 }
 function mappingsPending(state) {
-  const completed = state.profile.courses.concat(Object.keys(state.activities)
-    .filter((id) => state.activities[id] === "Completed"));
-  return completed.some((id) => itemById(id)?.mappingStatus === "Pending review");
+  const completed = state.profile.courses.concat(
+    Object.keys(state.activities).filter(
+      (id) => state.activities[id] === "Completed",
+    ),
+  );
+  return completed.some(
+    (id) => itemById(id)?.mappingStatus === "Pending review",
+  );
 }
 function coverage(state) {
   const role = catalog.careers.find((x) => x.id === state.profile.careerId);
@@ -170,7 +191,10 @@ function recommendations(state) {
   ]);
   return items
     .filter((x) => !completed.includes(x.id))
-    .filter((x) => x.kind !== "course" || courseAllowed(x.id, state.profile.programme))
+    .filter(
+      (x) =>
+        x.kind !== "course" || courseAllowed(x.id, state.profile.programme),
+    )
     .map((x) => {
       const addressed = x.skills.filter((s) => a.missing.includes(s));
       return {
@@ -190,9 +214,15 @@ function validateProfile(p) {
     "Programme must be at most 120 characters.",
   );
   if (catalog.programmes?.length) {
-    check(catalog.programmes.some((x) => x.id === p.programme), "Choose a programme from the list.");
-    check(Array.isArray(p.courses) && p.courses.every((id) => courseAllowed(id, p.programme)),
-      "Choose courses offered in your programme.");
+    check(
+      catalog.programmes.some((x) => x.id === p.programme),
+      "Choose a programme from the list.",
+    );
+    check(
+      Array.isArray(p.courses) &&
+        p.courses.every((id) => courseAllowed(id, p.programme)),
+      "Choose courses offered in your programme.",
+    );
   }
   check(
     ["1", "2", "3", "4", "5", "6"].includes(p.year),
@@ -201,6 +231,11 @@ function validateProfile(p) {
   check(
     p.careerId === "" || catalog.careers.some((x) => x.id === p.careerId),
     "Choose an available career.",
+  );
+  check(
+    p.careerTitle === undefined ||
+      (typeof p.careerTitle === "string" && p.careerTitle.trim().length <= 120),
+    "Career title must be at most 120 characters.",
   );
   check(
     Array.isArray(p.courses) &&
@@ -213,7 +248,32 @@ function validateProfile(p) {
     year: p.year,
     careerId: p.careerId,
     courses: unique(p.courses),
+    ...(p.careerTitle === undefined
+      ? {}
+      : { careerTitle: p.careerTitle.trim() }),
   };
+}
+function validateGoal(goal) {
+  check(
+    goal &&
+      Number.isInteger(goal.target) &&
+      goal.target >= 1 &&
+      goal.target <= 20,
+    "Choose a weekly target between 1 and 20 activities.",
+  );
+  check(
+    typeof goal.weekStart === "string" &&
+      /^\d{4}-\d{2}-\d{2}$/.test(goal.weekStart),
+    "Choose a valid week.",
+  );
+  const date = new Date(goal.weekStart + "T00:00:00Z");
+  check(
+    !Number.isNaN(date.getTime()) &&
+      date.toISOString().slice(0, 10) === goal.weekStart &&
+      date.getUTCDay() === 1,
+    "The week must start on a Monday.",
+  );
+  return { target: goal.target, weekStart: goal.weekStart };
 }
 function validateTimetable(rows, semester) {
   check(
@@ -355,6 +415,7 @@ module.exports = {
   recommendations,
   conflicts,
   validateProfile,
+  validateGoal,
   validateTimetable,
   validatePlan,
   localPlan,

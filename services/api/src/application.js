@@ -254,10 +254,12 @@ async function refresh(s, reason) {
     ? "Current accepted mappings"
     : D.mappingsPending(s)
       ? "Course-to-skill mappings are awaiting review. A readiness score is not available yet."
-      : "Score unavailable — choose a career";
+      : "Choose an assessment profile for your career goal on Academic Profile.";
   if (!s.analysis) {
     s.plan = [];
-    s.planStatus = D.mappingsPending(s) ? "Awaiting reviewed skill mappings" : "Awaiting valid career";
+    s.planStatus = D.mappingsPending(s)
+      ? "Awaiting reviewed skill mappings"
+      : "Awaiting valid career";
     await candidates(s);
     return;
   }
@@ -274,12 +276,11 @@ async function refresh(s, reason) {
 }
 function mutation(fn) {
   return async (q, r) => {
-    const s = await store.update(q.uid, q.body?.revision, async (s) =>
-      {
-        Object.assign(s, D.reconcileCatalogue(s));
-        return fn(s, q.body);
-      },
-    );
+    const s = await store.update(q.uid, q.body?.revision, async (s) => {
+      Object.assign(s, D.reconcileCatalogue(s));
+      await fn(s, q.body);
+      s.updatedAt = new Date().toISOString();
+    });
     r.json(view(s));
   };
 }
@@ -298,16 +299,20 @@ app.put(
     const programmeChanged = next.programme !== s.profile.programme;
     s.profile = next;
     s.catalogueChanged = false;
-    if (changed || programmeChanged) await refresh(s, "Academic profile updated");
+    if (changed || programmeChanged)
+      await refresh(s, "Academic profile updated");
   }),
 );
 app.post(
   "/api/analyze",
   mutation(async (s) => {
-    D.check(!s.catalogueChanged, "Review the updated programme and courses on Academic Profile first.");
+    D.check(
+      !s.catalogueChanged,
+      "Review the updated programme and courses on Academic Profile first.",
+    );
     D.check(
       s.profile.careerId,
-      "Choose a target career on Academic Profile first.",
+      "Choose an assessment profile for your career goal on Academic Profile first.",
     );
     await refresh(s, "Analysis requested");
   }),
@@ -336,6 +341,11 @@ app.put(
       (id) => s.activities[id] === "Completed" && !next[id],
     );
     s.activities = next;
+    s.activityCompletedAt = Object.fromEntries(
+      Object.entries(s.activityCompletedAt || {}).filter(([id]) =>
+        Object.hasOwn(next, id),
+      ),
+    );
     if (removed) await refresh(s, "Completed activity removed");
     else
       s.planStatus =
@@ -352,8 +362,18 @@ app.patch(
     );
     const old = s.activities[b.id];
     s.activities[b.id] = b.status;
+    s.activityCompletedAt ||= {};
+    if (b.status === "Completed" && old !== "Completed")
+      s.activityCompletedAt[b.id] = new Date().toISOString();
+    else if (b.status !== "Completed") delete s.activityCompletedAt[b.id];
     if ((old === "Completed") !== (b.status === "Completed"))
       await refresh(s, "Activity completion updated");
+  }),
+);
+app.put(
+  "/api/goal",
+  mutation(async (s, b) => {
+    s.weeklyGoal = D.validateGoal(b.goal);
   }),
 );
 app.put(
@@ -381,12 +401,16 @@ app.use((e, _q, r, _n) =>
 async function start() {
   await store.init();
   return new Promise((resolve, reject) => {
-    const server = app.listen(port, process.env.API_HOST || "127.0.0.1", (error) => {
-      // Express 5 passes bind failures to this callback instead of throwing.
-      if (error) return reject(error);
-      console.log(`Laluan API listening on port ${port}`);
-      resolve(server);
-    });
+    const server = app.listen(
+      port,
+      process.env.API_HOST || "127.0.0.1",
+      (error) => {
+        // Express 5 passes bind failures to this callback instead of throwing.
+        if (error) return reject(error);
+        console.log(`Laluan API listening on port ${port}`);
+        resolve(server);
+      },
+    );
     server.once("error", reject);
   });
 }
