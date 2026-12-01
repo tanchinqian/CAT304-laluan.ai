@@ -1977,26 +1977,36 @@ export default function App() {
                 {a && !recommendations.length && (
                   <section className="panel empty-state">
                     <Icon name="search" />
-                    <h2>No matching learning</h2>
-                    <p>
-                      {state.recommendations.length
-                        ? "Try a different search or filter."
-                        : a.missing.length
-                          ? "There are no reviewed resources for these gaps in the current catalogue."
-                          : "Your recorded learning covers all the skills in this career profile."}
-                    </p>
-                    {!!state.recommendations.length && (
-                      <button
-                        className="button button-quiet"
-                        onClick={() => {
-                          setResourceSearch("");
-                          setResourceType("all");
-                          setResourceSkill("");
-                          setResourceSchedule("all");
-                        }}
-                      >
-                        Clear filters
-                      </button>
+                    <h2>{!a.missing.length
+                      ? "No skill gaps identified"
+                      : resourceType === "course" && !state.recommendations.some(x => x.kind === "course")
+                        ? "No suitable USM courses"
+                        : resourceType === "external" && !state.recommendations.some(x => x.kind === "external")
+                          ? "No external resources available"
+                          : state.recommendations.length ? "No results match your filters" : "No matching learning"}</h2>
+                    <p>{!a.missing.length
+                      ? "Your recorded learning covers all the skills in this career profile."
+                      : resourceType === "course" && !state.recommendations.some(x => x.kind === "course")
+                        ? "No reviewed USM courses currently address your skill gaps. Explore external resources for other learning options."
+                        : resourceType === "external" && !state.recommendations.some(x => x.kind === "external")
+                          ? "No external resources in our curated collection currently address these gaps."
+                          : state.recommendations.length
+                            ? "Try a different search or filter."
+                            : "There are no reviewed resources for these gaps in the current catalogue."}</p>
+                    {a.missing.length > 0 && (resourceType === "all" || state.recommendations.some(x => x.kind === resourceType)) && !!state.recommendations.length && (
+                      <button className="button button-quiet" onClick={() => {
+                        setResourceSearch(""); setResourceType("all"); setResourceSkill(""); setResourceSchedule("all");
+                      }}>Clear filters</button>
+                    )}
+                    {a.missing.length > 0 && resourceType === "course" && !state.recommendations.some(x => x.kind === "course") && state.recommendations.some(x => x.kind === "external") && (
+                      <button className="button button-secondary" onClick={() => {
+                        setResourceType("external"); setResourceSearch(""); setResourceSkill(""); setResourceSchedule("all");
+                      }}>View external resources</button>
+                    )}
+                    {a.missing.length > 0 && resourceType === "external" && !state.recommendations.some(x => x.kind === "external") && state.recommendations.some(x => x.kind === "course") && (
+                      <button className="button button-secondary" onClick={() => {
+                        setResourceType("course"); setResourceSearch(""); setResourceSkill(""); setResourceSchedule("all");
+                      }}>View USM courses</button>
                     )}
                   </section>
                 )}
