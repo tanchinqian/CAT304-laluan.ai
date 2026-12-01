@@ -105,6 +105,7 @@ type Workspace = {
     item: Item;
     conflicts: Conflict[];
   }[];
+  unaddressedPlanSkills?: string[] | null;
   planStatus: string;
   planCareerId?: string;
   snapshots: {
@@ -2147,6 +2148,27 @@ export default function App() {
                         ? "Complete skill-gap analysis to generate a plan. Your saved activities remain available below."
                         : state.analysisStatus}
                     </p>
+                  </section>
+                )}
+                {a && state.unaddressedPlanSkills != null && (
+                  <section className="panel" aria-label="Plan skill coverage">
+                    <div className="panel-heading">
+                      <h2>{state.unaddressedPlanSkills.length
+                        ? "Skills not addressed by this plan"
+                        : "All current gaps are addressed by this plan"}</h2>
+                    </div>
+                    <p className="panel-note">
+                      {state.unaddressedPlanSkills.length
+                        ? "No activity in the saved plan covers the following skills. Consider adding relevant learning and generating an updated plan."
+                        : "The saved plan includes learning for each current skill gap."}
+                      {" "}Planned learning does not increase your readiness score until completed.
+                    </p>
+                    {!!state.unaddressedPlanSkills.length && (
+                      <ul>{state.unaddressedPlanSkills.map(id => <li key={id}>{skill(id)}</li>)}</ul>
+                    )}
+                    {selectionsDirty || state.planStatus.startsWith("Selections saved") || state.planStatus.startsWith("Awaiting refresh") ? (
+                      <p className="inline-warning">This breakdown uses the last saved plan. Update the plan to apply your latest choices.</p>
+                    ) : null}
                   </section>
                 )}
                 {!planIds.length ? (

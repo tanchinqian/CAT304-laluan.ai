@@ -76,6 +76,7 @@ function view(s) {
   return {
     ...s,
     recommendations: D.recommendations(s),
+    unaddressedPlanSkills: D.unaddressedPlanSkills(s),
     activityChecks: Object.fromEntries(
       Object.keys(s.activities).map((id) => [
         id,
