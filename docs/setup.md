@@ -75,3 +75,7 @@ Custom career titles are saved as `profile.careerTitle`; `profile.careerId` rema
 Run `npm test` and `npm run build:web`. Keep .env, service-account files, .local-data, model caches, reference/, nlp_benchmark/ and tmp/ out of Git. plan.md records scenario coverage and actual checks. Sample scores and clashes must not be reported as real USM or industry findings.
 
 With a separate development-mode API (`AUTH_REQUIRED=false`, `DATABASE_URL=`), set `CATALOGUE_PATH` to the absolute path of `services/api/test/fixtures/catalogue.json` for the original fixture HTTP/browser workflow tests. Run the separate frontend and NLP service, then `npm run test:browser`. It requires Microsoft Edge by default. On other platforms run `npx playwright install chromium` and set `BROWSER_CHANNEL=chromium`. Set `BROWSER_TEST_URL` if the frontend uses a different address. Screenshots are saved under ignored `tmp/validation`. Set `API_TEST_URL` to that development API address before `npm test` to include the HTTP integration test; otherwise it is skipped. `node scripts/validate-programmes.cjs` checks the new programme UI using isolated mock responses. These tests do not automate real Firebase sign-in and must not be pointed at a shared production environment.
+
+## Local-first AI planning
+
+See [local AI setup](local-ai-setup.md) for Docker Ollama, model preparation, provider fallback and rollout flags. Dynamic career extraction is deferred.

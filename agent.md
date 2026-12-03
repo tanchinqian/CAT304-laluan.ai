@@ -167,3 +167,7 @@ Minimum acceptance requires a real saved-profile → NLP → matched/missing ski
 Keep this guide aligned with implementation. Older entries in plan.md, README.md and validation notes describe earlier mapping-based behaviour. Verify the current code and latest tests before repeating those claims.
 
 Complete requested work within scope, preserve the use-case baseline and report decisions and limitations clearly. Commit or push only when the user requests it.
+
+## Local-first planning update (4 December 2026)
+
+Learning-plan generation now supports a feature-flagged Ollama-first provider with Gemini fallback. Read docs/local-ai-setup.md before changing provider policy. Legacy local mode is a deterministic preview; auto mode uses the configured AI policy. Generation runs outside persistence transactions, and revision conflicts discard stale drafts. Provider metadata is optional workspace state. Dynamic occupational retrieval/extraction remains deferred; custom titles do not create sourced skill profiles.
