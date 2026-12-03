@@ -115,6 +115,7 @@ function mappingsPending(state) {
 }
 function coverage(state) {
   const role = catalog.careers.find((x) => x.id === state.profile.careerId);
+  if (role?.source && state.nlpMappings?.careerId !== role.id) return null;
   if (!role?.skills.length || mappingsPending(state)) return null;
   const required = unique(role.skills),
     sources = {};
@@ -127,14 +128,19 @@ function coverage(state) {
   for (const id of completed) {
     const item = itemById(id);
     if (!item) continue;
-    for (const skill of item.skills) {
+    for (const skill of mappedSkills(item, state)) {
       if (!required.includes(skill)) continue;
       (sources[skill] ||= []).push({
         id,
         name: item.name,
         kind: item.kind,
-        evidence: item.kind === "course" ? item.outcomes : [item.source],
+        evidence: role.source
+          ? state.nlpMappings.courses[id].filter(m => m.skillId === skill).map(m => m.evidence)
+          : item.kind === "course"
+          ? (item.skillEvidence?.[skill]?.outcomeIndices?.map((i) => item.outcomes[i]) || item.outcomes)
+          : [item.source],
         source: item.source,
+        matches: role.source ? state.nlpMappings.courses[id].filter(m => m.skillId === skill) : undefined,
       });
     }
   }
@@ -146,8 +152,14 @@ function coverage(state) {
     required: required.length,
     score: Math.round((covered.length / required.length) * 100),
     sources,
+    mappingVersion: role.source ? state.nlpMappings.version : undefined,
     date: new Date().toISOString(),
   };
+}
+function mappedSkills(item, state) {
+  const role = catalog.careers.find(r => r.id === state.profile.careerId);
+  if (!role?.source) return item.skills;
+  return unique((state.nlpMappings?.courses[item.id] || []).map(m => m.skillId));
 }
 function conflicts(item, state) {
   if (!item || item.kind !== "course") return [];
@@ -196,9 +208,11 @@ function recommendations(state) {
         x.kind !== "course" || courseAllowed(x.id, state.profile.programme),
     )
     .map((x) => {
-      const addressed = x.skills.filter((s) => a.missing.includes(s));
+      const skills = mappedSkills(x, state);
+      const addressed = skills.filter((s) => a.missing.includes(s));
       return {
         ...x,
+        skills,
         addressed,
         rank: a.missing.length ? addressed.length / a.missing.length : 0,
         unmet: x.prerequisites.filter((id) => !completed.includes(id)),
@@ -284,7 +298,7 @@ function validateTimetable(rows, semester) {
     Array.isArray(rows) && rows.length <= 100,
     "Use at most 100 timetable sessions.",
   );
-  return rows.map((t) => {
+  const entries = rows.map((t) => {
     check(
       t &&
         typeof t.course === "string" &&
@@ -307,6 +321,13 @@ function validateTimetable(rows, semester) {
       semester,
     };
   });
+  for (let i = 0; i < entries.length; i++) {
+    check(!entries.slice(0, i).some(previous =>
+      previous.day === entries[i].day &&
+      previous.start < entries[i].end && entries[i].start < previous.end
+    ), "Timetable sessions must not overlap.");
+  }
+  return entries;
 }
 function validatePlan(plan, state) {
   check(

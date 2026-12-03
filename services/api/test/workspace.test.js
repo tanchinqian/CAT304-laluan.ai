@@ -100,7 +100,7 @@ test("custom goals persist; weekly targets do not change coverage; dated complet
     });
     assert.equal(state.analysis, null);
     assert.equal(state.profile.careerTitle, "Backend Developer");
-    assert.match(state.analysisStatus, /assessment profile/);
+    assert.match(state.analysisStatus, /target career/);
     await change("/api/profile", "PUT", {
       profile: { ...state.profile, careerId: "software" },
     });

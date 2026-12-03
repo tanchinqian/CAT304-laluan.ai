@@ -17,6 +17,79 @@
   --soft-line: #b7a2c6;
   --surface: #fff;
 }
+.planning-scroll { overflow-x: auto; }
+.planning-grid { display: grid; grid-template-columns: 66px repeat(5, minmax(105px, 1fr)); min-width: 620px; border: 1px solid var(--control-border); border-radius: 8px; overflow: hidden; touch-action: none; user-select: none; }
+.planning-row { display: contents; }
+.planning-heading { background: #f1edf5; color: var(--deep); padding: 12px 5px; text-align: center; font-weight: 600; border-bottom: 1px solid var(--control-border); font-size: 12px; }
+.planning-time { padding: 10px 6px; background: #faf7fc; font-size: 12px; border-bottom: 1px solid var(--line); }
+.planning-time span { display: block; color: var(--muted); margin-top: 5px; }
+.planning-cell { min-height: 65px; padding: 6px; background: white; border: 0; border-left: 1px solid var(--line); border-bottom: 1px solid var(--line); color: var(--deep); }
+.planning-cell:hover { background: #f1edf5; }
+.planning-cell.selected { background: #e2cff3; box-shadow: inset 0 0 0 2px var(--purple); }
+.planning-cell.booked { background: #efe6f8; }
+.planning-cell.invalid { background: #ffe1e1; box-shadow: inset 0 0 0 2px #ae2424; }
+.planning-cell strong, .planning-cell span { display: block; overflow-wrap: anywhere; font-size: 12px; }
+.planning-cell span { margin-top: 4px; }
+.career-picker {
+  position: relative;
+}
+.matching-breakdown {
+  max-height: 400px;
+  overflow-y: auto;
+  margin-top: 16px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.career-input {
+  position: relative;
+}
+.career-input input {
+  width: 100%;
+  padding-right: 42px;
+}
+.career-chevron {
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 20px;
+  height: 20px;
+  color: var(--purple);
+  pointer-events: none;
+}
+.career-options {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  right: 0;
+  z-index: 20;
+  max-height: 240px;
+  overflow-y: auto;
+  padding: 6px;
+  border: 1px solid var(--control-border);
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow: 0 8px 24px rgb(57 21 99 / 12%);
+}
+.career-option,
+.career-empty {
+  padding: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.career-option {
+  color: var(--deep);
+  border-radius: 6px;
+  cursor: pointer;
+}
+.career-option:hover,
+.career-option.active {
+  background: #f1edf5;
+}
+.career-empty {
+  color: var(--muted);
+}
 * {
   box-sizing: border-box;
 }
@@ -1849,5 +1922,69 @@ a.button {
 @media (min-width: 1900px) {
   #academic-profile .selected-courses {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* The planner owns the page width; recommendation checks sit below it. */
+.timetable-layout { grid-template-columns: minmax(0, 1fr); }
+.timetable-layout > section:last-child .empty-state { padding: 12px; min-height: 0; }
+.planning-grid { position: relative; grid-template-rows: 42px repeat(11, 65px); }
+.planning-events { position: absolute; left: 66px; right: 0; top: 42px; height: 715px; pointer-events: none; }
+.planning-event { position: absolute; pointer-events: auto; border: 1px solid var(--purple); border-left: 4px solid var(--purple); border-radius: 7px; background: #eee3f7; color: var(--deep); padding: 10px; text-align: left; overflow: hidden; box-shadow: 0 2px 6px rgb(57 21 99 / 8%); }
+.planning-event strong, .planning-event span { display: block; font-size: 12px; overflow-wrap: anywhere; }
+.planning-event span { margin-top: 5px; }
+.session-popover { position: fixed; z-index: 60; width: 360px; max-height: calc(100dvh - 24px); overflow-y: auto; margin: 0; padding: 20px; box-shadow: 0 12px 36px rgb(57 21 99 / 20%); border-color: var(--control-border); }
+.session-popover .session-form { grid-template-columns: repeat(2,minmax(0,1fr)); }
+.session-popover .session-form label:first-child { grid-column: 1 / -1; }
+.session-popover .session-form label:nth-child(4), .session-popover .session-form label:nth-child(5) { grid-column: auto; }
+.session-popover .panel-heading h2 { font-size: 17px; }
+.session-popover .panel-note { margin-bottom: 0; }
+@media(max-width:760px) {
+  .session-popover { left: 12px !important; right: 12px; top: auto !important; bottom: 12px; width: auto; max-height: 80dvh; }
+}
+.planning-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.planning-toolbar .button { flex-shrink: 0; }
+.planning-grid.axes-swapped { grid-template-columns: 100px repeat(11, minmax(80px, 1fr)); grid-template-rows: 42px repeat(5, 65px); min-width: 980px; }
+.axes-swapped .planning-events { left: 100px; height: 325px; }
+.axes-swapped .planning-time { padding: 4px; text-align: center; background: #f1edf5; border-bottom: 1px solid var(--control-border); }
+.axes-swapped .planning-time span { margin-top: 2px; }
+.axes-swapped .planning-heading { display: flex; align-items: center; justify-content: center; }
+@media(max-width:760px) { .planning-toolbar { align-items: flex-start; } }
+
+
+.login-screen::before {
+  content: "";
+  position: fixed;
+  inset: 0 0 0 244px;
+  background-color: #391563;
+  background-image:
+    linear-gradient(115deg, rgb(57 21 99 / 24%), rgb(57 21 99 / 8%) 55%, rgb(57 21 99 / 30%)),
+    url("/images/usm-campus.jpg");
+  background-size: cover;
+  background-position: center;
+  pointer-events: none;
+}
+.login-screen .page {
+  position: relative;
+  min-height: 100dvh;
+  padding-block: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.login-screen .auth-panel {
+  width: 100%;
+  margin: 0;
+  background: #fff;
+  box-shadow: 0 16px 48px rgb(30 12 49 / 22%);
+}
+@media (max-width: 760px) {
+  .login-screen .page {
+    min-height: calc(100dvh - 61px);
+    padding-block: 16px;
+  }
+  .login-screen::before {
+    inset: 0;
+    background-position: 42% center;
   }
 }
