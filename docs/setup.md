@@ -79,3 +79,19 @@ With a separate development-mode API (`AUTH_REQUIRED=false`, `DATABASE_URL=`), s
 ## Local-first AI planning
 
 See [local AI setup](local-ai-setup.md) for Docker Ollama, model preparation, provider fallback and rollout flags. Dynamic career extraction is deferred.
+
+## Start NLP on macOS
+
+Skill analysis requires a separate Python NLP process in addition to the web/API and Ollama services. In the project root:
+
+```sh
+python3 -m venv .venv
+.venv/bin/python -m pip install -r services/nlp/requirements.txt
+npm run dev:nlp
+```
+
+Keep that terminal open. First startup downloads the configured Sentence Transformer model and may take longer. Check `http://127.0.0.1:8000/health`: `embeddingAvailable:true` confirms semantic matching loaded. API `/api/health` must also report `nlp:true`. If the model fails to load, the service reports phrase-only availability; Ollama and Gemini cannot substitute for semantic matching.
+
+On the current Mac, the environment was created from `/opt/anaconda3/bin/python` with `--system-site-packages` to reuse its existing PyTorch installation. The launcher always uses the project `.venv` rather than whichever Python is active in the shell.
+
+After restoring the service, reload the saved workspace if requested and run analysis again. The failed request preserves the saved profile and results.
