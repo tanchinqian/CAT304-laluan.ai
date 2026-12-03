@@ -18,7 +18,7 @@ python -m venv .venv
 .venv\Scripts\python.exe -m uvicorn main:app --app-dir services/nlp --host 127.0.0.1 --port 8000
 ```
 
-The first start downloads sentence-transformers/all-MiniLM-L6-v2. Network access is needed for installation/download. To reuse an existing model, set SENTENCE_TRANSFORMER_MODEL in .env to its absolute folder path. Do not commit weights. ENABLE_EMBEDDINGS=false runs phrase matching only. http://localhost:8000/health reports whether embeddings loaded. The interface identifies unavailable NLP and still provides coverage from accepted mappings. Candidate suggestions never automatically become accepted mappings.
+The first start downloads sentence-transformers/all-MiniLM-L6-v2. Network access is needed for installation/download. To reuse an existing model, set SENTENCE_TRANSFORMER_MODEL in .env to its absolute folder path. Do not commit weights. ENABLE_EMBEDDINGS=false runs phrase matching only. http://127.0.0.1:8000/health reports whether embeddings loaded. The interface identifies unavailable NLP and still provides coverage from accepted mappings. Candidate suggestions never automatically become accepted mappings.
 
 ## PostgreSQL (database credential required)
 

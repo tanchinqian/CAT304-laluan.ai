@@ -1,3 +1,5 @@
+import TimetableGrid from "./TimetableGrid";
+import CareerPicker from "./CareerPicker";
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import {
   createUserWithEmailAndPassword,
@@ -71,10 +73,24 @@ type Analysis = {
       kind: string;
       evidence: string[];
       source: string;
+      matches?: {method: string; score: number}[];
     }[]
   >;
 };
 type Workspace = {
+  nlpMappings?: {
+    comparisons?: Record<string, {
+      name: string;
+      matched: boolean;
+      method: string | null;
+      phraseCloCount: number;
+      cloCount: number;
+      phraseCoverage: number;
+      threshold: number;
+      semanticSimilarity: number | null;
+      closestEvidence: string;
+    }[]>;
+  };
   revision: number;
   profile: Profile;
   catalogueChanged?: boolean;
@@ -178,7 +194,8 @@ function normaliseProfile(p: Profile, c: Catalogue | null): Profile {
   return {
     ...p,
     careerTitle:
-      p.careerTitle ?? c?.careers.find((r) => r.id === p.careerId)?.name ?? "",
+      (p.careerTitle ?? c?.careers.find((r) => r.id === p.careerId)?.name ?? "")
+        .replace(/^(Software developer|Data analyst) \(sample\)$/, "$1"),
   };
 }
 export default function App() {
@@ -213,6 +230,7 @@ export default function App() {
   const [sessionFormOpen, setSessionFormOpen] = useState(false);
   const [editingSession, setEditingSession] = useState<number | null>(null);
   const [sessionError, setSessionError] = useState("");
+  const [sessionPosition, setSessionPosition] = useState({left: 300, top: 160});
   const [timetableView, setTimetableView] = useState<"week" | "list">(() =>
     window.matchMedia("(max-width: 760px)").matches ? "list" : "week",
   );
@@ -227,14 +245,18 @@ export default function App() {
   const picker = useRef<HTMLDetailsElement>(null);
   const sessionCourse = useRef<HTMLInputElement>(null);
   const sessionAdd = useRef<HTMLButtonElement>(null);
+  const identityEpoch = useRef(0);
+  const loadSequence = useRef(0);
   const thisWeek = weekStart();
   useEffect(() => {
     if (firebaseAuth)
       return onAuthStateChanged(firebaseAuth, (u) => {
+        identityEpoch.current++;
         setUser(u);
+        setState(null);
+        setCatalog(null);
+        setBusy(false);
         if (!u) {
-          setState(null);
-          setCatalog(null);
           setPassword("");
         }
         setAuthReady(true);
@@ -245,7 +267,7 @@ export default function App() {
     setSessionError("");
   }, [tab]);
   useEffect(() => {
-    if (sessionFormOpen && tab === tabs[5]) sessionCourse.current?.focus();
+    if (sessionFormOpen && tab === tabs[5]) sessionCourse.current?.focus({preventScroll: true});
   }, [sessionFormOpen, tab]);
   useEffect(() => {
     if (!message || failed || toastPaused || busy) return;
@@ -271,7 +293,8 @@ export default function App() {
   }, []);
   const request = useCallback(
     async (path: string, method = "GET", body?: object) => {
-      const token = await user?.getIdToken();
+      const epoch = identityEpoch.current;
+      const token = path === "/api/config" ? undefined : await user?.getIdToken();
       const response = await fetch(`${api}${path}`, {
         method,
         headers: {
@@ -283,6 +306,10 @@ export default function App() {
         signal: AbortSignal.timeout(120000),
       });
       const data = await response.json();
+      if (response.status === 401 && user && firebaseAuth &&
+          epoch === identityEpoch.current) {
+        await signOut(firebaseAuth);
+      }
       if (!response.ok)
         throw new Error(data.error || "Request failed. Please retry.");
       return data;
@@ -308,12 +335,16 @@ export default function App() {
       );
   }
   const load = useCallback(async () => {
+    const epoch = identityEpoch.current;
+    const sequence = ++loadSequence.current;
+    const current = () => epoch === identityEpoch.current && sequence === loadSequence.current;
     setBusy(true);
     setFailed(false);
     setPendingLabel("Loading your workspace…");
     setMessage("");
     try {
       const cfg = await request("/api/config");
+      if (!current()) return;
       setConfig(cfg);
       if (cfg.authRequired && !user) {
         setState(null);
@@ -323,10 +354,12 @@ export default function App() {
         request("/api/catalogue"),
         request("/api/workspace"),
       ]);
+      if (!current()) return;
       setCatalog(c);
       accept(s, c);
       setFailed(false);
     } catch (error) {
+      if (!current()) return;
       setFailed(true);
       setMessage(
         error instanceof Error
@@ -334,7 +367,7 @@ export default function App() {
           : "Unable to connect. Please retry.",
       );
     } finally {
-      setBusy(false);
+      if (current()) setBusy(false);
     }
   }, [request, user]);
   useEffect(() => {
@@ -342,6 +375,7 @@ export default function App() {
   }, [load, authReady]);
   async function action(path: string, method: string, body: object = {}) {
     if (!state || busy) return;
+    const epoch = identityEpoch.current;
     const labels: Record<string, [string, string]> = {
       "/api/profile": [
         "Saving profile and updating analysis…",
@@ -375,6 +409,7 @@ export default function App() {
         ...body,
         revision: state.revision,
       });
+      if (epoch !== identityEpoch.current) return;
       accept(next, catalog, path);
       const planFailed =
         path === "/api/plan" && next.planStatus.startsWith("Awaiting refresh");
@@ -385,6 +420,7 @@ export default function App() {
           : labels[path]?.[1] || "Changes saved.",
       );
     } catch (error) {
+      if (epoch !== identityEpoch.current) return;
       setFailed(true);
       setMessage(
         error instanceof Error
@@ -392,7 +428,7 @@ export default function App() {
           : "Could not save. Your saved records are preserved.",
       );
     } finally {
-      setBusy(false);
+      if (epoch === identityEpoch.current) setBusy(false);
     }
   }
   async function authenticate(event: FormEvent) {
@@ -428,7 +464,8 @@ export default function App() {
     );
   const role = catalog?.careers.find((r) => r.id === state?.profile.careerId);
   const target =
-    state?.profile.careerTitle || role?.name || "Career goal not set";
+    (state?.profile.careerTitle || role?.name || "Career goal not set")
+      .replace(/^(Software developer|Data analyst) \(sample\)$/, "$1");
   const programme = catalog?.programmes?.find(
     (p) => p.id === profile.programme,
   );
@@ -627,7 +664,11 @@ export default function App() {
     setSessionError("");
     sessionAdd.current?.focus();
   }
-  function openSession(index: number | null = null) {
+  function openSession(index: number | null = null, anchor?: {x: number; y: number}) {
+    setSessionPosition({
+      left: Math.max(12, Math.min((anchor?.x ?? window.innerWidth / 2) + 10, window.innerWidth - 380)),
+      top: Math.max(12, Math.min(anchor?.y ?? 160, window.innerHeight - 540)),
+    });
     setEditingSession(index);
     setEntry(index === null ? blankSession() : { ...sessions[index] });
     setSessionError("");
@@ -644,6 +685,13 @@ export default function App() {
       setSessionError("Enter a course code or name.");
       return;
     }
+    if (sessions.some((session, index) =>
+      index !== editingSession && session.day === value.day &&
+      session.start < value.end && value.start < session.end
+    )) {
+      setSessionError("This time overlaps an existing session. Choose a free time.");
+      return;
+    }
     setSessions(
       editingSession === null
         ? [...sessions, value]
@@ -652,20 +700,8 @@ export default function App() {
     closeSession();
     setEntry(blankSession());
   }
-  const firstHour = Math.min(
-    8,
-    ...sessions.map((s) => Number(s.start.slice(0, 2))),
-  );
-  const lastHour = Math.max(
-    18,
-    ...sessions.map((s) =>
-      Math.ceil((Number(s.end.slice(0, 2)) * 60 + Number(s.end.slice(3))) / 60),
-    ),
-  );
-  const minute = (time: string) =>
-    Number(time.slice(0, 2)) * 60 + Number(time.slice(3));
   return (
-    <div className="app-shell">
+    <div className={`app-shell${!state ? " login-screen" : ""}`}>
       <a className="skip-link" href="#main">
         Skip to content
       </a>
@@ -743,7 +779,7 @@ export default function App() {
         )}
       </aside>
       <main className="page" id="main">
-        {!state && busy && (
+        {!state && (busy || !authReady) && (
           <section className="panel loading-panel" role="status">
             <Icon name="clock" />
             <h1>Loading your workspace</h1>
@@ -751,19 +787,19 @@ export default function App() {
             <div className="skeleton short" />
           </section>
         )}
-        {!state && !busy && (
+        {!state && !busy && authReady && (
           <section className="panel auth-panel">
             <div className="page-heading">
               <Icon name="profile" />
               <h1>
-                {config?.authRequired
+                {config?.authRequired && !user
                   ? register
                     ? "Create your account"
                     : "Sign in"
                   : "Connect to your workspace"}
               </h1>
             </div>
-            {config?.authRequired && firebaseAuth ? (
+            {config?.authRequired && firebaseAuth && !user ? (
               <form onSubmit={authenticate}>
                 <label>
                   Email
@@ -816,7 +852,9 @@ export default function App() {
             ) : (
               <div className="empty-state">
                 <p>
-                  {config?.authRequired
+                  {user
+                    ? "Your account is signed in, but the workspace could not load. Check the connection and retry."
+                    : config?.authRequired
                     ? "Sign-in is unavailable. Please contact the project team."
                     : "Unable to connect to the server. Check that the app is running and try again."}
                 </p>
@@ -1410,66 +1448,19 @@ export default function App() {
                       <h2>Career direction</h2>
                       <Icon name="recommendations" />
                     </div>
-                    <label>
-                      Target career
-                      <input
-                        list="career-suggestions"
-                        maxLength={120}
-                        autoComplete="off"
-                        placeholder="e.g. Backend Developer"
-                        value={profile.careerTitle || ""}
-                        onChange={(e) => {
-                          const title = e.target.value;
-                          const match = catalog.careers.find(
-                            (r) =>
-                              r.name.toLowerCase() ===
-                              title.trim().toLowerCase(),
-                          );
-                          setProfile({
-                            ...profile,
-                            careerTitle: title,
-                            careerId: match?.id || "",
-                          });
-                        }}
-                      />
-                      <datalist id="career-suggestions">
-                        {catalog.careers.map((r) => (
-                          <option key={r.id} value={r.name} />
-                        ))}
-                      </datalist>
-                    </label>
-                    <label>
-                      Skills assessed against
-                      <select
-                        value={profile.careerId}
-                        onChange={(e) =>
-                          setProfile({
-                            ...profile,
-                            careerId: e.target.value,
-                            careerTitle:
-                              profile.careerTitle?.trim() ||
-                              catalog.careers.find(
-                                (r) => r.id === e.target.value,
-                              )?.name ||
-                              "",
-                          })
-                        }
-                      >
-                        <option value="">Select an assessment profile</option>
-                        {catalog.careers.map((r) => (
-                          <option key={r.id} value={r.id}>
-                            {r.name}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                    <p className="panel-note">
-                      Keep your own career title. Confirm the profile whose
-                      skills should be used for analysis.
-                      {!profile.careerId &&
-                        profile.careerTitle &&
-                        " You can save your goal now; readiness will be available once an assessment profile is selected."}
-                    </p>
+                    <CareerPicker
+                      careers={catalog.careers}
+                      value={profile.careerTitle || ""}
+                      onChange={(careerTitle, careerId) =>
+                        setProfile({ ...profile, careerTitle, careerId })
+                      }
+                    />
+                    {!profile.careerId && profile.careerTitle?.trim() && (
+                      <p className="panel-note">
+                        This career can be saved. Skill analysis will be available
+                        when its required skills are added to the catalogue.
+                      </p>
+                    )}
                   </section>
                 </div>
                 <section className="panel">
@@ -1750,7 +1741,7 @@ export default function App() {
                     <h2>Coverage is not available yet</h2>
                     <p>
                       {state.analysisStatus === "Not run"
-                        ? "Save your completed courses and select an assessment profile, then run analysis."
+                        ? "Save your completed courses and target career, then run analysis."
                         : state.analysisStatus}
                     </p>
                     <button
@@ -1771,8 +1762,17 @@ export default function App() {
                         </span>
                       </div>
                       <p>
-                        Based on recorded learning with accepted skill mappings.
+                        Based on NLP matches to documented course outcomes. Similarity indicates learning coverage and does not verify proficiency.
                       </p>
+                      <button
+                        className="button button-secondary"
+                        onClick={() => {
+                          setResourceSkill("");
+                          setTab(tabs[3]);
+                        }}
+                      >
+                        View recommendations <Icon name="arrow" />
+                      </button>
                     </section>
                     <div className="equal-grid">
                       <section className="panel">
@@ -1806,6 +1806,13 @@ export default function App() {
                               {a.sources[id].map((source, i) => (
                                 <div className="evidence-source" key={i}>
                                   <h3>{source.name}</h3>
+                                  {source.matches && (
+                                    <p className="source">
+                                      {source.matches.map(match => match.method === "phrase"
+                                        ? "Phrase match"
+                                        : `Semantic similarity · ${match.score.toFixed(3)}`).join(" · ")}
+                                    </p>
+                                  )}
                                   {source.evidence.map((text, j) => (
                                     <blockquote key={j}>{text}</blockquote>
                                   ))}
@@ -1857,45 +1864,57 @@ export default function App() {
                     </div>
                   </>
                 )}
+
                 <section className="panel">
-                  <details className="suggestions">
-                    <summary>
-                      <span>Suggested skill matches</span>
-                      <span className="badge">
-                        {state.candidates?.matches.length || 0} to review
-                      </span>
-                    </summary>
-                    <p>
-                      Suggestions require review before they count towards your
-                      score.
-                    </p>
-                    {!state.candidates && (
-                      <p>Run analysis to find suggestions.</p>
-                    )}
-                    {state.candidates?.note.includes("unavailable") && (
-                      <p className="inline-warning">
-                        Some suggestions are unavailable. Try running analysis
-                        again later.
-                      </p>
-                    )}
-                    {state.candidates && !state.candidates.matches.length && (
-                      <p>No additional suggestions.</p>
-                    )}
-                    {state.candidates?.matches.map((match, i) => (
-                      <div className="candidate" key={i}>
-                        <div>
-                          <strong>{match.name}</strong>
-                          <span className="badge">
-                            {match.method} · {Math.round(match.score * 100)}%
-                            similarity
-                          </span>
-                        </div>
-                        {match.evidence && (
-                          <blockquote>{match.evidence}</blockquote>
+                  <div className="panel-heading">
+                    <h2>Course matching details</h2>
+                  </div>
+                  <p className="panel-note">
+                    Phrase coverage is the percentage of CLOs containing the skill
+                    or an alias. Semantic similarity compares meaning. These
+                    percentages do not measure proficiency or confidence.
+                  </p>
+                  {reviewCourses.length ? (
+                    <>
+                      <label>
+                        Course matching breakdown
+                        <select value={reviewCourse?.id || ""} onChange={e => setReviewCourseId(e.target.value)}>
+                          {reviewCourses.map(course => <option key={course.id} value={course.id}>{course.id} — {course.name}</option>)}
+                        </select>
+                      </label>
+                      <div className="matching-breakdown" role="region" aria-label="Skill comparisons" tabIndex={0}>
+                        {(state.nlpMappings?.comparisons?.[reviewCourse?.id || ""] || []).map(comparison => (
+                          <details className="skill-row" key={comparison.name}>
+                            <summary>
+                              <span>{comparison.name}</span>
+                              <span className="badge">
+                                {comparison.matched
+                                  ? comparison.method === "phrase" ? "Phrase match" : "Semantic match"
+                                  : comparison.semanticSimilarity === null ? "Not assessed semantically" : "Below threshold"}
+                              </span>
+                            </summary>
+                            <div className="detail-body">
+                              <p>Phrase coverage · {comparison.phraseCoverage}% ({comparison.phraseCloCount} of {comparison.cloCount} CLOs)</p>
+                              <p>
+                                Semantic similarity · {comparison.semanticSimilarity === null ? "Unavailable" : `${(comparison.semanticSimilarity * 100).toFixed(1)}%`}
+                                {" · "}Minimum semantic threshold · {(comparison.threshold * 100).toFixed(1)}%
+                              </p>
+                              {comparison.closestEvidence && (
+                                <>
+                                  <p>Closest CLO sentence</p>
+                                  <blockquote>{comparison.closestEvidence}</blockquote>
+                                </>
+                              )}
+                              {!comparison.matched && <p>This comparison contributes no skill coverage.</p>}
+                            </div>
+                          </details>
+                        ))}
+                        {!state.nlpMappings?.comparisons?.[reviewCourse?.id || ""]?.length && (
+                          <p>Run Analysis to load the matching breakdown.</p>
                         )}
                       </div>
-                    ))}
-                  </details>
+                    </>
+                  ) : <p>Select completed courses on Academic Profile to inspect their matches.</p>}
                 </section>
               </>
             )}
@@ -2123,7 +2142,7 @@ export default function App() {
                     <section className="panel context-note">
                       <Icon name="alert" />
                       <p>
-                        This retained plan belongs to a previous assessment
+                        This retained plan belongs to a previous career
                         profile. Update the plan before using it for your
                         current goal.
                       </p>
@@ -2353,7 +2372,9 @@ export default function App() {
                   </div>
                 </section>
                 {sessionFormOpen && (
-                  <section className="panel session-editor">
+                  <section className="panel session-editor session-popover" role="dialog" aria-label="Session editor"
+                    style={sessionPosition}
+                    onKeyDown={event => { if (event.key === "Escape") closeSession(); }}>
                     <div className="panel-heading">
                       <h2>
                         {editingSession === null
@@ -2478,23 +2499,19 @@ export default function App() {
                         {sessions.length === 1 ? "session" : "sessions"}
                       </span>
                     </div>
-                    {!sessions.length ? (
-                      <div className="empty-state">
-                        <Icon name="calendar" />
-                        <h3>Add your semester schedule</h3>
-                        <p>
-                          Record your existing classes so recommended courses
-                          can be checked for clashes.
-                        </p>
-                        <button
-                          className="button button-secondary"
-                          onClick={() => openSession()}
-                        >
-                          <Icon name="plus" />
-                          Add your first session
-                        </button>
-                      </div>
-                    ) : timetableView === "list" ? (
+                    {timetableView === "week" ? (
+                      <TimetableGrid
+                        sessions={sessions}
+                        onEdit={openSession}
+                        onSelect={(range, anchor) => {
+                          openSession(null, anchor);
+                          setEntry({ ...blankSession(), ...range });
+                        }}
+                      />
+                    ) : !sessions.length ? (
+                      <p>Select Week to plan your first session on the grid.</p>
+                    ) : (
+
                       <ul className="session-list">
                         {sessions.map((s, i) => (
                           <li key={i}>
@@ -2531,72 +2548,6 @@ export default function App() {
                           </li>
                         ))}
                       </ul>
-                    ) : (
-                      <div
-                        className="week-scroll"
-                        tabIndex={0}
-                        aria-label="Weekly timetable, scroll horizontally for all days"
-                      >
-                        <div className="week-grid">
-                          <div className="time-column">
-                            <div className="week-heading">Time</div>
-                            <div
-                              style={{ height: (lastHour - firstHour) * 48 }}
-                            >
-                              {Array.from(
-                                { length: lastHour - firstHour },
-                                (_, i) => (
-                                  <span key={i} style={{ top: i * 48 }}>
-                                    {String(firstHour + i).padStart(2, "0")}:00
-                                  </span>
-                                ),
-                              )}
-                            </div>
-                          </div>
-                          {weekdays.map((day) => (
-                            <div className="week-day" key={day}>
-                              <div className="week-heading">
-                                {day.slice(0, 3)}
-                              </div>
-                              <div
-                                className="day-slots"
-                                style={{ height: (lastHour - firstHour) * 48 }}
-                              >
-                                {sessions.map(
-                                  (s, i) =>
-                                    s.day === day && (
-                                      <button
-                                        className="calendar-session"
-                                        key={i}
-                                        aria-label={`Edit session ${i + 1}`}
-                                        title={`${s.course} (${s.group}) ${s.start}–${s.end}`}
-                                        onClick={() => openSession(i)}
-                                        style={{
-                                          top:
-                                            (minute(s.start) - firstHour * 60) *
-                                            0.8,
-                                          height: Math.max(
-                                            32,
-                                            (minute(s.end) - minute(s.start)) *
-                                              0.8,
-                                          ),
-                                        }}
-                                      >
-                                        <strong>
-                                          {s.course}
-                                          {s.group ? ` (${s.group})` : ""}
-                                        </strong>
-                                        <span>
-                                          {s.start}–{s.end}
-                                        </span>
-                                      </button>
-                                    ),
-                                )}
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
                     )}
                   </section>
                   <section className="panel">

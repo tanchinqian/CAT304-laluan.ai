@@ -1,5 +1,28 @@
 # Independent validation report
 
+## Authentication timeout recovery, 3 December 2026
+
+The client now waits for Firebase session restoration before rendering authentication controls. A signed-in user whose workspace fails to load receives a retry screen. API 401 responses sign out the Firebase session. Identity and load-sequence guards prevent delayed loads or mutations from restoring another session's workspace.
+
+The frontend build passed. A disposable live Firebase account verified a simulated network timeout, successful workspace retry, simulated API session rejection with a delayed catalogue response, fresh sign-in and explicit sign-out. The account and isolated PostgreSQL test schema were deleted. This check exercised client recovery from injected failures, rather than waiting for a real token expiry.
+
+## Student workflow validation, 30 November 2026
+
+| Use cases | What passed | Test data and services |
+| --- | --- | --- |
+| S001–S004 | Registered a disposable Firebase account in the browser, saved a Software Engineering profile with CCA101, reloaded, signed out and signed back in. Verified the saved course in the PostgreSQL row for that Firebase UID. The API rejected an unauthenticated workspace request. All three programme selectors and cross-programme validation passed separate tests. | Live Firebase, PostgreSQL 16, default USM catalogue and local NLP service. Deleted disposable accounts and isolated database schemas after testing. |
+| N001–N004 | Submitted each full programme to the model (113, 94 and 97 outcomes). Verified both phrase and embedding matches on a separate input. Confirmed that a real USM course with a pending mapping returns suggestions and leaves readiness unavailable. Verified matched evidence, missing skills and distinct-skill scoring using known mappings. | Actual handbook outcomes and local Sentence Transformer. Scoring checks used labelled test mappings. |
+| L001–L005 | Filtered recommendations, checked prerequisites and resource details, saved selections and generated a local plan. A live Gemini call returned a five-activity plan that passed the API's eligibility and ordering checks. A separate simulated invalid response preserved the prior plan. | Isolated sample career and activities for generation. No real student record was sent to Gemini. |
+| D001–D005 | Completion raised the test student's coverage from 25% to 75%. Changing the target role recalculated coverage to 50% and retained separate progress histories. Weekly goals, timetable creation, edits, cancellation, deletion, adjacent sessions and group-specific clashes passed. A stale save was rejected and the browser recovered the saved profile. | Browser, Express and PostgreSQL with sample skill mappings and class sessions. |
+
+All 12 Node tests, two Python regression tests, the production frontend build and four browser scripts passed. Desktop and mobile checks covered all six workspace pages. The configured local API started with Firebase authentication, connected to PostgreSQL and reached the NLP service with the model loaded offline.
+
+The previous NLP limit returned HTTP 422 for a valid 113-outcome profile. The service now accepts up to 200 outcomes per request. The local setup also uses the same IPv4 loopback address as the documented Python server.
+
+**Evaluation boundary.** The default USM catalogue still needs reviewed course-to-skill mappings and semester-specific class sessions. Numerical readiness, course recommendations and timetable clashes were verified with test records. Evaluating the accuracy of those results for real students requires the reviewed data.
+
+## Earlier validation
+
 Date: 25 November 2026 (Asia/Singapore).
 
 ## Result

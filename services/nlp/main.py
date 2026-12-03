@@ -36,14 +36,15 @@ app = FastAPI(title="Laluan NLP Service", version="0.1.0", lifespan=lifespan)
 
 
 class MatchRequest(BaseModel):
-    outcomes: list[str] = Field(min_length=1, max_length=50)
+    outcomes: list[str] = Field(min_length=1, max_length=200)
     skills: list[str] = Field(min_length=1, max_length=100)
     aliases: dict[str, list[str]] = Field(default_factory=dict)
 
 
 @app.get("/health")
 def health():
-    return {"status": "ok", "phraseMatcher": "spacy", "embeddingAvailable": model is not None}
+    return {"status": "ok", "phraseMatcher": "spacy", "embeddingAvailable": model is not None,
+            "model": model_name, "threshold": similarity_threshold, "pipelineVersion": 2}
 
 
 @app.post("/match")
@@ -60,6 +61,16 @@ def match(request: MatchRequest):
                 labels[term.lower()] = skill
     matcher.add("SKILL", [nlp.make_doc(term) for term in labels])
     found: dict[str, dict] = {}
+    phrase_hits = {skill: 0 for skill in valid_skills}
+    for outcome in request.outcomes:
+        doc = nlp(outcome)
+        hit_labels = {
+            labels[doc[start:end].text.lower()]
+            for _, start, end in matcher(doc)
+        }
+        for label in hit_labels:
+            phrase_hits[label] += 1
+    comparisons = {}
     sentences = [s.text for outcome in request.outcomes for s in nlp(outcome).sents]
     for outcome in sentences:
         doc = nlp(outcome)
@@ -69,16 +80,20 @@ def match(request: MatchRequest):
             if label:
                 found[label.lower()] = {"name": label, "score": 1.0, "method": "phrase", "evidence": outcome}
 
-    if model is not None:
+    if model is not None and sentences:
         outcome_vectors = model.encode(sentences, convert_to_tensor=True, normalize_embeddings=True)
         skill_vectors = model.encode(valid_skills, convert_to_tensor=True, normalize_embeddings=True)
         similarities = util.cos_sim(outcome_vectors, skill_vectors)
         for index, skill in enumerate(valid_skills):
+            score = float(similarities[:, index].max().item())
+            sentence_index = int(similarities[:, index].argmax().item())
+            comparisons[skill] = {
+                "semanticSimilarity": round(score, 4),
+                "closestEvidence": sentences[sentence_index],
+            }
             if skill.lower() in found:
                 continue
-            score = float(similarities[:, index].max().item())
             if score >= similarity_threshold:
-                sentence_index = int(similarities[:, index].argmax().item())
                 found[skill.lower()] = {"name": skill, "score": round(score, 4), "method": "embedding", "evidence": sentences[sentence_index]}
 
     matches = list(found.values())
@@ -89,4 +104,14 @@ def match(request: MatchRequest):
         "missing": missing,
         "readinessScore": round(len(matches) / len(valid_skills) * 100),
         "embeddingAvailable": model is not None,
+        "comparisons": [{
+            "name": skill,
+            "matched": skill.lower() in covered,
+            "method": found.get(skill.lower(), {}).get("method"),
+            "phraseCloCount": phrase_hits[skill],
+            "cloCount": len(request.outcomes),
+            "phraseCoverage": round(phrase_hits[skill] / len(request.outcomes) * 100, 1),
+            "threshold": similarity_threshold,
+            **comparisons.get(skill, {"semanticSimilarity": None, "closestEvidence": ""}),
+        } for skill in valid_skills],
     }
