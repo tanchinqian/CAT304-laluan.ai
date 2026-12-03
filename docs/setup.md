@@ -10,6 +10,16 @@ With `AUTH_REQUIRED=false` and blank `DATABASE_URL`, the browser creates a devel
 
 ## NLP and local model (no API key)
 
+Run `npm run dev:nlp` from the repository root in a separate terminal. The launcher uses the project’s `.venv`. On macOS or Linux, create it and install the dependencies first if needed:
+
+```sh
+python3 -m venv .venv
+.venv/bin/python -m pip install -r services/nlp/requirements.txt
+npm run dev:nlp
+```
+
+Keep the terminal open during analysis. Check `http://127.0.0.1:8000/health` for service readiness and `embeddingAvailable` for semantic matching.
+
 Install Python 3.12+ and run from the project root:
 
 ```powershell
