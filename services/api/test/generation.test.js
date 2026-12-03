@@ -148,3 +148,35 @@ test("a valid generated plan is not reported saved when persistence fails; reloa
   assert.deepEqual(workspace.plan.map(x => x.id), original.plan.map(x => x.id));
   assert.equal(workspace.analysis.score, original.analysis.score); assert.deepEqual(saved, original);
 });
+
+test("generation outside persistence rejects a stale result after concurrent changes", async t => {
+  const store = require("../src/store"), { app } = require("../src/application");
+  let saved = D.initial(); saved.profile.careerId = "software"; saved.profile.courses = ["DEMO101"];
+  saved.analysis = D.coverage(saved); saved.plan = D.localPlan(saved);
+  const previous = structuredClone(saved.plan);
+  t.mock.method(store, "read", async () => structuredClone(saved));
+  t.mock.method(store, "update", async (_uid, revision, fn) => {
+    if (saved.revision !== revision) throw Object.assign(Error("Concurrent change"), { status: 409 });
+    const draft = structuredClone(saved); await fn(draft); saved = draft; return draft;
+  });
+  const key = process.env.GEMINI_API_KEY, model = process.env.GEMINI_MODEL;
+  process.env.GEMINI_API_KEY = "fixture"; process.env.GEMINI_MODEL = "fixture";
+  t.after(() => { if (key === undefined) delete process.env.GEMINI_API_KEY; else process.env.GEMINI_API_KEY = key; if (model === undefined) delete process.env.GEMINI_MODEL; else process.env.GEMINI_MODEL = model; });
+  let notify, finish;
+  const started = new Promise(resolve => { notify = resolve; });
+  const blocked = new Promise(resolve => { finish = resolve; });
+  const real = global.fetch;
+  t.mock.method(global, "fetch", async (url, options) => {
+    if (!String(url).startsWith("https://generativelanguage.googleapis.com/")) return real(url, options);
+    notify(); await blocked;
+    return Response.json({ candidates: [{ content: { parts: [{ text: JSON.stringify({ activities: [{ id: "EXT-SQL", order: 1, explanation: "SQL learning" }] }) }] } }] });
+  });
+  const server = await new Promise(resolve => { const listener = app.listen(0, "127.0.0.1", () => resolve(listener)); });
+  t.after(() => new Promise(resolve => { finish(); server.close(resolve); server.closeAllConnections(); }));
+  const responseTask = fetch(`http://127.0.0.1:${server.address().port}/api/plan`, { method: "POST", headers: { "Content-Type": "application/json", "x-dev-session": "22222222-2222-4222-8222-222222222222" }, body: JSON.stringify({ revision: 0, mode: "gemini" }) });
+  await started;
+  saved.revision = 1; saved.profile.careerTitle = "Concurrent updated title";
+  finish();
+  assert.equal((await responseTask).status, 409);
+  assert.equal(saved.profile.careerTitle, "Concurrent updated title"); assert.deepEqual(saved.plan, previous);
+});
