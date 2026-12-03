@@ -152,10 +152,12 @@ async function generate(s, mode) {
   if (!s.analysis.missing.length) {
     s.plan = [];
     s.planStatus = "No gap-based plan needed";
+    delete s.planGeneration;
     return;
   }
   if (mode === "local") {
     s.plan = D.localPlan(s);
+    delete s.planGeneration;
     s.planStatus = s.plan.length
       ? "Local preview (not Gemini)"
       : "No eligible activities; review prerequisites";
