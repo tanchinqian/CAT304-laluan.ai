@@ -10,6 +10,7 @@ import {
 } from "@firebase/auth";
 import { firebaseAuth } from "./firebase";
 import { Icon } from "./Icon";
+import { selectionPreview } from "./plan-preview";
 
 type Session = {
   course: string;
@@ -556,6 +557,13 @@ export default function App() {
   ).length;
   const goal =
     state?.weeklyGoal?.weekStart === thisWeek ? state.weeklyGoal : null;
+  const previewIds = selected.filter(id => state?.activities[id] !== "Completed");
+  const preview = selectionPreview(
+    a && a.careerId === state?.profile.careerId ? a.missing : null,
+    previewIds,
+    state?.recommendations || [],
+  );
+  const previewItems = (state?.recommendations || []).filter(x => previewIds.includes(x.id));
   const recommendations = (state?.recommendations || []).filter(
     (x) =>
       `${x.id} ${x.name} ${x.provider || ""}`
@@ -2031,6 +2039,34 @@ export default function App() {
                         setResourceType("course"); setResourceSearch(""); setResourceSkill(""); setResourceSchedule("all");
                       }}>View USM courses</button>
                     )}
+                  </section>
+                )}
+                {preview && previewIds.length > 0 && (
+                  <section className="panel" aria-label="Selection coverage preview" aria-live="polite">
+                    <div className="panel-heading">
+                      <h2>What if you complete these activities?</h2>
+                      <span className="badge">Preview only</span>
+                    </div>
+                    <p>{preview.activityCount} eligible selected {preview.activityCount === 1 ? "activity" : "activities"} could address {preview.addressed.length} of {preview.totalGaps} current skill gaps.</p>
+                    <p className="panel-note">This preview uses your saved academic inputs and current skill mappings. Each skill is counted once. Your readiness score stays unchanged until completion is recorded.</p>
+                    <div className="equal-grid">
+                      <div>
+                        <h3>Skills addressed by your selection</h3>
+                        {preview.addressed.length ? <ul>{preview.addressed.map(id => <li key={id}>{skill(id)}</li>)}</ul> : <p>No additional gaps addressed.</p>}
+                      </div>
+                      <div>
+                        <h3>Gaps remaining after completion</h3>
+                        {preview.remaining.length ? <ul>{preview.remaining.map(id => <li key={id}>{skill(id)}</li>)}</ul> : <p>All current gaps could be addressed by this selection.</p>}
+                      </div>
+                    </div>
+                    {!!preview.unavailableIds.length && <p className="inline-warning">Some selected activities are no longer eligible for the current analysis and are excluded from this preview: {preview.unavailableIds.join(", ")}.</p>}
+                    {previewItems.map(x => (
+                      <div key={x.id}>
+                        {x.prerequisiteStatus === "Not transcribed" && <p className="inline-warning">{x.name}: prerequisite information is not verified.</p>}
+                        {!!x.unmet?.length && <p className="inline-warning">{x.name}: prerequisites still to complete: {x.unmet.join(", ")}. Check these before following this selection.</p>}
+                        {warnings(x.conflicts)}
+                      </div>
+                    ))}
                   </section>
                 )}
                 {recommendations.length > 0 && (
