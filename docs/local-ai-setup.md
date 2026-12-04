@@ -76,3 +76,42 @@ Career source retrieval, profile extraction/review, versioned occupational repos
 - A browser workflow passed with simulated provider responses and real local persistence. Career extraction and occupational evidence retrieval remain deferred.
 
 Run `node scripts/check-local-ai.cjs` for the synthetic local-provider and genuine configured-Gemini fallback smoke tests. This script uses port 11435 and makes a cloud request only when Gemini credentials/model exist. It writes no student records. Run the ordinary test suite with `LOCAL_FIRST_PLANNING_ENABLED=false npm test` to keep fixtures independent of an installed inference service.
+
+## Native performance check (4 December 2026)
+
+The local ignored `.env` now selects native Ollama at `http://127.0.0.1:11434` with `qwen2.5:3b` and thinking disabled. Provider/fallback policy is unchanged. Restart the API after this configuration change.
+
+`node scripts/benchmark-local-ai.cjs qwen2.5:3b` runs three sequential synthetic fixture plans through the real provider and domain validator, with cloud fallback disabled and no student-state writes. Results: 8,067 ms first request, then 4,288 ms and 5,632 ms; all passed validation. Native `/api/ps` reported size_vram equal to model size (2,411,567,513 bytes), indicating full GPU residency. Model digest: `357c53fb659c5076de1d65ccb0b397446227b71a42be9d1603d46168015c9e4b`.
+
+The prior Docker Qwen3 smoke test took 22.7 seconds, but model, output length and runtime differ, so this does not isolate the effect of GPU acceleration. Generated activity counts were 4, 4 and 5. These checks establish structural validity, not educational quality. Qwen3 and Llama 3.2 native downloads were stopped because of slow/inconsistent transfer; those models were not benchmarked.
+
+For this Mac, set `SENTENCE_TRANSFORMER_DEVICE=cpu` in the root `.env` before `npm run dev:nlp`. Native MPS embedding inference crashed with an Apple command-buffer assertion during matching; CPU avoids that backend. This setting affects NLP embeddings only, not Ollama.
+
+## Teammate quick start: native Ollama
+
+1. Install Ollama from https://ollama.com/download for your operating system and launch it. If no server is running, use `ollama serve` in a separate terminal. Prefer native Ollama on Mac for GPU acceleration.
+2. Pull the tested lightweight model on each teammate's computer:
+
+   ```sh
+   ollama pull qwen2.5:3b
+   ollama list
+   ```
+
+3. Add or update these settings in your own ignored root `.env` (preserve your existing database and Firebase configuration):
+
+   ```dotenv
+   LOCAL_FIRST_PLANNING_ENABLED=true
+   LLM_PROVIDER=auto
+   OLLAMA_URL=http://127.0.0.1:11434
+   OLLAMA_MODEL=qwen2.5:3b
+   OLLAMA_THINK=false
+   GEMINI_FALLBACK_ENABLED=true
+   SENTENCE_TRANSFORMER_DEVICE=cpu
+   ```
+
+   Gemini fallback requires your own backend Gemini configuration. Set `GEMINI_FALLBACK_ENABLED=false` for local-only operation. CPU embedding selection is a stable option for NLP on this Mac; it does not disable Ollama GPU inference.
+
+4. Complete the dependencies and Python `.venv` setup in `docs/setup.md`. Start Docker Desktop and `docker compose up -d db`, then `npm run dev`. In another project-root terminal run `npm run dev:nlp`. Both Ollama (learning-plan generation) and NLP (skill analysis) must be running for their respective features.
+5. Check `http://127.0.0.1:8000/health` for `embeddingAvailable:true` and `http://127.0.0.1:4000/api/health` for NLP/local-provider readiness. Run `node scripts/benchmark-local-ai.cjs qwen2.5:3b` to verify three synthetic plans locally without cloud requests or student writes. Run `ollama ps` after inference to inspect GPU use.
+
+Git shares code and setup instructions, not your `.env`, model downloads or running services. Each teammate downloads the model separately. Native Ollama uses port 11434; the optional Docker setup above uses 11435. Do not point a teammate's `localhost` URL at your laptop: it always refers to their own computer.
