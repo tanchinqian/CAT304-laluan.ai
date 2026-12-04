@@ -1,3 +1,4 @@
+import { selectionPreview } from "./plan-preview";
 import ConfirmDialog from "./ConfirmDialog";
 import LearningPlanTracks from "./LearningPlanTracks";
 import LearningPlanning, { CompletedActivities, type AcademicResult, type PlanningState, GRADES_DESC, encodeGradeStatus, decodeGradeStatus, durationHours, slotsOverlap } from "./LearningPlanning";
@@ -973,6 +974,11 @@ export default function App() {
   const selectedRecommendationCount = selected.filter((id) =>
     state?.recommendations.some((x) => x.id === id),
   ).length;
+  const preview = selectionPreview(
+    a && a.careerId === effectiveCareerId ? a.missing : null,
+    selected.filter(id => state?.activities[id] !== "Completed"),
+    state?.recommendations || [],
+  );
   const unavailableSelectionCount = selected.filter(id => !item(id)).length;
   const planNeedsRefresh = !!state && (
     state.planNeedsUpdate || state.planStatus.startsWith("Awaiting refresh")
@@ -3737,6 +3743,29 @@ export default function App() {
                     </>
                   );
                 })()}
+                {preview && preview.activityCount > 0 && (
+                  <section className="panel" aria-label="Selection coverage preview" aria-live="polite">
+                    <div className="panel-heading"><h2>Selection coverage preview</h2></div>
+                    <p>
+                      {preview.activityCount} eligible selected {preview.activityCount === 1 ? "activity" : "activities"} could address{" "}
+                      {preview.addressed.length} of {preview.totalGaps} current skill gaps.
+                    </p>
+                    <div className="equal-grid">
+                      <div>
+                        <h3>Skills the selection could address</h3>
+                        {preview.addressed.length
+                          ? <ul>{preview.addressed.map(id => <li key={id}>{skill(id)}</li>)}</ul>
+                          : <p>No current gaps addressed.</p>}
+                      </div>
+                      <div>
+                        <h3>Gaps that could remain</h3>
+                        {preview.remaining.length
+                          ? <ul>{preview.remaining.map(id => <li key={id}>{skill(id)}</li>)}</ul>
+                          : <p>The selection could address all current gaps.</p>}
+                      </div>
+                    </div>
+                  </section>
+                )}
                 {unavailableSelectionCount > 0 && (
                   <p className="inline-warning" role="status">
                     Some saved activities are no longer in the catalogue. Saving your selection will remove them.

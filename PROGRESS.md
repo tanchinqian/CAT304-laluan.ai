@@ -427,3 +427,5 @@ Task / human owner / branch: start NLP alongside local development and recover c
 - Owner A, codex/hz-first-integration. Move recommendation reset beside Select all and remove the bottom selection bar.
 - Recommendation controls: web build passed. Browser checks were not run.
 - Integration checkpoint: 42 API tests passed, 1 skipped, and production web build passed. Preview commit 0e347ec remains pending review; e1a4ef7 is skipped.
+- Owner A, codex/hz-first-integration. Integrate Elson selection preview as a read-only calculation from confirmed eligible recommendations.
+- Selection preview verification: 43 API tests passed, 1 skipped; production web build passed. Disposable Edge checks at 1365px and 390px verified that unverified selections are excluded, toggling preserves saved state, and saving adds the chosen activity to the plan. Eligibility labels were supplied by the browser fixture.
