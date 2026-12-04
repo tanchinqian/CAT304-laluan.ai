@@ -29,6 +29,16 @@ test("NLP evidence drives coverage and recommendations, with shared cache and ve
   assert.equal(s.analysis.score, 10);
   assert.equal(s.analysis.sources.programming[0].matches[0].method, "phrase");
   assert.deepEqual(D.recommendations(s).map(c => c.id), ["CCA202"]);
+  s.plan = [{id: "CCA202", order: 1, explanation: "Database learning"}];
+  s.planCareerId = role.id;
+  const databaseSkill = s.nlpMappings.courses.CCA202[0].skillId;
+  const beforePlanCheck = structuredClone(s);
+  assert.ok(s.analysis.missing.includes(databaseSkill));
+  assert.ok(!D.unaddressedPlanSkills(s).includes(databaseSkill));
+  assert.deepEqual(s, beforePlanCheck);
+  s.analysis.mappingVersion = "stale";
+  assert.equal(D.unaddressedPlanSkills(s), null);
+  s.analysis.mappingVersion = s.nlpMappings.version;
   const second = await mappings(role, "http://fixture");
   assert.equal(calls, D.catalog.courses.length);
   second.courses.CCA101.length = 0;

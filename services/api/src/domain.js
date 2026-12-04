@@ -424,8 +424,22 @@ function localPlan(state) {
   }
   return plan.length ? validatePlan(plan, state) : [];
 }
+// Planned skill coverage is separate from completed-learning readiness.
+function unaddressedPlanSkills(state) {
+  if (!state.analysis || state.analysis.careerId !== state.profile.careerId ||
+      !state.plan.length || state.planCareerId !== state.profile.careerId) return null;
+  const role = catalog.careers.find(r => r.id === state.profile.careerId);
+  if (role?.source && (state.nlpMappings?.careerId !== role.id ||
+      state.analysis.mappingVersion !== state.nlpMappings?.version)) return null;
+  const planned = new Set(state.plan.flatMap(p => {
+    const item = itemById(p.id);
+    return item ? mappedSkills(item, state) : [];
+  }));
+  return unique(state.analysis.missing).filter(id => !planned.has(id));
+}
 module.exports = {
   catalog,
+  unaddressedPlanSkills,
   items,
   itemById,
   courseAllowed,

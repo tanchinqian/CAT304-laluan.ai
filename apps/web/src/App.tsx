@@ -10,6 +10,8 @@ import {
 } from "@firebase/auth";
 import { firebaseAuth } from "./firebase";
 import { Icon } from "./Icon";
+import { selectionPreview } from "./plan-preview";
+import { profilesEqual } from "./profile-comparison";
 
 type Session = {
   course: string;
@@ -121,6 +123,8 @@ type Workspace = {
     item: Item;
     conflicts: Conflict[];
   }[];
+  unaddressedPlanSkills?: string[] | null;
+  planGeneration?: {provider: string; model: string; fallbackUsed: boolean; generatedAt: string};
   planStatus: string;
   planCareerId?: string;
   snapshots: {
@@ -135,6 +139,8 @@ type Config = {
   authRequired: boolean;
   storage: string;
   geminiConfigured: boolean;
+  generationConfigured: boolean;
+  localFirstEnabled: boolean;
 };
 const api = import.meta.env.VITE_API_URL || "http://localhost:4000";
 const tabs = [
@@ -513,8 +519,7 @@ export default function App() {
   );
   const profileDirty =
     !!state &&
-    JSON.stringify(profile) !==
-      JSON.stringify(normaliseProfile(state.profile, catalog));
+    !profilesEqual(profile, normaliseProfile(state.profile, catalog));
   const timetableDirty =
     !!state &&
     (semester !== state.semester ||
@@ -552,6 +557,13 @@ export default function App() {
   ).length;
   const goal =
     state?.weeklyGoal?.weekStart === thisWeek ? state.weeklyGoal : null;
+  const previewIds = selected.filter(id => state?.activities[id] !== "Completed");
+  const preview = selectionPreview(
+    a && a.careerId === state?.profile.careerId ? a.missing : null,
+    previewIds,
+    state?.recommendations || [],
+  );
+  const previewItems = (state?.recommendations || []).filter(x => previewIds.includes(x.id));
   const recommendations = (state?.recommendations || []).filter(
     (x) =>
       `${x.id} ${x.name} ${x.provider || ""}`
@@ -578,7 +590,7 @@ export default function App() {
     state?.recommendations.some((x) => x.id === id),
   ).length;
   const planStatus =
-    state?.planStatus === "Gemini plan — validated"
+    ["Gemini plan — validated", "Local AI plan — validated"].includes(state?.planStatus || "")
       ? "Plan ready"
       : state?.planStatus === "Local preview (not Gemini)"
         ? "Preview ready"
@@ -947,16 +959,16 @@ export default function App() {
                 {tab === tabs[4] && (
                   <button
                     className="button button-primary"
-                    disabled={busy || !a || !config?.geminiConfigured}
+                    disabled={busy || !a || !config?.generationConfigured}
                     title={
                       !a
                         ? "Complete skill analysis first"
-                        : !config?.geminiConfigured
+                        : !config?.generationConfigured
                           ? "Plan generation is not configured yet"
                           : undefined
                     }
                     onClick={() =>
-                      void action("/api/plan", "POST", { mode: "gemini" })
+                      void action("/api/plan", "POST", { mode: "auto" })
                     }
                   >
                     Generate learning plan <Icon name="plan" />
@@ -1455,6 +1467,11 @@ export default function App() {
                         setProfile({ ...profile, careerTitle, careerId })
                       }
                     />
+                    {!!profile.careerId && catalog.careers.some(c => c.id === profile.careerId && !c.skills.length) && (
+                      <p className="inline-warning" role="status">
+                        Your career choice can be saved, but this career does not yet have a sourced skill profile. Analysis and recommendations are unavailable. Choose Software developer or Systems developer to use an available profile.
+                      </p>
+                    )}
                     {!profile.careerId && profile.careerTitle?.trim() && (
                       <p className="panel-note">
                         This career can be saved. Skill analysis will be available
@@ -1978,7 +1995,7 @@ export default function App() {
                   <section className="panel context-note">
                     <Icon name="analysis" />
                     <div>
-                      <h2>Run skill-gap analysis first</h2>
+                      <h2>{role && !role.skills.length ? "Career skill profile unavailable" : "Run skill-gap analysis first"}</h2>
                       <p>
                         {state.analysisStatus === "Not run"
                           ? "Recommendations will use the missing skills in your selected career profile."
@@ -1996,27 +2013,65 @@ export default function App() {
                 {a && !recommendations.length && (
                   <section className="panel empty-state">
                     <Icon name="search" />
-                    <h2>No matching learning</h2>
-                    <p>
-                      {state.recommendations.length
-                        ? "Try a different search or filter."
-                        : a.missing.length
-                          ? "There are no reviewed resources for these gaps in the current catalogue."
-                          : "Your recorded learning covers all the skills in this career profile."}
-                    </p>
-                    {!!state.recommendations.length && (
-                      <button
-                        className="button button-quiet"
-                        onClick={() => {
-                          setResourceSearch("");
-                          setResourceType("all");
-                          setResourceSkill("");
-                          setResourceSchedule("all");
-                        }}
-                      >
-                        Clear filters
-                      </button>
+                    <h2>{!a.missing.length
+                      ? "No skill gaps identified"
+                      : resourceType === "course" && !state.recommendations.some(x => x.kind === "course")
+                        ? "No suitable USM courses"
+                        : resourceType === "external" && !state.recommendations.some(x => x.kind === "external")
+                          ? "No external resources available"
+                          : state.recommendations.length ? "No results match your filters" : "No matching learning"}</h2>
+                    <p>{!a.missing.length
+                      ? "Your recorded learning covers all the skills in this career profile."
+                      : resourceType === "course" && !state.recommendations.some(x => x.kind === "course")
+                        ? "No reviewed USM courses currently address your skill gaps. Explore external resources for other learning options."
+                        : resourceType === "external" && !state.recommendations.some(x => x.kind === "external")
+                          ? "No external resources in our curated collection currently address these gaps."
+                          : state.recommendations.length
+                            ? "Try a different search or filter."
+                            : "There are no reviewed resources for these gaps in the current catalogue."}</p>
+                    {a.missing.length > 0 && (resourceType === "all" || state.recommendations.some(x => x.kind === resourceType)) && !!state.recommendations.length && (
+                      <button className="button button-quiet" onClick={() => {
+                        setResourceSearch(""); setResourceType("all"); setResourceSkill(""); setResourceSchedule("all");
+                      }}>Clear filters</button>
                     )}
+                    {a.missing.length > 0 && resourceType === "course" && !state.recommendations.some(x => x.kind === "course") && state.recommendations.some(x => x.kind === "external") && (
+                      <button className="button button-secondary" onClick={() => {
+                        setResourceType("external"); setResourceSearch(""); setResourceSkill(""); setResourceSchedule("all");
+                      }}>View external resources</button>
+                    )}
+                    {a.missing.length > 0 && resourceType === "external" && !state.recommendations.some(x => x.kind === "external") && state.recommendations.some(x => x.kind === "course") && (
+                      <button className="button button-secondary" onClick={() => {
+                        setResourceType("course"); setResourceSearch(""); setResourceSkill(""); setResourceSchedule("all");
+                      }}>View USM courses</button>
+                    )}
+                  </section>
+                )}
+                {preview && previewIds.length > 0 && (
+                  <section className="panel" aria-label="Selection coverage preview" aria-live="polite">
+                    <div className="panel-heading">
+                      <h2>What if you complete these activities?</h2>
+                      <span className="badge">Preview only</span>
+                    </div>
+                    <p>{preview.activityCount} eligible selected {preview.activityCount === 1 ? "activity" : "activities"} could address {preview.addressed.length} of {preview.totalGaps} current skill gaps.</p>
+                    <p className="panel-note">This preview uses your saved academic inputs and current skill mappings. Each skill is counted once. Your readiness score stays unchanged until completion is recorded.</p>
+                    <div className="equal-grid">
+                      <div>
+                        <h3>Skills addressed by your selection</h3>
+                        {preview.addressed.length ? <ul>{preview.addressed.map(id => <li key={id}>{skill(id)}</li>)}</ul> : <p>No additional gaps addressed.</p>}
+                      </div>
+                      <div>
+                        <h3>Gaps remaining after completion</h3>
+                        {preview.remaining.length ? <ul>{preview.remaining.map(id => <li key={id}>{skill(id)}</li>)}</ul> : <p>All current gaps could be addressed by this selection.</p>}
+                      </div>
+                    </div>
+                    {!!preview.unavailableIds.length && <p className="inline-warning">Some selected activities are no longer eligible for the current analysis and are excluded from this preview: {preview.unavailableIds.join(", ")}.</p>}
+                    {previewItems.map(x => (
+                      <div key={x.id}>
+                        {x.prerequisiteStatus === "Not transcribed" && <p className="inline-warning">{x.name}: prerequisite information is not verified.</p>}
+                        {!!x.unmet?.length && <p className="inline-warning">{x.name}: prerequisites still to complete: {x.unmet.join(", ")}. Check these before following this selection.</p>}
+                        {warnings(x.conflicts)}
+                      </div>
+                    ))}
                   </section>
                 )}
                 {recommendations.length > 0 && (
@@ -2106,9 +2161,16 @@ export default function App() {
                 <section className="panel plan-toolbar">
                   <div>
                     <span className="badge">{planStatus}</span>
-                    {a && !config?.geminiConfigured && (
+                    {state.planGeneration && (
                       <p className="panel-note">
-                        Plan generation is unavailable. Preview your plan to
+                        Generated by {state.planGeneration.provider === "ollama" ? "Local AI" : "Gemini"}
+                        {" · "}{state.planGeneration.model}
+                        {state.planGeneration.fallbackUsed ? " · Gemini fallback used" : ""}
+                      </p>
+                    )}
+                    {a && !config?.generationConfigured && (
+                      <p className="panel-note">
+                        AI generation is unavailable. Preview your plan to
                         continue.
                       </p>
                     )}
@@ -2156,6 +2218,27 @@ export default function App() {
                         ? "Complete skill-gap analysis to generate a plan. Your saved activities remain available below."
                         : state.analysisStatus}
                     </p>
+                  </section>
+                )}
+                {a && state.unaddressedPlanSkills != null && (
+                  <section className="panel" aria-label="Plan skill coverage">
+                    <div className="panel-heading">
+                      <h2>{state.unaddressedPlanSkills.length
+                        ? "Skills not addressed by this plan"
+                        : "All current gaps are addressed by this plan"}</h2>
+                    </div>
+                    <p className="panel-note">
+                      {state.unaddressedPlanSkills.length
+                        ? "No activity in the saved plan covers the following skills. Consider adding relevant learning and generating an updated plan."
+                        : "The saved plan includes learning for each current skill gap."}
+                      {" "}Planned learning does not increase your readiness score until completed.
+                    </p>
+                    {!!state.unaddressedPlanSkills.length && (
+                      <ul>{state.unaddressedPlanSkills.map(id => <li key={id}>{skill(id)}</li>)}</ul>
+                    )}
+                    {selectionsDirty || state.planStatus.startsWith("Selections saved") || state.planStatus.startsWith("Awaiting refresh") ? (
+                      <p className="inline-warning">This breakdown uses the last saved plan. Update the plan to apply your latest choices.</p>
+                    ) : null}
                   </section>
                 )}
                 {!planIds.length ? (

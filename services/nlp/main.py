@@ -26,7 +26,7 @@ async def lifespan(_app: FastAPI):
     global model
     if embeddings_enabled:
         try:
-            model = SentenceTransformer(model_name)
+            model = SentenceTransformer(model_name, device=os.getenv("SENTENCE_TRANSFORMER_DEVICE") or None)
         except Exception:
             logger.warning("Sentence Transformer unavailable; using phrase matching only.")
     yield
