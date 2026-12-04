@@ -86,6 +86,21 @@ type Workspace = {
   semester: string;
   analysis: Analysis | null;
   analysisStatus: string;
+  retrievedCareer?: {
+    source: string;
+    requestedTitle: string;
+    canonicalTitle: string;
+    malaysianContextNote: string;
+    skills: {
+      id: string;
+      name: string;
+      aliases: string[];
+      matchedCatalogue: boolean;
+    }[];
+    matchedSkillIds: string[];
+    retrievedAt?: string;
+  } | null;
+  careerRetrievalStatus?: string;
   candidates: {
     matches: {
       name: string;
@@ -176,9 +191,12 @@ function dateLabel(value?: string, withTime = false) {
 }
 function normaliseProfile(p: Profile, c: Catalogue | null): Profile {
   return {
-    ...p,
+    programme: p.programme,
+    year: p.year,
+    careerId: p.careerId,
     careerTitle:
       p.careerTitle ?? c?.careers.find((r) => r.id === p.careerId)?.name ?? "",
+    courses: p.courses,
   };
 }
 export default function App() {
@@ -291,7 +309,7 @@ export default function App() {
   );
   function accept(s: Workspace, c: Catalogue | null, path = "load") {
     setState(s);
-    if (path === "load" || path === "/api/profile")
+    if (path === "load" || path === "/api/profile" || path === "/api/career/retrieve")
       setProfile(normaliseProfile(s.profile, c));
     if (
       path === "load" ||
@@ -364,7 +382,12 @@ export default function App() {
         "Timetable saved and checked.",
       ],
       "/api/plan": ["Preparing your learning plan…", "Learning plan updated."],
-      "/api/goal": ["Saving weekly goal…", "Weekly goal saved."],
+      "/api/goal": ["Saving weekly goal…", "Weekly goal saved."
+      ],
+      "/api/career/retrieve": [
+        "Retrieving technical skills for your custom career…",
+        "Custom career skills retrieved.",
+      ],
     };
     setBusy(true);
     setFailed(false);
@@ -476,8 +499,8 @@ export default function App() {
   );
   const profileDirty =
     !!state &&
-    JSON.stringify(profile) !==
-      JSON.stringify(normaliseProfile(state.profile, catalog));
+    JSON.stringify(normaliseProfile(profile, catalog)) !==
+    JSON.stringify(normaliseProfile(state.profile, catalog));
   const timetableDirty =
     !!state &&
     (semester !== state.semester ||
@@ -485,13 +508,13 @@ export default function App() {
   const selectionsDirty =
     !!state &&
     JSON.stringify([...selected].sort()) !==
-      JSON.stringify(Object.keys(state.activities).sort());
+    JSON.stringify(Object.keys(state.activities).sort());
   const entryDirty =
     sessionFormOpen &&
     JSON.stringify(entry) !==
-      JSON.stringify(
-        editingSession === null ? blankSession() : sessions[editingSession],
-      );
+    JSON.stringify(
+      editingSession === null ? blankSession() : sessions[editingSession],
+    );
   const dirty = profileDirty || timetableDirty || selectionsDirty || entryDirty;
   useEffect(() => {
     if (!dirty) return;
@@ -527,9 +550,9 @@ export default function App() {
           ? x.conflicts?.some((c) => c.overlaps.length)
           : resourceSchedule === "unchecked"
             ? x.kind === "course" &&
-              x.conflicts?.some((c) => c.status === "Timetable not checked")
+            x.conflicts?.some((c) => c.status === "Timetable not checked")
             : x.kind === "course" &&
-              x.conflicts?.some((c) => c.status === "No conflict detected"))),
+            x.conflicts?.some((c) => c.status === "No conflict detected"))),
   );
   const planIds = [
     ...new Set([
@@ -593,8 +616,8 @@ export default function App() {
                 {x.prerequisiteStatus === "Not transcribed"
                   ? "Not verified yet"
                   : x.prerequisites
-                      .map((id) => item(id)?.name || id)
-                      .join(", ") || "None listed"}
+                    .map((id) => item(id)?.name || id)
+                    .join(", ") || "None listed"}
               </dd>
             </div>
           </dl>
@@ -880,7 +903,11 @@ export default function App() {
                 {tab === tabs[2] && (
                   <button
                     className="button button-primary"
-                    disabled={busy || !state.profile.careerId}
+                    disabled={
+                      busy ||
+                      (!state.profile.careerId &&
+                        !state.retrievedCareer?.skills?.length)
+                    }
                     onClick={() => void action("/api/analyze", "POST")}
                   >
                     Run Analysis <Icon name="analysis" />
@@ -1470,6 +1497,43 @@ export default function App() {
                         profile.careerTitle &&
                         " You can save your goal now; readiness will be available once an assessment profile is selected."}
                     </p>
+                    {!profile.careerId && profile.careerTitle?.trim() && (
+                      <div style={{ marginTop: "0.75rem" }}>
+                        <button
+                          type="button"
+                          className="button button-secondary"
+                          disabled={busy || !config?.geminiConfigured}
+                          onClick={() =>
+                            void action("/api/career/retrieve", "POST", {
+                              careerTitle: profile.careerTitle?.trim(),
+                            })
+                          }
+                        >
+                          Retrieve skills with AI{" "}
+                          <Icon name="recommendations" />
+                        </button>
+                      </div>
+                    )}
+                    {!profile.careerId && state.retrievedCareer && (
+                      <div
+                        className="panel-note"
+                        style={{ marginTop: "0.75rem" }}
+                      >
+                        <p>
+                          <strong>
+                            {state.retrievedCareer.canonicalTitle} (Gemini
+                            fallback — {state.retrievedCareer.skills.length}{" "}
+                            technical skills):
+                          </strong>{" "}
+                          {state.retrievedCareer.skills
+                            .map((s) => s.name)
+                            .join(", ")}
+                        </p>
+                        {state.retrievedCareer.malaysianContextNote && (
+                          <p>{state.retrievedCareer.malaysianContextNote}</p>
+                        )}
+                      </div>
+                    )}
                   </section>
                 </div>
                 <section className="panel">
@@ -1527,7 +1591,7 @@ export default function App() {
                               <p>
                                 No courses found.{" "}
                                 {profile.programme ||
-                                !catalog.programmes?.length
+                                  !catalog.programmes?.length
                                   ? "Try another code or name."
                                   : "Select your programme first."}
                               </p>
@@ -1543,8 +1607,8 @@ export default function App() {
                                       courses: e.target.checked
                                         ? [...profile.courses, x.id]
                                         : profile.courses.filter(
-                                            (id) => id !== x.id,
-                                          ),
+                                          (id) => id !== x.id,
+                                        ),
                                     })
                                   }
                                 />
@@ -1647,7 +1711,12 @@ export default function App() {
                     </div>
                     <div>
                       <dt>Assessment profile</dt>
-                      <dd>{role?.name || "Not selected"}</dd>
+                      <dd>
+                        {role?.name ||
+                          (state.retrievedCareer
+                            ? `${state.retrievedCareer.canonicalTitle} (Gemini fallback)`
+                            : "Not selected")}
+                      </dd>
                     </div>
                     <div>
                       <dt>Completed courses</dt>
@@ -1726,11 +1795,11 @@ export default function App() {
                               <dt>Prerequisites</dt>
                               <dd>
                                 {reviewCourse.prerequisiteStatus ===
-                                "Not transcribed"
+                                  "Not transcribed"
                                   ? "Not verified yet"
                                   : reviewCourse.prerequisites
-                                      .map((id) => item(id)?.name || id)
-                                      .join(", ") || "None listed"}
+                                    .map((id) => item(id)?.name || id)
+                                    .join(", ") || "None listed"}
                               </dd>
                             </div>
                           </dl>
@@ -2301,10 +2370,10 @@ export default function App() {
                           ? state.activities[id] === "Completed"
                           : state.activities[id] !== "Completed"),
                     ) && (
-                      <div className="empty-state compact">
-                        <p>No {activityFilter} activities.</p>
-                      </div>
-                    )}
+                        <div className="empty-state compact">
+                          <p>No {activityFilter} activities.</p>
+                        </div>
+                      )}
                   </section>
                 )}
               </>
@@ -2578,7 +2647,7 @@ export default function App() {
                                           height: Math.max(
                                             32,
                                             (minute(s.end) - minute(s.start)) *
-                                              0.8,
+                                            0.8,
                                           ),
                                         }}
                                       >

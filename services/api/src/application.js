@@ -6,7 +6,8 @@ require("dotenv").config({
 const express = require("express"),
   cors = require("cors");
 const D = require("./domain"),
-  store = require("./store");
+  store = require("./store"),
+  careerRetrieval = require("./career-retrieval");
 const app = express(),
   port = Number(process.env.API_PORT || 4000),
   authRequired = process.env.AUTH_REQUIRED === "true";
@@ -43,7 +44,7 @@ app.get("/api/health", async (_q, r) => {
         { signal: AbortSignal.timeout(1500) },
       )
     ).ok;
-  } catch {}
+  } catch { }
   r.json({
     api: true,
     storage: store.pool ? "PostgreSQL" : "local files",
@@ -91,7 +92,18 @@ function view(s) {
 }
 async function candidates(s) {
   const role = D.catalog.careers.find((x) => x.id === s.profile.careerId);
-  if (!role?.skills.length) {
+  // Use Gemini custom career skills only when no catalogue career is selected.
+  const custom =
+    !role && s.retrievedCareer?.skills?.length ? s.retrievedCareer : null;
+  const targetSkills = role?.skills.length
+    ? role.skills
+      .map((id) => D.catalog.skills.find((x) => x.id === id))
+      .filter(Boolean)
+    : custom
+      ? custom.skills
+      : [];
+
+  if (!targetSkills.length) {
     s.candidates = null;
     return;
   }
@@ -107,9 +119,6 @@ async function candidates(s) {
     return;
   }
   try {
-    const skills = role.skills.map((id) =>
-      D.catalog.skills.find((x) => x.id === id),
-    );
     const response = await fetch(
       `${process.env.NLP_API_URL || "http://localhost:8000"}/match`,
       {
@@ -117,16 +126,19 @@ async function candidates(s) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           outcomes,
-          skills: skills.map((x) => x.name),
-          aliases: Object.fromEntries(skills.map((x) => [x.name, x.aliases])),
+          skills: targetSkills.map((x) => x.name),
+          aliases: Object.fromEntries(
+            targetSkills.map((x) => [x.name, x.aliases || []]),
+          ),
         }),
         signal: AbortSignal.timeout(20000),
       },
     );
     if (!response.ok) throw Error();
     s.candidates = await response.json();
-    s.candidates.note =
-      "Suggestions only. Accepted catalogue mappings determine coverage.";
+    s.candidates.note = custom
+      ? "Suggestions only (from Gemini custom career profile). Accepted catalogue mappings determine coverage."
+      : "Suggestions only. Accepted catalogue mappings determine coverage.";
   } catch {
     s.candidates = {
       matches: [],
@@ -294,11 +306,17 @@ app.put(
     const next = D.validateProfile(b.profile);
     const changed =
       JSON.stringify([...next.courses].sort()) !==
-        JSON.stringify([...s.profile.courses].sort()) ||
+      JSON.stringify([...s.profile.courses].sort()) ||
       next.careerId !== s.profile.careerId;
     const programmeChanged = next.programme !== s.profile.programme;
+    const titleChanged =
+      (next.careerTitle || "") !== (s.profile.careerTitle || "");
     s.profile = next;
     s.catalogueChanged = false;
+    if (next.careerId || titleChanged) {
+      s.retrievedCareer = null;
+      s.careerRetrievalStatus = undefined;
+    }
     if (changed || programmeChanged)
       await refresh(s, "Academic profile updated");
   }),
@@ -311,10 +329,60 @@ app.post(
       "Review the updated programme and courses on Academic Profile first.",
     );
     D.check(
-      s.profile.careerId,
+      s.profile.careerId || s.retrievedCareer?.skills?.length,
       "Choose an assessment profile for your career goal on Academic Profile first.",
     );
     await refresh(s, "Analysis requested");
+  }),
+);
+app.post(
+  "/api/career/retrieve",
+  mutation(async (s, b) => {
+    const title = typeof b?.careerTitle === "string" ? b.careerTitle.trim() : "";
+    D.check(
+      title.length > 0 && title.length <= 120,
+      "Career title must be between 1 and 120 character.",
+    );
+    // Check catalogue.json first so known Malaysian IT careers never call Gemini.
+    const existing = careerRetrieval.findCatalogueCareer(
+      title,
+      D.catalog.careers,
+    );
+    if (existing) {
+      s.profile = {
+        ...s.profile,
+        careerId: existing.id,
+        careerTitle: existing.name,
+      };
+      s.retrievedCareer = null;
+      s.careerRetrievalStatus = "Matched catalogue profile";
+      await refresh(s, "Catalogue career matched");
+      return;
+    }
+
+    const result = await careerRetrieval.retrieveCustomCareer(
+      title,
+      D.catalog.skills,
+    );
+    if (!result.ok) {
+      const e = new Error(result.error);
+      e.status = result.reason === "invalid_title" ? 400 : 503;
+      throw e;
+    }
+
+    s.profile = {
+      ...s.profile,
+      careerId: "",
+      careerTitle: result.profile.canonicalTitle,
+    };
+    s.retrievedCareer = result.profile;
+    s.careerRetrievalStatus = "Gemini fallback profile — suggestions only";
+    s.analysis = null;
+    s.analysisStatus =
+      "Choose an assessment profile for your career goal on Academic Profile.";
+    s.plan = [];
+    s.planStatus = "Awaiting valid career";
+    await candidates(s);
   }),
 );
 app.put(
@@ -322,8 +390,8 @@ app.put(
   mutation(async (s, b) => {
     D.check(
       Array.isArray(b.ids) &&
-        b.ids.length <= 100 &&
-        b.ids.every((id) => D.itemById(id)),
+      b.ids.length <= 100 &&
+      b.ids.every((id) => D.itemById(id)),
       "Select available activities.",
     );
     const valid = new Set([
@@ -357,7 +425,7 @@ app.patch(
   mutation(async (s, b) => {
     D.check(
       Object.hasOwn(s.activities, b.id) &&
-        ["Pending", "In Progress", "Completed"].includes(b.status),
+      ["Pending", "In Progress", "Completed"].includes(b.status),
       "Choose a saved activity and valid status.",
     );
     const old = s.activities[b.id];
