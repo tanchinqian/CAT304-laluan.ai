@@ -11,6 +11,7 @@ import {
 import { firebaseAuth } from "./firebase";
 import { Icon } from "./Icon";
 import { selectionPreview } from "./plan-preview";
+import { profilesEqual } from "./profile-comparison";
 
 type Session = {
   course: string;
@@ -518,8 +519,7 @@ export default function App() {
   );
   const profileDirty =
     !!state &&
-    JSON.stringify(profile) !==
-      JSON.stringify(normaliseProfile(state.profile, catalog));
+    !profilesEqual(profile, normaliseProfile(state.profile, catalog));
   const timetableDirty =
     !!state &&
     (semester !== state.semester ||
@@ -1467,6 +1467,11 @@ export default function App() {
                         setProfile({ ...profile, careerTitle, careerId })
                       }
                     />
+                    {!!profile.careerId && catalog.careers.some(c => c.id === profile.careerId && !c.skills.length) && (
+                      <p className="inline-warning" role="status">
+                        Your career choice can be saved, but this career does not yet have a sourced skill profile. Analysis and recommendations are unavailable. Choose Software developer or Systems developer to use an available profile.
+                      </p>
+                    )}
                     {!profile.careerId && profile.careerTitle?.trim() && (
                       <p className="panel-note">
                         This career can be saved. Skill analysis will be available
@@ -1990,7 +1995,7 @@ export default function App() {
                   <section className="panel context-note">
                     <Icon name="analysis" />
                     <div>
-                      <h2>Run skill-gap analysis first</h2>
+                      <h2>{role && !role.skills.length ? "Career skill profile unavailable" : "Run skill-gap analysis first"}</h2>
                       <p>
                         {state.analysisStatus === "Not run"
                           ? "Recommendations will use the missing skills in your selected career profile."

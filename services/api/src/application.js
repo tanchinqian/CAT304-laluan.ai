@@ -195,7 +195,9 @@ async function refresh(s, reason) {
     ? role?.source ? "Current NLP matches" : "Current accepted mappings"
     : D.mappingsPending(s)
       ? "Course-to-skill mappings are awaiting review. A readiness score is not available yet."
-      : "Save a target career with available skill data on Academic Profile.";
+      : role && !role.skills.length
+        ? `${role.name} is saved, but its sourced skill profile is not available yet. Choose a career with available skill data to run analysis.`
+        : "Save a target career with available skill data on Academic Profile.";
   if (!s.analysis) {
     s.plan = [];
     s.planStatus = D.mappingsPending(s)
