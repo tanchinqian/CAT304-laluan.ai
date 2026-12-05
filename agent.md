@@ -1,6 +1,6 @@
 # laluan.ai project guide
 
-Updated 3 December 2026.
+Module baseline updated 3 December 2026. For current agent workflow and collaboration rules, start with [AGENTS.md](AGENTS.md); current setup, contracts and status are in README.md, docs/CONTRACTS.md and PROGRESS.md.
 
 ## Project and end goal
 
@@ -164,6 +164,6 @@ Minimum acceptance requires a real saved-profile → NLP → matched/missing ski
 
 ## Guide maintenance
 
-Keep this guide aligned with implementation. Older entries in plan.md, README.md and validation notes describe earlier mapping-based behaviour. Verify the current code and latest tests before repeating those claims.
+Keep this module guide aligned with implementation. Older entries in plan.md and validation notes describe earlier mapping-based behaviour. Verify current code, docs/CONTRACTS.md and PROGRESS.md before repeating those claims. Keep setup commands in README.md authoritative when guides differ.
 
 Complete requested work within scope, preserve the use-case baseline and report decisions and limitations clearly. Commit or push only when the user requests it.

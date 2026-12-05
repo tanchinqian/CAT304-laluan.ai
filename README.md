@@ -1,30 +1,92 @@
-# Laluan.ai
+# laluan.ai
 
-USM career-skill planning workspace: academic profile, skill evidence, recommendations, learning plan, completion tracker, progress and timetable checks.
+Help USM computing students choose courses relevant to a target career. Students save completed courses, analyse their CLOs against a sourced career vocabulary, inspect skill evidence, select recommendations and track completion.
 
-React/TypeScript/Vite · Express · Python/FastAPI/spaCy/Sentence Transformers · PostgreSQL · Firebase Authentication · optional Gemini generation.
+The default catalogue has 47 courses from the three USM 2026/27 programmes. Software Developer and Systems Developer have sourced eMASCO vocabularies. Custom career titles can be saved, but unfamiliar titles have no automatic skill retrieval. Coverage measures recorded learning exposure, not proficiency. See [data scope and sources](docs/career-data.md).
 
-## Start
+## Stack and folders
 
-Install Node.js 24.12+ (the Firebase dependency requires this version). From the root:
+| Location | Responsibility |
+| --- | --- |
+| `apps/web` | React, TypeScript and Vite student interface |
+| `services/api` | Node.js / Express API, validation, orchestration and storage |
+| `services/nlp` | Python / FastAPI, spaCy phrase matching and Sentence Transformer similarity |
+| `services/api/src/catalogue.json`, `data/usm` | Runtime catalogue and handbook provenance |
+| `database`, `docker-compose.yml` | PostgreSQL 16 schema and local database container |
 
-```powershell
-npm ci
-Copy-Item .env.example .env
-npm run dev
-```
+Firebase Authentication provides identity. Gemini generates validated plans. Both are required for the **1 January 2027** demo. The runtime also supports development identity and a local preview for isolated checks. A future local LLM migration is planned; no replacement is implemented yet. PostgreSQL stores student workspaces as JSONB; development can use local files instead.
 
-Copy the environment example only on first setup. Open http://localhost:5173. Local development needs no keys and persists data in ignored .local-data files. Firebase and PostgreSQL are required for shared deployment. The separate NLP service supplies candidate evidence; accepted catalogue mappings determine coverage.
+## First setup (Windows PowerShell)
 
-New teammate? Follow [the Windows team setup guide](docs/team-setup.md) for the complete installation checklist, shared Firebase settings, private credentials, local PostgreSQL, NLP and Gemini setup, startup and troubleshooting. See [integration details](docs/setup.md) for catalogue preparation and hosting, and [use-case plan](plan.md) for the 18 flows and validation results.
-
-The student interface supports custom career titles with a confirmed assessment profile, a unified plan/activity tracker, weekly activity targets, recommendation filters and weekly/list timetable views. [Interface changes and use-case mapping](docs/interface-plan.md) describe these additions; the original use cases remain the baseline.
-
-The default catalogue contains 47 courses and CLOs from the three USM 2026/27 handbooks, filtered by programme. [Source notes and review tasks](data/usm/2026-27/README.md) describe handbook inconsistencies and remaining work. Course-to-skill mappings are pending review; career profiles and external-resource mappings remain illustrative. Readiness stays unavailable for unreviewed course mappings. The score measures recorded coverage, not proficiency.
+Use Node.js **24.23.0 LTS** (`.node-version`; dependency minimum 24.12), Python **3.12 or 3.13**, Git and Docker Desktop for the required PostgreSQL demo. Recheck Node security updates before delivery. Run from the repository root:
 
 ```powershell
-npm test
-npm run build:web
+npm.cmd ci
+if (!(Test-Path .env)) { Copy-Item .env.example .env }
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install --upgrade pip
+.\.venv\Scripts\python.exe -m pip install -r services/nlp/requirements.txt
 ```
 
-apps/web contains the frontend; services/api owns validation and storage; services/nlp provides matching; database contains the schema. Local secrets, saved generated plans, references and benchmarks are excluded from Git.
+Choose a local mode in your private `.env`:
+
+| Mode | Required setup |
+| --- | --- |
+| Development journey | `AUTH_REQUIRED=false`, blank `DATABASE_URL`. Saves in ignored `.local-data`. No Firebase or Gemini credentials needed. |
+| Local PostgreSQL | Set `DATABASE_URL` to the matching Compose database URL, then start the database below. |
+| Firebase sign-in | Set `AUTH_REQUIRED=true`, the four `VITE_FIREBASE_*` values, `FIREBASE_PROJECT_ID` and an authorised local `GOOGLE_APPLICATION_CREDENTIALS` JSON path. Use PostgreSQL for the shared deployment configuration. |
+| Gemini generation | Set server-only `GEMINI_API_KEY` and an available `GEMINI_MODEL`. Otherwise use the local preview. |
+
+The final demo must pass with Firebase sign-in, PostgreSQL and live Gemini generation. Development mode and a preview are useful for debugging, but do not satisfy that acceptance gate.
+
+The checked-in Firebase web fields are blank. Obtain the team's web configuration from the coordinator. Keep Admin SDK JSON and API keys outside Git. Never overwrite an existing `.env` with the template. Each teammate has their own environment, model download and local database.
+
+Follow [the full teammate setup guide](docs/team-setup.md) for installation, credentials and troubleshooting. [Integration setup](docs/setup.md) covers hosting. Production startup requires Firebase enforcement and PostgreSQL.
+
+## Run
+
+If using PostgreSQL, open Docker Desktop and wait for a healthy database:
+
+```powershell
+docker compose up -d db
+docker compose ps db
+```
+
+Terminal 1, keep NLP running:
+
+```powershell
+.\.venv\Scripts\python.exe -m uvicorn main:app --app-dir services/nlp --host 127.0.0.1 --port 8000
+```
+
+Terminal 2, keep the frontend and main API running:
+
+```powershell
+npm.cmd run dev
+```
+
+Open **http://localhost:5173**. `dev` starts Vite (5173) and Express (4000), not Python (8000) or PostgreSQL (5432). The NLP model downloads on first start unless `SENTENCE_TRANSFORMER_MODEL` points to an installed model folder. A CPU is sufficient. Wait for startup and check:
+
+```powershell
+Invoke-RestMethod http://127.0.0.1:4000/api/health
+Invoke-RestMethod http://127.0.0.1:8000/health
+```
+
+Require `nlp: true` and `embeddingAvailable: true` for the semantic demo. Phrase-only operation is a reduced mode. Restart affected services after environment changes. Stop them with Ctrl+C. Stop the database with `docker compose stop db` to retain its volume.
+
+## Demo journey
+
+1. Open **Academic Profile**. Choose **Intelligent Computing**, year 2, **Software developer**, and completed courses **CCA101, CCA201, CCA102, CCA103**. Select **Save & analyse**. A cold run processes the catalogue and can take longer than repeat runs.
+2. Open **Skill-Gap Analysis**, run analysis, and inspect matched/missing skills and course evidence. With the current model and threshold, the verified example covers Programming and Systems design and recommends **CCA202** and **CKC314**. Results can change with model/configuration updates.
+3. Follow **View recommendations**, save a relevant activity, generate a Gemini plan and change its status to **Completed**. Reload to check persistence. Selecting an activity alone must not increase coverage; completion adds only its supported skills. For isolated development checks a local preview is available. Timetable editing is available separately; unknown offering data must remain **Timetable not checked**.
+
+## Checks and collaboration
+
+```powershell
+npm.cmd test
+npm.cmd run build:web
+.\.venv\Scripts\python.exe -m unittest discover -s services/nlp -p test_catalogue.py
+```
+
+The optional HTTP test is skipped without `API_TEST_URL`. `npm.cmd run test:browser` expects the legacy test catalogue and a dedicated development API, not the default USM demo. See [verification setup](docs/setup.md#checks-and-collaboration) before running fixture workflows.
+
+Start agent work at [AGENTS.md](AGENTS.md). The [collaboration plan](docs/COLLABORATION.md) defines demo scope, four-person ownership, task order and worktrees. [CONTRACTS](docs/CONTRACTS.md) records shared interfaces. [PROGRESS](PROGRESS.md) records current checks and open work. [Security review](docs/SECURITY.md) records dependency findings and official advisories. The detailed module/use-case baseline remains in [agent.md](agent.md).
