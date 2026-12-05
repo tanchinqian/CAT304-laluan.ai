@@ -306,7 +306,7 @@ app.get("/api/workspace", async (q, r) =>
 app.put(
   "/api/profile",
   mutation(async (s, b) => {
-    const next = D.validateProfile(b.profile);
+    const next = D.validateProfile(b.profile, s.profile);
     const changed =
       JSON.stringify([...next.courses].sort()) !==
         JSON.stringify([...s.profile.courses].sort()) ||
@@ -316,6 +316,16 @@ app.put(
     s.catalogueChanged = false;
     if (changed || programmeChanged)
       await refresh(s, "Academic profile updated");
+    else if (s.analysis) {
+      // Editing a year updates evidence labels without creating a new score or plan.
+      for (const sources of Object.values(s.analysis.sources || {})) {
+        for (const source of sources) {
+          const year = next.courseYears?.[source.id];
+          if (year) source.completionYear = year;
+          else delete source.completionYear;
+        }
+      }
+    }
   }),
 );
 app.post(

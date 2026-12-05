@@ -57,6 +57,7 @@ type Profile = {
   careerId: string;
   careerTitle?: string;
   courses: string[];
+  courseYears?: Record<string, string>;
 };
 type Analysis = {
   careerId: string;
@@ -71,6 +72,7 @@ type Analysis = {
       id: string;
       name: string;
       kind: string;
+      completionYear?: string;
       evidence: string[];
       source: string;
       matches?: {method: string; score: number}[];
@@ -196,6 +198,18 @@ function normaliseProfile(p: Profile, c: Catalogue | null): Profile {
     careerTitle:
       (p.careerTitle ?? c?.careers.find((r) => r.id === p.careerId)?.name ?? "")
         .replace(/^(Software developer|Data analyst) \(sample\)$/, "$1"),
+  };
+}
+function profileInputs(profile: Profile) {
+  return {
+    programme: profile.programme,
+    year: profile.year,
+    careerId: profile.careerId,
+    careerTitle: profile.careerTitle ?? "",
+    courses: [...profile.courses].sort().map((id) => ({
+      id,
+      completionYear: profile.courseYears?.[id] ?? "",
+    })),
   };
 }
 export default function App() {
@@ -472,6 +486,16 @@ export default function App() {
   const savedProgramme = catalog?.programmes?.find(
     (p) => p.id === state?.profile.programme,
   );
+  const [pickerYear, setPickerYear] = useState("1");
+  const studyYears = ["1", "2", "3", "4", "5", "6"].slice(0, Number(profile.year));
+  const selectedYear = studyYears.includes(pickerYear) ? pickerYear : profile.year;
+  function changeCourses(courses: string[], years = profile.courseYears || {}) {
+    return {
+      ...profile,
+      courses,
+      courseYears: Object.fromEntries(Object.entries(years).filter(([id]) => courses.includes(id))),
+    };
+  }
   const courseOptions = (catalog?.courses || [])
     .filter(
       (x) =>
@@ -513,8 +537,8 @@ export default function App() {
   );
   const profileDirty =
     !!state &&
-    JSON.stringify(profile) !==
-      JSON.stringify(normaliseProfile(state.profile, catalog));
+    JSON.stringify(profileInputs(profile)) !==
+      JSON.stringify(profileInputs(normaliseProfile(state.profile, catalog)));
   const timetableDirty =
     !!state &&
     (semester !== state.semester ||
@@ -1396,11 +1420,10 @@ export default function App() {
                                   (p) => p.id === programmeId,
                                 )?.requirements || [];
                               setProfile({
-                                ...profile,
-                                programme: programmeId,
-                                courses: profile.courses.filter((id) =>
+                                ...changeCourses(profile.courses.filter((id) =>
                                   allowed.some((r) => r.courseId === id),
-                                ),
+                                )),
+                                programme: programmeId,
                               });
                             }}
                           >
@@ -1480,6 +1503,12 @@ export default function App() {
                           Select your programme to see its courses.
                         </p>
                       )}
+                      <label>
+                        Completed in
+                        <select value={selectedYear} onChange={(e) => setPickerYear(e.target.value)}>
+                          {studyYears.map(y => <option key={y} value={y}>Year {y}</option>)}
+                        </select>
+                      </label>
                       <details
                         className="course-picker"
                         ref={picker}
@@ -1529,14 +1558,9 @@ export default function App() {
                                   type="checkbox"
                                   checked={profile.courses.includes(x.id)}
                                   onChange={(e) =>
-                                    setProfile({
-                                      ...profile,
-                                      courses: e.target.checked
-                                        ? [...profile.courses, x.id]
-                                        : profile.courses.filter(
-                                            (id) => id !== x.id,
-                                          ),
-                                    })
+                                    setProfile(e.target.checked
+                                      ? changeCourses([...profile.courses, x.id], { ...profile.courseYears, [x.id]: selectedYear })
+                                      : changeCourses(profile.courses.filter(id => id !== x.id)))
                                   }
                                 />
                                 <span>
@@ -1582,31 +1606,33 @@ export default function App() {
                       aria-label="Selected completed courses"
                     >
                       {profile.courses.length ? (
-                        profile.courses.map((id) => (
-                          <div className="selected-course" key={id}>
-                            <div>
-                              <strong>{id}</strong>
-                              <span>
-                                {item(id)?.name || "Course unavailable"}
-                              </span>
-                            </div>
-                            <button
-                              type="button"
-                              className="icon-button"
-                              aria-label={`Remove ${id}`}
-                              onClick={() =>
-                                setProfile({
-                                  ...profile,
-                                  courses: profile.courses.filter(
-                                    (x) => x !== id,
-                                  ),
-                                })
-                              }
-                            >
-                              <Icon name="close" />
-                            </button>
-                          </div>
-                        ))
+                        [...new Set([...Object.values(profile.courseYears || {}).sort(), ""])].map(year => {
+                          const ids = profile.courses.filter(id => (profile.courseYears?.[id] || "") === year);
+                          if (!ids.length) return null;
+                          return (
+                            <section key={year}>
+                              <h3>{year ? `Year ${year}` : "Year unspecified"}</h3>
+                              {ids.map(id => (
+                                <div className="selected-course" key={id}>
+                                  <div>
+                                    <strong>{id}</strong>
+                                    <span>{item(id)?.name || "Course unavailable"}</span>
+                                    <select aria-label={`Completion year for ${id}`} value={year}
+                                      onChange={e => setProfile(changeCourses(profile.courses, { ...profile.courseYears, [id]: e.target.value }))}>
+                                      {!year && <option value="">Year unspecified</option>}
+                                      {year && !studyYears.includes(year) && <option value={year}>Year {year} (choose an earlier year)</option>}
+                                      {studyYears.map(y => <option key={y} value={y}>Year {y}</option>)}
+                                    </select>
+                                  </div>
+                                  <button type="button" className="icon-button" aria-label={`Remove ${id}`}
+                                    onClick={() => setProfile(changeCourses(profile.courses.filter(x => x !== id)))}>
+                                    <Icon name="close" />
+                                  </button>
+                                </div>
+                              ))}
+                            </section>
+                          );
+                        })
                       ) : (
                         <div className="empty-state compact">
                           <Icon name="profile" />
@@ -1805,7 +1831,7 @@ export default function App() {
                             <div className="detail-body">
                               {a.sources[id].map((source, i) => (
                                 <div className="evidence-source" key={i}>
-                                  <h3>{source.name}</h3>
+                                  <h3>{source.name}{source.completionYear && ` · Year ${source.completionYear}`}</h3>
                                   {source.matches && (
                                     <p className="source">
                                       {source.matches.map(match => match.method === "phrase"
