@@ -4,7 +4,7 @@ For a first-time teammate installation, start with [the Windows team setup guide
 
 ## Local development without credentials
 
-Install Node.js 24.12+ for compatibility with the Firebase dependency engines. From the root run `npm ci`, copy `.env.example` to `.env` only if no environment file already exists, then run `npm run dev`. Open http://localhost:5173. The API uses port 4000 and binds to loopback. Individual commands are `npm run dev:web` and `npm run dev:api`. Local build/domain/API checks on this workstation used Node 22.12; authenticated Firebase operation remains a setup gate and should be verified on the supported version.
+Use the Node version in `.node-version` (24.23.0 LTS at this review; dependency minimum 24.12). From the root run `npm ci`, copy `.env.example` to `.env` only if no environment file already exists, then run `npm run dev`. Open http://localhost:5173. The API uses port 4000 and binds to loopback. Individual commands are `npm run dev:web` and `npm run dev:api`. See PROGRESS.md for current checks and docs/SECURITY.md for dependency findings and pending security releases.
 
 With `AUTH_REQUIRED=false` and blank `DATABASE_URL`, the browser creates a development session and the API persists its data in ignored `.local-data/` files. Clearing browser storage starts another workspace. This is a single-computer development mode, not account authentication or a public deployment.
 
@@ -18,7 +18,7 @@ python -m venv .venv
 .venv\Scripts\python.exe -m uvicorn main:app --app-dir services/nlp --host 127.0.0.1 --port 8000
 ```
 
-The first start downloads sentence-transformers/all-MiniLM-L6-v2. Network access is needed for installation/download. To reuse an existing model, set SENTENCE_TRANSFORMER_MODEL in .env to its absolute folder path. Do not commit weights. ENABLE_EMBEDDINGS=false runs phrase matching only. http://localhost:8000/health reports whether embeddings loaded. The interface identifies unavailable NLP and still provides coverage from accepted mappings. Candidate suggestions never automatically become accepted mappings.
+The first start downloads sentence-transformers/all-MiniLM-L6-v2. Network access is needed for installation/download. To reuse an existing model, set SENTENCE_TRANSFORMER_MODEL in .env to its absolute folder path. Do not commit weights. ENABLE_EMBEDDINGS=false runs phrase matching only. http://127.0.0.1:8000/health reports whether embeddings loaded. For sourced careers, validated NLP course matches determine coverage and recommendations. An unavailable NLP service rejects a fresh sourced-career refresh and preserves prior saved state. Legacy fixtures still exercise stored catalogue mappings. See [current contracts](CONTRACTS.md).
 
 ## PostgreSQL (database credential required)
 
@@ -59,18 +59,18 @@ Reference: https://ai.google.dev/gemini-api/docs/structured-output
 
 ## Prepare the course and career catalogue
 
-services/api/src/catalogue.json contains 47 computing courses and CLOs from the three supplied USM 2026/27 handbooks. Programme selection filters completed-course choices. See [source notes and review tasks](../data/usm/2026-27/README.md) for page references, extraction rules and handbook inconsistencies. Course-to-skill mappings are pending review; career profiles and external-resource mappings remain illustrative. Semester schedules are not supplied. An absolute CATALOGUE_PATH can load an alternative catalogue. There is no admin import UI.
+services/api/src/catalogue.json contains 47 computing courses and CLOs from the three supplied USM 2026/27 handbooks. Programme selection filters completed-course choices. See [source notes](../data/usm/2026-27/README.md) and [career-data scope](career-data.md). Two sourced eMASCO career vocabularies support NLP-derived coverage and recommendations; external-resource mappings remain illustrative. Semester schedules are not supplied. An absolute CATALOGUE_PATH can load an alternative catalogue. There is no admin import UI.
 
 1. Obtain the USM handbook edition and separate course outlines if required for actual CLOs. Do not invent outcomes from descriptions.
 2. Record code, title, description, outcome sentences, source and edition. Review course-to-skill evidence against selected occupational profiles and record its source/version.
-3. Use stable unique course/resource/skill/career IDs. Each skills array represents accepted mappings; NLP candidates require review before insertion. Prerequisites contain activity IDs.
+3. Use stable unique course/resource/skill/career IDs. Career skills reference vocabulary IDs. For sourced careers, course skill evidence is computed through NLP rather than inserted as manual skills arrays. Legacy fixtures still use stored mappings. Prerequisites contain activity IDs. Coordinate contract/data changes before editing the runtime catalogue.
 4. Maintain semester-specific offerings, class groups and all weekly lecture/tutorial/lab sessions, using day/start/end in HH:MM. A handbook without session times cannot provide timetable validation. Missing data produces Timetable not checked.
 5. Add provider links and reviewed skill mappings to curated external resources. Completion is self-reported; the app does not verify certificates.
-6. Restart the API after catalogue edits. Change the catalogue edition when replacing identifiers or accepted mappings. On an edition change, previous learning/analysis records are preserved separately and excluded from new scores until the student reviews their selections. Mark reviewed university course mappings with `mappingStatus: "Reviewed"`; pending completed-course mappings leave readiness unavailable while NLP suggestions remain accessible.
+6. Restart the API after catalogue edits. Coordinate edition changes when replacing identifiers. An edition change preserves previous learning/analysis separately and requires profile review. For the active sourced-career catalogue, course text and NLP configuration participate in mapping version/cache invalidation. Do not relabel automated evidence as independently reviewed.
 
 ## Checks and collaboration
 
-Custom career titles are saved as `profile.careerTitle`; `profile.careerId` remains the confirmed catalogue assessment profile. A title without a supported profile can be saved, but it does not create occupational requirements or a readiness score. Weekly targets, completion timestamps and the latest update time use the existing per-user JSON state in PostgreSQL or the development file store; no database migration or additional API key is required. Only newly recorded, dated completions count towards a weekly target. Earlier completions are not assigned invented dates.
+The single career picker saves `profile.careerTitle` and resolves recognised titles to `profile.careerId`. A title without a supported profile can be saved, but it does not create occupational requirements or a readiness score. Weekly targets, completion timestamps and update times use existing per-user JSON state; no database migration or extra key is required. Only recorded dated completions count towards a weekly target. Earlier completions are not assigned invented dates. See [collaboration tasks](COLLABORATION.md) and [current verification](../PROGRESS.md).
 
 Run `npm test` and `npm run build:web`. Keep .env, service-account files, .local-data, model caches, reference/, nlp_benchmark/ and tmp/ out of Git. plan.md records scenario coverage and actual checks. Sample scores and clashes must not be reported as real USM or industry findings.
 

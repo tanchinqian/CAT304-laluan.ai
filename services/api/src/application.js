@@ -14,6 +14,7 @@ const app = express(),
 if (process.env.NODE_ENV === "production" && (!authRequired || !store.pool))
   throw Error("Production requires AUTH_REQUIRED=true and DATABASE_URL.");
 let firebase;
+const nlpUrl = process.env.NLP_API_URL || "http://127.0.0.1:8000";
 if (authRequired) {
   const { initializeApp, applicationDefault } = require("firebase-admin/app");
   initializeApp({
@@ -40,7 +41,7 @@ app.get("/api/health", async (_q, r) => {
   try {
     nlp = (
       await fetch(
-        `${process.env.NLP_API_URL || "http://localhost:8000"}/health`,
+        `${nlpUrl}/health`,
         { signal: AbortSignal.timeout(1500) },
       )
     ).ok;
@@ -74,6 +75,10 @@ app.use("/api", async (q, r, next) => {
 });
 function view(s) {
   s = D.reconcileCatalogue(s);
+  const role = D.catalog.careers.find(r => r.id === s.profile.careerId);
+  if (role?.source && (!s.nlpMappings || s.analysis?.mappingVersion !== s.nlpMappings.version)) {
+    s = { ...s, analysis: null, plan: [], analysisStatus: "Run Analysis to calculate your skills through NLP." };
+  }
   return {
     ...s,
     recommendations: D.recommendations(s),
@@ -120,7 +125,7 @@ async function candidates(s) {
   }
   try {
     const response = await fetch(
-      `${process.env.NLP_API_URL || "http://localhost:8000"}/match`,
+      `${nlpUrl}/match`,
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -261,12 +266,22 @@ async function generate(s, mode) {
     "Awaiting refresh — Gemini failed or returned an invalid plan. Previous plan retained.";
 }
 async function refresh(s, reason) {
+  const role = D.catalog.careers.find(r => r.id === s.profile.careerId);
+  if (role?.source) {
+    try {
+      s.nlpMappings = await require("./nlp-mappings").mappings(role, nlpUrl);
+    } catch {
+      const error = new Error("Skill analysis could not complete. Check that the NLP service is running and retry. Your saved results were preserved.");
+      error.status = 503;
+      throw error;
+    }
+  }
   s.analysis = D.coverage(s);
   s.analysisStatus = s.analysis
-    ? "Current accepted mappings"
+    ? role?.source ? "Current NLP matches" : "Current accepted mappings"
     : D.mappingsPending(s)
       ? "Course-to-skill mappings are awaiting review. A readiness score is not available yet."
-      : "Choose an assessment profile for your career goal on Academic Profile.";
+      : "Save a target career with available skill data on Academic Profile.";
   if (!s.analysis) {
     s.plan = [];
     s.planStatus = D.mappingsPending(s)

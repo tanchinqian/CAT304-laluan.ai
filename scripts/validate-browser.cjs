@@ -52,7 +52,7 @@ const results = [];
     await page.getByLabel("Year of study").selectOption("2");
     await page
       .getByLabel("Target career", { exact: true })
-      .fill("Software developer (sample)");
+      .fill("Software developer");
     await page.locator(".course-picker > summary").click();
     await page.getByRole("checkbox", { name: /DEMO101/ }).check();
     await page.getByRole("button", { name: "Done", exact: true }).click();
@@ -91,15 +91,9 @@ const results = [];
       page.getByRole("heading", { name: "Missing Skills" }),
     ).toBeVisible();
     await save("Run Analysis", "/api/analyze");
-    await page.getByText("Suggested skill matches", { exact: true }).click();
-    await expect(
-      page.getByText(
-        "Suggestions require review before they count towards your score.",
-        { exact: true },
-      ),
-    ).toBeVisible();
+    await expect(page.getByText("Suggested skill matches", { exact: true })).toHaveCount(0);
     results.push(
-      "N001/N002/N003: saved evidence, missing skills and expandable skill suggestions displayed",
+      "N001/N002/N003: one matched-skills view, course evidence and missing skills displayed",
     );
     await section("Recommendations");
     await expect(
@@ -211,12 +205,12 @@ const results = [];
     await section("Academic Profile");
     await page
       .getByLabel("Target career", { exact: true })
-      .fill("Data analyst (sample)");
+      .fill("Data analyst");
     await save("Save & analyse", "/api/profile");
     await section("Overview & progress");
     await expect(page.locator(".readiness-panel .score")).toHaveText("50%");
     await expect(
-      page.getByRole("heading", { name: "Progress for Data analyst (sample)" }),
+      page.getByRole("heading", { name: "Progress for Data analyst" }),
     ).toBeVisible();
     await expect(
       page.getByText(
@@ -238,14 +232,14 @@ const results = [];
     await page
       .getByLabel("Target career", { exact: true })
       .fill("Backend Developer");
-    await expect(page.getByLabel("Skills assessed against")).toHaveValue("");
+    await expect(page.getByLabel("Skills assessed against")).toHaveCount(0);
     await save("Save & analyse", "/api/profile");
     await page.reload();
     await section("Academic Profile");
     await expect(page.getByLabel("Target career", { exact: true })).toHaveValue(
       "Backend Developer",
     );
-    await expect(page.getByLabel("Skills assessed against")).toHaveValue("");
+    await expect(page.getByLabel("Skills assessed against")).toHaveCount(0);
     await section("Overview & progress");
     await expect(page.locator(".readiness-panel .score")).toHaveText(
       "Unavailable",
@@ -254,13 +248,13 @@ const results = [];
       page.getByRole("spinbutton", { name: "Weekly activity target" }),
     ).toHaveValue("3");
     await section("Academic Profile");
-    await page.getByLabel("Skills assessed against").selectOption("software");
+    await page.getByLabel("Target career", { exact: true }).fill("Software developer");
     await save("Save & analyse", "/api/profile");
     await section("Overview & progress");
     await expect(page.locator(".readiness-panel .score")).toHaveText("75%");
-    await expect(page.locator(".career-name")).toHaveText("Backend Developer");
+    await expect(page.locator(".career-name")).toHaveText("Software developer");
     results.push(
-      "S004 extension: typed career persists without fabricated coverage; confirmed profile restores accepted coverage; weekly goal persists without score changes",
+      "S004 extension: typed career persists without fabricated coverage; selecting a preloaded career restores accepted coverage; weekly goal persists without score changes",
     );
     await section("Recommendations");
     await page

@@ -19,12 +19,12 @@
   "careers": [
     {
       "id": "software",
-      "name": "Software developer (sample)",
+      "name": "Software developer",
       "skills": ["python", "sql", "database", "api"]
     },
     {
       "id": "data",
-      "name": "Data analyst (sample)",
+      "name": "Data analyst",
       "skills": ["python", "sql", "analysis", "ml"]
     }
   ],

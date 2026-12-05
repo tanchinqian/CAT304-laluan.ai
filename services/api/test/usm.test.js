@@ -3,6 +3,7 @@ const assert = require("node:assert/strict");
 delete process.env.CATALOGUE_PATH;
 process.env.AUTH_REQUIRED = "false";
 process.env.DATABASE_URL = "";
+process.env.GEMINI_API_KEY = "";
 const D = require("../src/domain");
 
 test("USM programmes have distinct requirements and share canonical course IDs", () => {
@@ -34,7 +35,9 @@ test("handbook CLOs keep provenance and do not fabricate accepted mappings or ti
   for (const c of D.catalog.courses) {
     assert.ok(c.description.length > 30 && c.outcomes.length >= 3, c.id);
     assert.ok(c.sources.length && c.sources.every((s) => s.pdfPages.length && s.printedPages.every(Number.isInteger)));
-    assert.deepEqual(c.skills, []);
+    for (const id of c.skills) {
+      assert.ok(c.skillEvidence[id].outcomeIndices.every(i => typeof c.outcomes[i] === "string"));
+    }
     assert.deepEqual(c.offerings, []);
     assert.equal(c.prerequisiteStatus, "Not transcribed");
     assert.ok(!c.outcomes.some((o) => /APPENDIX|===|Level \d|At the end of the course/.test(o)), c.id);
@@ -43,21 +46,20 @@ test("handbook CLOs keep provenance and do not fabricate accepted mappings or ti
   }
   const s = D.initial();
   s.profile = {programme: "US6481002", year: "1", careerId: "software", courses: ["CCA101"]};
-  assert.equal(D.mappingsPending(s), true);
+  assert.equal(D.mappingsPending(s), false);
   assert.equal(D.coverage(s), null);
   const originalFetch = global.fetch;
   let payload;
   global.fetch = async (_url, options) => {
-    payload = JSON.parse(options.body);
+    if (options?.body) payload = JSON.parse(options.body);
     return {ok: true, json: async () => ({matches: [], embeddingAvailable: false})};
   };
   try {
     await require("../src/application").refresh(s, "test");
-    assert.deepEqual(payload.outcomes, D.itemById("CCA101").outcomes);
-    assert.equal(s.analysis, null);
-    assert.match(s.analysisStatus, /awaiting review/);
-    assert.deepEqual(s.plan, []);
-    assert.equal(s.snapshots.length, 0);
+    assert.ok(Array.isArray(payload.outcomes));
+    assert.equal(s.analysis.score, 0);
+    assert.equal(s.analysisStatus, "Current NLP matches");
+    assert.equal(s.snapshots.length, 1);
   } finally { global.fetch = originalFetch; }
 });
 
@@ -99,7 +101,7 @@ test("HTTP saves the selected programme, rejects another programme's courses and
       const listener = app.listen(0, "127.0.0.1", () => resolve(listener));
     });
     const base = `http://127.0.0.1:${server.address().port}`;
-    global.fetch = (url, options) => String(url).endsWith("/match")
+    global.fetch = (url, options) => (String(url).endsWith("/match") || String(url).endsWith("/health"))
       ? Promise.resolve({ok: true, json: async () => ({matches: [], embeddingAvailable: false})})
       : originalFetch(url, options);
     async function req(route, body, method = body ? "PUT" : "GET") {
@@ -116,7 +118,7 @@ test("HTTP saves the selected programme, rejects another programme's courses and
     const saved = await req("/api/profile", {revision: old.revision, profile});
     assert.equal(saved.status, 200);
     assert.equal(saved.data.catalogueChanged, false);
-    assert.equal(saved.data.analysis, null);
+    assert.equal(saved.data.analysis.score, 0);
     assert.deepEqual(saved.data.previousCatalogue.profile.courses, ["DEMO101"]);
     assert.deepEqual((await req("/api/workspace")).data.profile, profile);
     assert.equal((await req("/api/profile", {revision: saved.data.revision,

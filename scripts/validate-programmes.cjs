@@ -60,7 +60,7 @@ const D = require("../services/api/src/domain");
     await page.getByRole("checkbox", { name: /CKS121/ }).check();
     await page
       .getByLabel("Target career", { exact: true })
-      .fill("Software developer (sample)");
+      .fill("Software developer");
     await programme.selectOption("US6481003");
     if (!(await picker.evaluate((x) => x.open))) await trigger.click();
     await expect(page.locator(".course-list input")).toHaveCount(28);
@@ -149,12 +149,12 @@ const D = require("../services/api/src/domain");
       .getByRole("button", { name: "Skill-Gap Analysis", exact: true })
       .click();
     await expect(
-      page.getByText(/Course-to-skill mappings are awaiting review/),
+      page.getByRole("heading", {name:"Matched Skills",exact:true}),
     ).toBeVisible();
     await expect(page.getByText(/0% coverage/)).toHaveCount(0);
     expect(errors).toEqual([]);
     console.log(
-      "PASS: three programme lists, searchable bounded course dropdown, multi-selection, empty search, keyboard open/Escape, Done/focus, saved reload, pending mappings and mobile width. Mock API only.",
+      "PASS: three programme lists, searchable bounded course dropdown, multi-selection, empty search, keyboard open/Escape, Done/focus, saved reload, sourced coverage and mobile width. Mock API only.",
     );
   } finally {
     await browser.close();
