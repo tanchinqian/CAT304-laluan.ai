@@ -1,6 +1,6 @@
 import { useId, useRef, useState } from "react";
 
-type Career = { id: string; name: string };
+type Career = { id: string; name: string; skills?: string[] };
 
 export default function CareerPicker({
   careers,
@@ -92,7 +92,10 @@ export default function CareerPicker({
               onPointerDown={(event) => event.preventDefault()}
               onClick={() => select(career)}
             >
-              {career.name}
+              <span>{career.name}</span>
+              {career.skills && career.skills.length === 0 && (
+                <span className="career-option-note">Skill data unavailable</span>
+              )}
             </div>
           ))}
           {!options.length && <div className="career-empty">Save “{value.trim()}” as your target career.</div>}

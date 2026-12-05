@@ -427,11 +427,15 @@ export default function App() {
       accept(next, catalog, path);
       const planFailed =
         path === "/api/plan" && next.planStatus.startsWith("Awaiting refresh");
-      setFailed(planFailed);
+      const analysisUnavailable = path === "/api/analyze" && !next.analysis;
+      setFailed(planFailed || analysisUnavailable);
       setMessage(
         planFailed
           ? "Your plan could not be updated. The previous plan has been retained. Try again or preview without AI."
-          : labels[path]?.[1] || "Changes saved.",
+          : analysisUnavailable
+            ? next.analysisStatus ||
+              "Skill coverage is not available for this career yet."
+            : labels[path]?.[1] || "Changes saved.",
       );
     } catch (error) {
       if (epoch !== identityEpoch.current) return;
@@ -942,7 +946,15 @@ export default function App() {
                 {tab === tabs[2] && (
                   <button
                     className="button button-primary"
-                    disabled={busy || !state.profile.careerId}
+                    disabled={
+                      busy ||
+                      !state.profile.careerId ||
+                      !(
+                        catalog.careers.find(
+                          (x) => x.id === state.profile.careerId,
+                        )?.skills.length
+                      )
+                    }
                     onClick={() => void action("/api/analyze", "POST")}
                   >
                     Run Analysis <Icon name="analysis" />
@@ -1478,7 +1490,10 @@ export default function App() {
                         setProfile({ ...profile, careerTitle, careerId })
                       }
                     />
-                    {!profile.careerId && profile.careerTitle?.trim() && (
+                    {((!profile.careerId && profile.careerTitle?.trim()) ||
+                      (profile.careerId &&
+                        !catalog.careers.find((x) => x.id === profile.careerId)
+                          ?.skills.length)) && (
                       <p className="panel-note">
                         This career can be saved. Skill analysis will be available
                         when its required skills are added to the catalogue.

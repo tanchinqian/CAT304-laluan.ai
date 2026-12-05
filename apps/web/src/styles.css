@@ -79,9 +79,18 @@
   overflow-wrap: anywhere;
 }
 .career-option {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
   color: var(--deep);
   border-radius: 6px;
   cursor: pointer;
+}
+.career-option-note {
+  font-size: 12px;
+  color: var(--muted);
+  flex-shrink: 0;
 }
 .career-option:hover,
 .career-option.active {
