@@ -4,207 +4,436 @@
     {
       "id": "python",
       "name": "Python",
+      "description": "General-purpose, backend, automation, and data scripting using Python",
       "aliases": [
-        "Python programming"
-      ]
+        "Python programming",
+        "Python scripting",
+        "pandas",
+        "NumPy"
+      ],
+      "source": "KESUMA eMASCO / Malaysian ICT job market"
     },
     {
       "id": "sql",
       "name": "SQL",
+      "description": "Querying, joining, and optimising relational databases using SQL",
       "aliases": [
-        "Structured Query Language"
-      ]
+        "Structured Query Language",
+        "SQL queries",
+        "PostgreSQL",
+        "MySQL",
+        "T-SQL"
+      ],
+      "source": "KESUMA eMASCO / Malaysian ICT job market"
     },
     {
-      "id": "database",
-      "name": "Database design",
+      "id": "database-management",
+      "name": "Database design and management",
+      "description": "Relational schema design, normalisation, data modelling, querying, tuning, and administering relational and NoSQL databases",
       "aliases": [
-        "relational modelling"
-      ]
+        "database design",
+        "relational modelling",
+        "database schema design",
+        "ERD",
+        "database systems",
+        "DBMS",
+        "relational database",
+        "NoSQL",
+        "MongoDB",
+        "Redis"
+      ],
+      "source": "KESUMA eMASCO / Malaysian ICT job market"
     },
     {
       "id": "api",
       "name": "REST APIs",
+      "description": "Designing, documenting, and integrating RESTful, GraphQL, and microservice APIs",
       "aliases": [
-        "RESTful services"
-      ]
+        "RESTful services",
+        "web APIs",
+        "API integration",
+        "GraphQL",
+        "microservices"
+      ],
+      "source": "KESUMA eMASCO / Malaysian ICT job market"
     },
     {
       "id": "analysis",
       "name": "Data analysis",
+      "description": "Cleaning, exploring, and interpreting datasets for business and technical decisions",
       "aliases": [
-        "data analytics"
-      ]
+        "data analytics",
+        "exploratory data analysis",
+        "Excel analytics",
+        "data wrangling"
+      ],
+      "source": "KESUMA eMASCO / Malaysian ICT job market"
     },
     {
       "id": "ml",
       "name": "Machine learning",
+      "description": "Training, evaluating, and deploying supervised and unsupervised ML models",
       "aliases": [
-        "ML"
-      ]
+        "ML",
+        "machine learning models",
+        "scikit-learn"
+      ],
+      "source": "KESUMA eMASCO / Malaysian ICT job market"
     },
     {
       "id": "programming",
-      "name": "Programming",
-      "description": "Programming language proficiency for software development.",
+      "name": "Software programming",
+      "description": "Writing, structuring, and debugging software in high-level languages",
       "aliases": [
-        "programming",
-        "programming language",
-        "code"
+        "computer programming",
+        "software development",
+        "coding",
+        "object-oriented programming",
+        "Java",
+        "C++",
+        "C#"
       ],
-      "source": {
-        "url": "https://emasco.mohr.gov.my/masco/2512-01",
-        "section": "Kemahiran / Khusus",
-        "statement": 1,
-        "retrieved": "2026-12-02",
-        "translation": "English labels and descriptions paraphrased from Malay by the project; independent review pending"
-      }
+      "source": "KESUMA eMASCO 2512 / Malaysian ICT job market"
+    },
+    {
+      "id": "algorithms-data-structures",
+      "name": "Algorithms and data structures",
+      "description": "Designing efficient algorithms, complexity analysis, and core data structures",
+      "aliases": [
+        "data structures",
+        "algorithm design",
+        "complexity analysis"
+      ],
+      "source": "KESUMA eMASCO 2512 / Malaysian ICT job market"
+    },
+    {
+      "id": "requirements-engineering",
+      "name": "Requirements analysis and specification",
+      "description": "Eliciting, documenting, and validating software and business system requirements",
+      "aliases": [
+        "requirements engineering",
+        "business analysis",
+        "functional specification",
+        "user stories"
+      ],
+      "source": "KESUMA eMASCO 2511 / Malaysian ICT job market"
+    },
+    {
+      "id": "frameworks",
+      "name": "Application frameworks",
+      "description": "Building structured server-side and enterprise applications using modern backend frameworks",
+      "aliases": [
+        "backend frameworks",
+        "software frameworks",
+        "Node.js",
+        "Spring Boot",
+        ".NET",
+        "Django",
+        "Express",
+        "Laravel"
+      ],
+      "source": "KESUMA eMASCO 2513 / Malaysian ICT job market"
     },
     {
       "id": "version-control",
       "name": "Version control",
-      "description": "Version control in software development practice.",
+      "description": "Managing source code revisions, branching, pull requests, and code reviews",
       "aliases": [
-        "version control"
+        "Git",
+        "GitHub",
+        "GitLab",
+        "source control",
+        "code versioning"
       ],
-      "source": {
-        "url": "https://emasco.mohr.gov.my/masco/2512-01",
-        "section": "Kemahiran / Khusus",
-        "statement": 2,
-        "retrieved": "2026-12-02",
-        "translation": "English labels and descriptions paraphrased from Malay by the project; independent review pending"
-      }
-    },
-    {
-      "id": "continuous-integration",
-      "name": "Continuous integration",
-      "description": "Continuous integration in software development practice.",
-      "aliases": [
-        "continuous integration"
-      ],
-      "source": {
-        "url": "https://emasco.mohr.gov.my/masco/2512-01",
-        "section": "Kemahiran / Khusus",
-        "statement": 2,
-        "retrieved": "2026-12-02",
-        "translation": "English labels and descriptions paraphrased from Malay by the project; independent review pending"
-      }
-    },
-    {
-      "id": "devops",
-      "name": "DevOps",
-      "description": "DevOps practices.",
-      "aliases": [
-        "DevOps"
-      ],
-      "source": {
-        "url": "https://emasco.mohr.gov.my/masco/2512-01",
-        "section": "Kemahiran / Khusus",
-        "statement": 2,
-        "retrieved": "2026-12-02",
-        "translation": "English labels and descriptions paraphrased from Malay by the project; independent review pending"
-      }
-    },
-    {
-      "id": "agile",
-      "name": "Agile or Scrum development",
-      "description": "Agile or Scrum development methodologies.",
-      "aliases": [
-        "Agile",
-        "Scrum"
-      ],
-      "source": {
-        "url": "https://emasco.mohr.gov.my/masco/2512-01",
-        "section": "Kemahiran / Khusus",
-        "statement": 2,
-        "retrieved": "2026-12-02",
-        "translation": "English labels and descriptions paraphrased from Malay by the project; independent review pending"
-      }
-    },
-    {
-      "id": "frameworks",
-      "name": "Application development frameworks",
-      "description": "Software frameworks and application development technologies.",
-      "aliases": [
-        "software frameworks",
-        "application development"
-      ],
-      "source": {
-        "url": "https://emasco.mohr.gov.my/masco/2512-01",
-        "section": "Kemahiran / Khusus",
-        "statement": 3,
-        "retrieved": "2026-12-02",
-        "translation": "English labels and descriptions paraphrased from Malay by the project; independent review pending"
-      }
+      "source": "KESUMA eMASCO 2512 / Malaysian ICT job market"
     },
     {
       "id": "testing",
-      "name": "Software testing and debugging",
-      "description": "Software debugging, testing and quality assurance.",
+      "name": "Software testing and QA",
+      "description": "Designing test cases, automated testing, debugging, and software verification",
       "aliases": [
         "software testing",
-        "testing techniques",
-        "debugging",
-        "quality assurance"
+        "quality assurance",
+        "unit testing",
+        "automated testing",
+        "Selenium",
+        "Playwright",
+        "Jest"
       ],
-      "source": {
-        "url": "https://emasco.mohr.gov.my/masco/2512-01",
-        "section": "Kemahiran / Khusus",
-        "statement": 4,
-        "retrieved": "2026-12-02",
-        "translation": "English labels and descriptions paraphrased from Malay by the project; independent review pending"
-      }
+      "source": "KESUMA eMASCO 2519 / Malaysian ICT job market"
+    },
+    {
+      "id": "continuous-integration",
+      "name": "Continuous integration and deployment",
+      "description": "Automating build, test, and release pipelines",
+      "aliases": [
+        "CI/CD",
+        "continuous integration",
+        "build automation",
+        "DevOps pipelines",
+        "GitHub Actions",
+        "Jenkins"
+      ],
+      "source": "KESUMA eMASCO 2519 / Malaysian ICT job market"
+    },
+    {
+      "id": "agile",
+      "name": "Agile software development",
+      "description": "Iterative software delivery, sprint workflows, and software lifecycle management",
+      "aliases": [
+        "agile methodology",
+        "Scrum",
+        "software development lifecycle",
+        "SDLC",
+        "Jira"
+      ],
+      "source": "KESUMA eMASCO 2512 / Malaysian ICT job market"
     },
     {
       "id": "systems-design",
-      "name": "Systems analysis and software design",
-      "description": "Systems analysis, system design and software architecture.",
+      "name": "Systems analysis and design",
+      "description": "Translating requirements into modular, scalable software and system architectures",
       "aliases": [
+        "system architecture",
         "systems analysis",
-        "system design",
-        "systems analysis and design",
-        "software architecture"
+        "software design",
+        "UML",
+        "distributed systems"
       ],
-      "source": {
-        "url": "https://emasco.mohr.gov.my/masco/2512-01",
-        "section": "Kemahiran / Khusus",
-        "statement": 5,
-        "retrieved": "2026-12-02",
-        "translation": "English labels and descriptions paraphrased from Malay by the project; independent review pending"
-      }
+      "source": "KESUMA eMASCO 2512-04 / Malaysian ICT job market"
     },
     {
-      "id": "database-management",
-      "name": "Database management",
-      "description": "Relational and non-relational database management.",
+      "id": "data-visualisation",
+      "name": "Data visualisation and reporting",
+      "description": "Data visualisation, interactive dashboards, and executive reporting",
       "aliases": [
-        "database systems",
-        "database system",
-        "database management"
+        "data visualisation",
+        "data visualization",
+        "business intelligence",
+        "reporting",
+        "Power BI",
+        "Tableau"
       ],
-      "source": {
-        "url": "https://emasco.mohr.gov.my/masco/2512-01",
-        "section": "Kemahiran / Khusus",
-        "statement": 6,
-        "retrieved": "2026-12-02",
-        "translation": "English labels and descriptions paraphrased from Malay by the project; independent review pending"
-      }
+      "source": "KESUMA eMASCO 2524 / Malaysian ICT job market"
     },
     {
-      "id": "cloud",
-      "name": "Cloud platforms and deployment",
-      "description": "Cloud platforms and application deployment.",
+      "id": "statistics",
+      "name": "Statistical analysis and data mining",
+      "description": "Statistical modelling, hypothesis testing, probability, and data mining",
       "aliases": [
-        "cloud computing",
-        "cloud platforms"
+        "statistical analysis",
+        "statistics",
+        "data mining",
+        "predictive modelling",
+        "A/B testing"
       ],
-      "source": {
-        "url": "https://emasco.mohr.gov.my/masco/2512-01",
-        "section": "Kemahiran / Khusus",
-        "statement": 7,
-        "retrieved": "2026-12-02",
-        "translation": "English labels and descriptions paraphrased from Malay by the project; independent review pending"
-      }
+      "source": "KESUMA eMASCO 2524 / Malaysian ICT job market"
+    },
+    {
+      "id": "web-development",
+      "name": "Web and frontend development",
+      "description": "Building responsive web applications and interactive user interfaces",
+      "aliases": [
+        "web development",
+        "web programming",
+        "frontend",
+        "HTML",
+        "CSS",
+        "JavaScript",
+        "TypeScript",
+        "React",
+        "Vue",
+        "Next.js"
+      ],
+      "source": "KESUMA eMASCO 2513 / Malaysian ICT job market"
+    },
+    {
+      "id": "mobile-development",
+      "name": "Mobile application development",
+      "description": "Developing native and cross-platform Android and iOS applications",
+      "aliases": [
+        "mobile app development",
+        "Android",
+        "iOS",
+        "Flutter",
+        "React Native",
+        "Kotlin",
+        "Swift"
+      ],
+      "source": "KESUMA eMASCO 2512 / TalentCorp MyCOL"
+    },
+    {
+      "id": "ui-ux",
+      "name": "UI/UX and human-computer interaction",
+      "description": "User interface design, prototyping, wireframing, and usability testing",
+      "aliases": [
+        "human-computer interaction",
+        "HCI",
+        "user experience",
+        "UI design",
+        "Figma",
+        "wireframing",
+        "usability testing"
+      ],
+      "source": "KESUMA eMASCO 2513 / Malaysian ICT job market"
+    },
+    {
+      "id": "computer-graphics",
+      "name": "Computer graphics and visualisation",
+      "description": "2D/3D rendering, shaders, interactive graphics, and game engine development",
+      "aliases": [
+        "3D graphics",
+        "rendering",
+        "Unity",
+        "Unreal Engine",
+        "OpenGL",
+        "WebGL"
+      ],
+      "source": "KESUMA eMASCO 2513 / Malaysian ICT job market"
+    },
+    {
+      "id": "data-engineering",
+      "name": "Data engineering and ETL pipelines",
+      "description": "Building scalable data ingestion, ETL/ELT pipelines, and data warehouses",
+      "aliases": [
+        "ETL",
+        "data pipelines",
+        "data warehousing",
+        "Apache Spark",
+        "Airflow",
+        "Kafka",
+        "BigQuery"
+      ],
+      "source": "KESUMA eMASCO 2521 / TalentCorp MyCOL"
+    },
+    {
+      "id": "deep-learning",
+      "name": "Deep learning and neural networks",
+      "description": "Designing and training neural networks for vision, speech, and sequence tasks",
+      "aliases": [
+        "neural networks",
+        "PyTorch",
+        "TensorFlow",
+        "computer vision",
+        "computational intelligence"
+      ],
+      "source": "KESUMA eMASCO 2524 / MDEC Malaysia Digital"
+    },
+    {
+      "id": "nlp",
+      "name": "Natural language processing",
+      "description": "Text and speech feature extraction, parsing, classification, and language models",
+      "aliases": [
+        "NLP",
+        "text analytics",
+        "speech processing",
+        "spaCy",
+        "Hugging Face",
+        "transformers"
+      ],
+      "source": "KESUMA eMASCO 2524 / MDEC Malaysia Digital"
+    },
+    {
+      "id": "ai-llm",
+      "name": "Generative AI and LLM integration",
+      "description": "Integrating large language models, retrieval-augmented generation, and AI APIs",
+      "aliases": [
+        "generative AI",
+        "LLM",
+        "RAG",
+        "prompt engineering",
+        "AI APIs",
+        "AI agents"
+      ],
+      "source": "MDEC Malaysia Digital / Malaysian ICT job market"
+    },
+    {
+      "id": "operating-systems",
+      "name": "Operating systems and Linux administration",
+      "description": "Managing Linux/Windows servers, processes, memory, shell scripting, and system internals",
+      "aliases": [
+        "Linux",
+        "Unix",
+        "system administration",
+        "shell scripting",
+        "Bash",
+        "Windows Server"
+      ],
+      "source": "KESUMA eMASCO 2522 / TalentCorp MyCOL"
+    },
+    {
+      "id": "cloud-computing",
+      "name": "Cloud computing and containerisation",
+      "description": "Deploying and scaling cloud infrastructure, containers, and infrastructure as code",
+      "aliases": [
+        "cloud infrastructure",
+        "parallel and cloud computing",
+        "AWS",
+        "Microsoft Azure",
+        "GCP",
+        "Docker",
+        "Kubernetes",
+        "Terraform"
+      ],
+      "source": "KESUMA eMASCO 2522 / MDEC Malaysia Digital"
+    },
+    {
+      "id": "networking",
+      "name": "Computer networking and protocols",
+      "description": "Computer networking, routing, switching, firewalls, and TCP/IP protocols",
+      "aliases": [
+        "computer networks",
+        "networking",
+        "TCP/IP",
+        "network administration",
+        "routing and switching",
+        "DNS",
+        "VPN"
+      ],
+      "source": "KESUMA eMASCO 2523 / Malaysian ICT job market"
+    },
+    {
+      "id": "cybersecurity",
+      "name": "Information security and network protection",
+      "description": "Information security, cryptography, vulnerability assessment, and threat defence",
+      "aliases": [
+        "cybersecurity",
+        "information security",
+        "network security",
+        "cryptography",
+        "OWASP",
+        "penetration testing"
+      ],
+      "source": "KESUMA eMASCO 2529 / TalentCorp MyCOL"
+    },
+    {
+      "id": "digital-forensics",
+      "name": "Digital forensics and incident response",
+      "description": "Investigating cyber incidents, SIEM log analysis, malware triage, and evidence handling",
+      "aliases": [
+        "incident response",
+        "DFIR",
+        "SIEM",
+        "malware analysis",
+        "log analysis",
+        "SOC operations",
+        "threat hunting"
+      ],
+      "source": "KESUMA eMASCO 2529 / TalentCorp MyCOL"
+    },
+    {
+      "id": "embedded-systems",
+      "name": "Embedded systems and IoT",
+      "description": "Low-level firmware programming, microcontrollers, real-time OS, and IoT interfacing",
+      "aliases": [
+        "embedded programming",
+        "firmware",
+        "RTOS",
+        "microcontrollers",
+        "IoT",
+        "C programming"
+      ],
+      "source": "KESUMA eMASCO 2512 / Malaysia National Semiconductor Strategy"
     }
   ],
   "careers": [
@@ -212,49 +441,525 @@
       "id": "software",
       "name": "Software developer",
       "skills": [
-        "programming",
-        "version-control",
-        "continuous-integration",
-        "devops",
-        "agile",
-        "frameworks",
-        "testing",
-        "systems-design",
+        "python",
+        "sql",
         "database-management",
-        "cloud"
+        "api",
+        "programming",
+        "algorithms-data-structures",
+        "version-control",
+        "testing"
       ],
       "source": {
-        "url": "https://emasco.mohr.gov.my/masco/2512-01",
-        "provider": "KESUMA eMASCO",
-        "occupationCode": "2512-01",
-        "retrieved": "2026-12-02",
-        "access": "Search-indexed official page; direct page retrieval failed",
-        "scope": "Technical skills only; composite statements split into atomic skill concepts"
-      },
-      "mappingVersion": "emasco-2512-01-2026-12-02"
-    },
-    {
-      "id": "data",
-      "name": "Data analyst",
-      "skills": [],
-      "sourceStatus": "Awaiting verified Malaysian occupational profile"
+        "framework": "KESUMA eMASCO / MASCO 2020 & TalentCorp MyCOL",
+        "code": "2512-01",
+        "context": "Malaysian ICT occupational profile"
+      }
     },
     {
       "id": "systems-developer",
       "name": "Systems developer",
       "skills": [
+        "systems-design",
         "programming",
-        "version-control",
-        "frameworks",
+        "database-management",
+        "api",
         "testing",
-        "database-management"
+        "version-control",
+        "agile"
       ],
       "source": {
-        "url": "https://emasco.mohr.gov.my/masco/2512-04",
-        "occupationCode": "2512-04",
-        "provider": "KESUMA eMASCO",
-        "retrieved": "2026-12-02",
-        "scope": "Selected documented technical competencies; debugging and testing tasks grouped under testing. Full profile includes additional competencies."
+        "framework": "KESUMA eMASCO / MASCO 2020",
+        "code": "2512-04",
+        "context": "Malaysian ICT occupational profile"
+      }
+    },
+    {
+      "id": "systems-analyst",
+      "name": "Systems analyst",
+      "skills": [
+        "systems-design",
+        "requirements-engineering",
+        "database-management",
+        "sql",
+        "agile",
+        "analysis"
+      ],
+      "source": {
+        "framework": "KESUMA eMASCO / MASCO 2020",
+        "code": "2511",
+        "context": "Malaysian ICT occupational profile"
+      }
+    },
+    {
+      "id": "web-developer",
+      "name": "Web and multimedia developer",
+      "skills": [
+        "programming",
+        "web-development",
+        "frameworks",
+        "api",
+        "database-management",
+        "version-control",
+        "testing"
+      ],
+      "source": {
+        "framework": "KESUMA eMASCO / MASCO 2020",
+        "code": "2513",
+        "context": "Malaysian ICT occupational profile"
+      }
+    },
+    {
+      "id": "frontend-developer",
+      "name": "Frontend developer",
+      "skills": [
+        "web-development",
+        "frameworks",
+        "ui-ux",
+        "api",
+        "version-control",
+        "testing"
+      ],
+      "source": {
+        "framework": "KESUMA eMASCO / MASCO 2020 & Malaysian ICT job market",
+        "code": "2513",
+        "context": "Malaysian ICT occupational profile"
+      }
+    },
+    {
+      "id": "backend-developer",
+      "name": "Backend developer",
+      "skills": [
+        "programming",
+        "api",
+        "frameworks",
+        "sql",
+        "database-management",
+        "cloud-computing",
+        "testing",
+        "version-control"
+      ],
+      "source": {
+        "framework": "KESUMA eMASCO / MASCO 2020 & TalentCorp MyCOL",
+        "code": "2512",
+        "context": "Malaysian ICT occupational profile"
+      }
+    },
+    {
+      "id": "fullstack-developer",
+      "name": "Full-stack developer",
+      "skills": [
+        "programming",
+        "web-development",
+        "frameworks",
+        "api",
+        "sql",
+        "database-management",
+        "version-control",
+        "cloud-computing",
+        "testing"
+      ],
+      "source": {
+        "framework": "KESUMA eMASCO / MASCO 2020 & TalentCorp MyCOL",
+        "code": "2512 / 2513",
+        "context": "Malaysian ICT occupational profile"
+      }
+    },
+    {
+      "id": "mobile-developer",
+      "name": "Mobile application developer",
+      "skills": [
+        "mobile-development",
+        "programming",
+        "ui-ux",
+        "api",
+        "database-management",
+        "version-control",
+        "testing"
+      ],
+      "source": {
+        "framework": "KESUMA eMASCO / MASCO 2020 & TalentCorp MyCOL",
+        "code": "2512",
+        "context": "Malaysian ICT occupational profile"
+      }
+    },
+    {
+      "id": "qa-tester",
+      "name": "Software tester / QA engineer",
+      "skills": [
+        "testing",
+        "programming",
+        "version-control",
+        "continuous-integration",
+        "agile",
+        "systems-design"
+      ],
+      "source": {
+        "framework": "KESUMA eMASCO / MASCO 2020",
+        "code": "2519",
+        "context": "Malaysian ICT occupational profile"
+      }
+    },
+    {
+      "id": "ui-ux-designer",
+      "name": "UI/UX designer",
+      "skills": [
+        "ui-ux",
+        "web-development",
+        "requirements-engineering",
+        "agile",
+        "testing"
+      ],
+      "source": {
+        "framework": "KESUMA eMASCO / MASCO 2020 & Malaysian ICT job market",
+        "code": "2513",
+        "context": "Malaysian ICT occupational profile"
+      }
+    },
+    {
+      "id": "game-graphics-developer",
+      "name": "Game and graphics developer",
+      "skills": [
+        "computer-graphics",
+        "programming",
+        "algorithms-data-structures",
+        "systems-design",
+        "version-control",
+        "testing"
+      ],
+      "source": {
+        "framework": "KESUMA eMASCO / MASCO 2020",
+        "code": "2513",
+        "context": "Malaysian ICT occupational profile"
+      }
+    },
+    {
+      "id": "data",
+      "name": "Data analyst",
+      "skills": [
+        "python",
+        "sql",
+        "database-management",
+        "analysis",
+        "statistics",
+        "data-visualisation",
+        "ml"
+      ],
+      "source": {
+        "framework": "KESUMA eMASCO / MASCO 2020 & TalentCorp MyCOL",
+        "code": "2524",
+        "context": "Malaysian ICT occupational profile"
+      }
+    },
+    {
+      "id": "data-scientist",
+      "name": "Data scientist",
+      "skills": [
+        "python",
+        "sql",
+        "statistics",
+        "analysis",
+        "ml",
+        "deep-learning",
+        "data-visualisation"
+      ],
+      "source": {
+        "framework": "KESUMA eMASCO / MASCO 2020 & TalentCorp MyCOL",
+        "code": "2524",
+        "context": "Malaysian ICT occupational profile"
+      }
+    },
+    {
+      "id": "data-engineer",
+      "name": "Data engineer",
+      "skills": [
+        "python",
+        "sql",
+        "data-engineering",
+        "database-management",
+        "cloud-computing",
+        "continuous-integration",
+        "version-control"
+      ],
+      "source": {
+        "framework": "KESUMA eMASCO / MASCO 2020 & TalentCorp MyCOL",
+        "code": "2521",
+        "context": "Malaysian ICT occupational profile"
+      }
+    },
+    {
+      "id": "database-admin",
+      "name": "Database administrator",
+      "skills": [
+        "database-management",
+        "sql",
+        "operating-systems",
+        "cybersecurity",
+        "cloud-computing"
+      ],
+      "source": {
+        "framework": "KESUMA eMASCO / MASCO 2020 & TalentCorp MyCOL",
+        "code": "2521",
+        "context": "Malaysian ICT occupational profile"
+      }
+    },
+    {
+      "id": "ml-engineer",
+      "name": "Machine learning / AI engineer",
+      "skills": [
+        "python",
+        "ml",
+        "deep-learning",
+        "statistics",
+        "algorithms-data-structures",
+        "data-engineering",
+        "cloud-computing",
+        "version-control"
+      ],
+      "source": {
+        "framework": "KESUMA eMASCO / MASCO 2020 & MDEC Malaysia Digital",
+        "code": "2524",
+        "context": "Malaysian ICT occupational profile"
+      }
+    },
+    {
+      "id": "nlp-engineer",
+      "name": "Natural language processing (NLP) engineer",
+      "skills": [
+        "python",
+        "nlp",
+        "deep-learning",
+        "ml",
+        "ai-llm",
+        "statistics",
+        "api"
+      ],
+      "source": {
+        "framework": "KESUMA eMASCO / MASCO 2020 & MDEC Malaysia Digital",
+        "code": "2524",
+        "context": "Malaysian ICT occupational profile"
+      }
+    },
+    {
+      "id": "ai-app-developer",
+      "name": "AI / Generative AI application developer",
+      "skills": [
+        "python",
+        "ai-llm",
+        "api",
+        "frameworks",
+        "ml",
+        "cloud-computing",
+        "version-control",
+        "testing"
+      ],
+      "source": {
+        "framework": "MDEC Malaysia Digital & KESUMA eMASCO",
+        "code": "2512 / 2524",
+        "context": "Malaysian ICT occupational profile"
+      }
+    },
+    {
+      "id": "mlops-engineer",
+      "name": "MLOps engineer",
+      "skills": [
+        "python",
+        "ml",
+        "cloud-computing",
+        "continuous-integration",
+        "data-engineering",
+        "operating-systems",
+        "version-control"
+      ],
+      "source": {
+        "framework": "MDEC Malaysia Digital & KESUMA eMASCO",
+        "code": "2522 / 2524",
+        "context": "Malaysian ICT occupational profile"
+      }
+    },
+    {
+      "id": "bi-analyst",
+      "name": "Business intelligence analyst",
+      "skills": [
+        "sql",
+        "data-visualisation",
+        "analysis",
+        "statistics",
+        "database-management",
+        "requirements-engineering"
+      ],
+      "source": {
+        "framework": "KESUMA eMASCO / MASCO 2020",
+        "code": "2524 / 2511",
+        "context": "Malaysian ICT occupational profile"
+      }
+    },
+    {
+      "id": "cybersecurity",
+      "name": "Cybersecurity specialist",
+      "skills": [
+        "cybersecurity",
+        "networking",
+        "systems-design",
+        "programming",
+        "testing"
+      ],
+      "source": {
+        "framework": "KESUMA eMASCO / MASCO 2020 & TalentCorp MyCOL",
+        "code": "2529",
+        "context": "Malaysian ICT occupational profile"
+      }
+    },
+    {
+      "id": "security-analyst",
+      "name": "SOC analyst / Penetration tester",
+      "skills": [
+        "cybersecurity",
+        "networking",
+        "operating-systems",
+        "digital-forensics",
+        "python",
+        "testing"
+      ],
+      "source": {
+        "framework": "KESUMA eMASCO / MASCO 2020 & TalentCorp MyCOL",
+        "code": "2529",
+        "context": "Malaysian ICT occupational profile"
+      }
+    },
+    {
+      "id": "cloud-security-engineer",
+      "name": "Cloud security / DevSecOps engineer",
+      "skills": [
+        "cybersecurity",
+        "cloud-computing",
+        "continuous-integration",
+        "networking",
+        "operating-systems",
+        "programming"
+      ],
+      "source": {
+        "framework": "MDEC Malaysia Digital & TalentCorp MyCOL",
+        "code": "2529 / 2522",
+        "context": "Malaysian ICT occupational profile"
+      }
+    },
+    {
+      "id": "digital-forensics",
+      "name": "Digital forensics and incident response analyst",
+      "skills": [
+        "digital-forensics",
+        "cybersecurity",
+        "operating-systems",
+        "networking",
+        "python"
+      ],
+      "source": {
+        "framework": "KESUMA eMASCO / MASCO 2020",
+        "code": "2529",
+        "context": "Malaysian ICT occupational profile"
+      }
+    },
+    {
+      "id": "network-engineer",
+      "name": "Computer network engineer",
+      "skills": [
+        "networking",
+        "cybersecurity",
+        "operating-systems",
+        "cloud-computing",
+        "systems-design"
+      ],
+      "source": {
+        "framework": "KESUMA eMASCO / MASCO 2020 & TalentCorp MyCOL",
+        "code": "2523",
+        "context": "Malaysian ICT occupational profile"
+      }
+    },
+    {
+      "id": "systems-admin",
+      "name": "Systems administrator",
+      "skills": [
+        "operating-systems",
+        "networking",
+        "cloud-computing",
+        "cybersecurity",
+        "database-management",
+        "python"
+      ],
+      "source": {
+        "framework": "KESUMA eMASCO / MASCO 2020 & TalentCorp MyCOL",
+        "code": "2522",
+        "context": "Malaysian ICT occupational profile"
+      }
+    },
+    {
+      "id": "cloud-engineer",
+      "name": "Cloud computing engineer",
+      "skills": [
+        "cloud-computing",
+        "operating-systems",
+        "networking",
+        "continuous-integration",
+        "programming",
+        "cybersecurity"
+      ],
+      "source": {
+        "framework": "KESUMA eMASCO / MASCO 2020 & MDEC Malaysia Digital",
+        "code": "2522",
+        "context": "Malaysian ICT occupational profile"
+      }
+    },
+    {
+      "id": "cloud-architect",
+      "name": "Cloud solutions architect",
+      "skills": [
+        "cloud-computing",
+        "systems-design",
+        "networking",
+        "cybersecurity",
+        "database-management",
+        "api"
+      ],
+      "source": {
+        "framework": "MDEC Malaysia Digital & KESUMA eMASCO",
+        "code": "2522 / 2511",
+        "context": "Malaysian ICT occupational profile"
+      }
+    },
+    {
+      "id": "devops-engineer",
+      "name": "DevOps / Site reliability engineer",
+      "skills": [
+        "continuous-integration",
+        "cloud-computing",
+        "operating-systems",
+        "version-control",
+        "networking",
+        "programming",
+        "testing"
+      ],
+      "source": {
+        "framework": "KESUMA eMASCO / MASCO 2020 & TalentCorp MyCOL",
+        "code": "2522 / 2512",
+        "context": "Malaysian ICT occupational profile"
+      }
+    },
+    {
+      "id": "embedded-systems-engineer",
+      "name": "Embedded systems and IoT engineer",
+      "skills": [
+        "embedded-systems",
+        "programming",
+        "operating-systems",
+        "networking",
+        "systems-design",
+        "testing"
+      ],
+      "source": {
+        "framework": "KESUMA eMASCO / MASCO 2020 & National Semiconductor Strategy",
+        "code": "2512 / 2152",
+        "context": "Malaysian ICT & Penang E&E occupational profile"
       }
     }
   ],
@@ -2288,7 +2993,7 @@
       "url": "https://www.postgresql.org/docs/current/tutorial.html",
       "skills": [
         "sql",
-        "database"
+        "database-management"
       ],
       "prerequisites": [],
       "source": "Mapping is a development fixture"

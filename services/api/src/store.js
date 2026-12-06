@@ -14,6 +14,7 @@ async function init() {
       "CREATE TABLE IF NOT EXISTS student_state (uid TEXT PRIMARY KEY, state JSONB NOT NULL)",
     );
   else await fs.mkdir(dir, { recursive: true });
+  await require("./career-profile-cache").getCareerProfileCache().init();
 }
 function file(uid) {
   return path.join(
