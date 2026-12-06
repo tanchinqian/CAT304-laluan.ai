@@ -1186,6 +1186,26 @@ export default function App() {
                                 .map((x) => `${dateLabel(x.date)}: ${x.score}%`)
                                 .join("; ")}
                             </desc>
+                            <defs>
+                              <linearGradient
+                                id="progress-area-fill"
+                                x1="0"
+                                y1="0"
+                                x2="0"
+                                y2="1"
+                              >
+                                <stop
+                                  offset="0%"
+                                  stopColor="var(--purple)"
+                                  stopOpacity="0.14"
+                                />
+                                <stop
+                                  offset="100%"
+                                  stopColor="var(--purple)"
+                                  stopOpacity="0"
+                                />
+                              </linearGradient>
+                            </defs>
                             {[0, 25, 50, 75, 100].map((n) => (
                               <g key={n}>
                                 <line
@@ -1199,10 +1219,21 @@ export default function App() {
                                 </text>
                               </g>
                             ))}
+                            <polygon
+                              fill="url(#progress-area-fill)"
+                              points={`42,150 ${chartHistory
+                                .map(
+                                  (h, i) =>
+                                    `${42 + (i * 578) / (chartHistory.length - 1)},${150 - h.score * 1.2}`,
+                                )
+                                .join(" ")} 620,150`}
+                            />
                             <polyline
                               fill="none"
                               stroke="var(--purple)"
-                              strokeWidth="2.5"
+                              strokeWidth="2.25"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
                               points={chartHistory
                                 .map(
                                   (h, i) =>
@@ -1210,19 +1241,24 @@ export default function App() {
                                 )
                                 .join(" ")}
                             />
-                            {chartHistory.map((h, i) => (
-                              <circle
-                                key={i}
-                                cx={42 + (i * 578) / (chartHistory.length - 1)}
-                                cy={150 - h.score * 1.2}
-                                r="4"
-                                fill="var(--deep)"
-                              >
-                                <title>
-                                  {dateLabel(h.date)}: {h.score}%
-                                </title>
-                              </circle>
-                            ))}
+                            {chartHistory.map((h, i) => {
+                              const isLatest = i === chartHistory.length - 1;
+                              return (
+                                <circle
+                                  key={i}
+                                  cx={42 + (i * 578) / (chartHistory.length - 1)}
+                                  cy={150 - h.score * 1.2}
+                                  r={isLatest ? 5 : 4}
+                                  fill={isLatest ? "var(--gold)" : "var(--purple)"}
+                                  stroke={isLatest ? "var(--deep)" : "#ffffff"}
+                                  strokeWidth="2"
+                                >
+                                  <title>
+                                    {dateLabel(h.date)}: {h.score}%
+                                  </title>
+                                </circle>
+                              );
+                            })}
                             <text x="42" y="180">
                               {dateLabel(chartHistory[0].date)}
                             </text>
@@ -1290,7 +1326,9 @@ export default function App() {
                       </p>
                       {a && (
                         <div className="coverage-track">
-                          <span style={{ width: `${a.score}%` }} />
+                          <span
+                            style={{ transform: `scaleX(${a.score / 100})` }}
+                          />
                         </div>
                       )}
                       <button
@@ -1328,7 +1366,7 @@ export default function App() {
                           <div className="coverage-track">
                             <span
                               style={{
-                                width: `${Math.min(100, (weeklyCompleted / goal.target) * 100)}%`,
+                                transform: `scaleX(${Math.min(1, weeklyCompleted / goal.target)})`,
                               }}
                             />
                           </div>
@@ -1507,7 +1545,7 @@ export default function App() {
                       }
                     />
                     {!profile.careerId && profile.careerTitle?.trim() && (
-                      <div style={{ marginTop: "0.75rem" }}>
+                      <div className="career-action-row">
                         <button
                           type="button"
                           className="button button-secondary"

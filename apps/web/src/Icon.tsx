@@ -14,7 +14,8 @@ type Name =
   | "clock"
   | "alert"
   | "menu"
-  | "search";
+  | "search"
+  | "chevron";
 
 const paths: Record<Name, React.ReactNode> = {
   overview: (
@@ -89,6 +90,7 @@ const paths: Record<Name, React.ReactNode> = {
       <path d="m16 16 5 5" />
     </>
   ),
+  chevron: <path d="m7 10 5 5 5-5" />,
 };
 
 export function Icon({
@@ -104,7 +106,7 @@ export function Icon({
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth="1.7"
+      strokeWidth="1.5"
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"

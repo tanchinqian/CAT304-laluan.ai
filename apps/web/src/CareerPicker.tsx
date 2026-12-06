@@ -1,5 +1,6 @@
 import { useId, useRef, useState } from "react";
 import { filterCareerSuggestions, findCatalogueCareer } from "../../../shared/career-titles.mjs";
+import { Icon } from "./Icon";
 
 type Career = { id: string; name: string; aliases?: string[] };
 
@@ -73,9 +74,7 @@ export default function CareerPicker({
             }
           }}
         />
-        <svg className="career-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-          <path d="m7 10 5 5 5-5" />
-        </svg>
+        <Icon name="chevron" className="career-chevron" />
       </div>
       {open && (
         <div className="career-options" id={id + "-options"} role="listbox" aria-label="Career suggestions">
