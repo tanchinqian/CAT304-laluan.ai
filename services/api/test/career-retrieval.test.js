@@ -104,75 +104,44 @@ test("sanitizeCareerProfile filters soft skills/noise, aligns catalogue IDs, and
     assert.deepEqual(smartContracts.aliases, ["Solidity", "EVM"]);
 });
 
-test("retrieveCustomCareer enforces strict Gemini schema, retries on bad output, and handles missing keys", async (t) => {
-    const oldKey = process.env.GEMINI_API_KEY;
-    const oldModel = process.env.GEMINI_MODEL;
-    t.after(() => {
-        if (oldKey === undefined) delete process.env.GEMINI_API_KEY;
-        else process.env.GEMINI_API_KEY = oldKey;
-        if (oldModel === undefined) delete process.env.GEMINI_MODEL;
-        else process.env.GEMINI_MODEL = oldModel;
-    });
-
-    // 1. Missing API key returns a clean error without calling fetch.
+test("verified retrieval requires evidence and reuses a durable shared profile", async t => {
+    const fs = require("node:fs/promises"), path = require("node:path");
+    const { createCareerProfileCache } = require("../src/career-profile-cache");
+    const { sourceFetch } = require("./fixtures/career-source.cjs");
+    const root = path.resolve(__dirname, "../../../tmp");
+    await fs.mkdir(root,{recursive:true});
+    const dir = await fs.mkdtemp(path.join(root,"career-test-"));
+    t.after(async () => { assert.ok(dir.startsWith(root+path.sep)); await fs.rm(dir,{recursive:true,force:true}); });
+    const oldKey=process.env.GEMINI_API_KEY, oldModel=process.env.GEMINI_MODEL;
+    t.after(()=>{ if(oldKey===undefined)delete process.env.GEMINI_API_KEY;else process.env.GEMINI_API_KEY=oldKey;
+      if(oldModel===undefined)delete process.env.GEMINI_MODEL;else process.env.GEMINI_MODEL=oldModel; });
+    const cache=createCareerProfileCache(null,dir);
     delete process.env.GEMINI_API_KEY;
-    const missing = await CR.retrieveCustomCareer("Blockchain Developer", D.catalog.skills);
-    assert.equal(missing.ok, false);
-    assert.equal(missing.reason, "missing_api_key");
-
-    // 2. Invalid title rejected before calling Gemini.
-    process.env.GEMINI_API_KEY = "test-fixture-key";
-    process.env.GEMINI_MODEL = "gemini-3.5-flash-lite";
-    const invalid = await CR.retrieveCustomCareer("   ", D.catalog.skills);
-    assert.equal(invalid.ok, false);
-    assert.equal(invalid.reason, "invalid_title");
-
-    // 3. First attempt returns only soft skills -> retries once -> second attempt succeeds.
-    let attempts = 0;
-    let capturedUrl = "";
-    let capturedBody = null;
-    t.mock.method(global, "fetch", async (url, options) => {
-        attempts++;
-        capturedUrl = String(url);
-        capturedBody = JSON.parse(options.body);
-        const payload =
-            attempts === 1
-                ? {
-                    canonicalTitle: "Robotics Engineer",
-                    malaysianContextNote: "Automation role.",
-                    skills: [{ name: "Teamwork", aliases: ["Leadership"] }],
-                }
-                : {
-                    canonicalTitle: "Robotics Software Engineer",
-                    malaysianContextNote: "Industrial automation and E&E role in Penang/Malaysia.",
-                    skills: [
-                        { name: "C++", aliases: ["Software development"] },
-                        { name: "ROS2", aliases: ["Robot Operating System"] },
-                    ],
-                };
-        return Response.json({
-            candidates: [{ content: { parts: [{ text: JSON.stringify(payload) }] } }],
-        });
+    assert.equal((await CR.retrieveCustomCareer("Fixture Programmer",D.catalog.skills,{cache})).reason,"missing_api_key");
+    process.env.GEMINI_API_KEY="fixture-not-a-real-key"; process.env.GEMINI_MODEL="fixture-model";
+    const bad=sourceFetch({badQuote:true});
+    const failed=await CR.retrieveCustomCareer("Fixture Programmer",D.catalog.skills,{cache,fetchFn:bad.fetchFn});
+    assert.equal(failed.ok,false); assert.equal(failed.reason,"validation_failed"); assert.equal(bad.calls.model,2);
+    const good=sourceFetch();
+    const result=await CR.retrieveCustomCareer("Fixture Programmer",D.catalog.skills,{cache,fetchFn:good.fetchFn});
+    assert.equal(result.ok,true); assert.equal(result.profile.verificationStatus,"source-checked");
+    assert.equal(result.profile.reviewStatus,"pending"); assert.equal(result.profile.skills[0].id,"python");
+    assert.equal(result.profile.sources[0].occupationCode,"2512-01");
+    assert.equal(result.profile.configuration.sourcePolicyHash, require("../src/career-source-index").sourcePolicyHash);
+    assert.equal(good.calls.modelBodies[0].generationConfig.responseJsonSchema.type,"object");
+    const again=await CR.retrieveCustomCareer(" FIXTURE   PROGRAMMER ",D.catalog.skills,{
+      cache:createCareerProfileCache(null,dir), fetchFn:()=>{throw Error("Cache must avoid every network call");},
     });
-
-    const result = await CR.retrieveCustomCareer("Robotics Engineer", D.catalog.skills);
-    assert.equal(attempts, 2);
-    assert.match(capturedUrl, /gemini-3\.5-flash-lite:generateContent/);
-    assert.equal(capturedBody.generationConfig.temperature, 0.1);
-    assert.equal(capturedBody.generationConfig.responseMimeType, "application/json");
-    assert.deepEqual(
-        capturedBody.generationConfig.responseJsonSchema,
-        CR.CAREER_PROFILE_SCHEMA,
-    );
-    assert.equal(result.ok, true);
-    assert.deepEqual(
-        result.profile.skills.map((s) => s.id),
-        ["programming", "custom-ros2"],
-    );
-    assert.deepEqual(result.profile.matchedSkillIds, ["programming"]);
+    assert.equal(again.cached,true); assert.deepEqual(again.profile,result.profile); assert.equal(good.calls.model,1);
+    delete process.env.GEMINI_API_KEY;
+    assert.equal((await CR.retrieveCustomCareer("Fixture Programmer",D.catalog.skills,{cache,fetchFn:()=>{throw Error("Offline cache read");}})).ok,true);
+    process.env.GEMINI_API_KEY="fixture-not-a-real-key";
+    const changed=sourceFetch();
+    await CR.retrieveCustomCareer("Fixture Programmer",D.catalog.skills.map(x=>({...x,name:x.name+" revised"})),{cache,fetchFn:changed.fetchFn});
+    assert.equal(changed.calls.model,1,"taxonomy changes must invalidate the request key");
 });
 
-test("refresh sends retrieved custom career skills to NLP /match while preserving accepted-mapping rules", async (t) => {
+test("refresh sends only source-checked and approved custom skills to NLP /match", async (t) => {
     const s = D.initial();
     s.profile = {
         programme: "US6481002",
@@ -182,7 +151,10 @@ test("refresh sends retrieved custom career skills to NLP /match while preservin
         courses: ["CCA101"],
     };
     s.retrievedCareer = {
-        source: "gemini-fallback",
+        source: "emasco",
+        verificationStatus: "source-checked",
+        reviewStatus: "approved",
+        version: "fixture-version",
         requestedTitle: "Blockchain Developer",
         canonicalTitle: "Blockchain Developer",
         malaysianContextNote: "Emerging FinTech role.",
@@ -194,6 +166,7 @@ test("refresh sends retrieved custom career skills to NLP /match while preservin
     };
 
     let nlpPayload = null;
+    t.mock.method(require("../src/career-profile-cache").getCareerProfileCache(), "readVersion", async () => structuredClone(s.retrievedCareer));
     t.mock.method(global, "fetch", async (_url, options) => {
         nlpPayload = JSON.parse(options.body);
         return {
@@ -206,5 +179,10 @@ test("refresh sends retrieved custom career skills to NLP /match while preservin
     assert.equal(s.analysis, null);
     assert.deepEqual(nlpPayload.skills, ["Software programming", "Smart Contracts"]);
     assert.deepEqual(nlpPayload.aliases["Smart Contracts"], ["Solidity"]);
-    assert.match(s.candidates.note, /Gemini custom career profile/);
+    assert.match(s.candidates.note, /human-approved/);
+    s.retrievedCareer.reviewStatus = "pending";
+    nlpPayload = null;
+    await refresh(s, "Pending profile");
+    assert.equal(nlpPayload, null);
+    assert.equal(s.candidates, null);
 });

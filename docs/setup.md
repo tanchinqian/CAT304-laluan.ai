@@ -59,6 +59,8 @@ Reference: https://ai.google.dev/gemini-api/docs/structured-output
 
 ## Prepare the course and career catalogue
 
+Custom career sourcing now uses official eMASCO search and exact source quotations, with shared PostgreSQL profile caching and human review. API startup applies `database/career-profiles.sql` to an existing database without resetting its volume. Keep DATABASE_URL configured for shared caching. See [retrieval/review commands](CAREER_RETRIEVAL.md#review-and-refresh-commands). No new API key is needed beyond the existing Gemini key/model. Separate local Docker databases retain separate caches.
+
 services/api/src/catalogue.json contains 47 computing courses and CLOs from the three supplied USM 2026/27 handbooks. Programme selection filters completed-course choices. See [source notes](../data/usm/2026-27/README.md) and [career-data scope](career-data.md). Two sourced eMASCO career vocabularies support NLP-derived coverage and recommendations; external-resource mappings remain illustrative. Semester schedules are not supplied. An absolute CATALOGUE_PATH can load an alternative catalogue. There is no admin import UI.
 
 1. Obtain the USM handbook edition and separate course outlines if required for actual CLOs. Do not invent outcomes from descriptions.

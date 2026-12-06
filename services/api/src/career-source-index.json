@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "sources": [
+    {
+      "id": "emasco",
+      "provider": "KESUMA eMASCO",
+      "status": "approved",
+      "adapter": "emasco",
+      "origin": "https://emasco.mohr.gov.my",
+      "sessionPath": "/",
+      "searchPath": "/api/autocomplete",
+      "occupationPathPrefix": "/masco/",
+      "evidenceSection": "Kemahiran / Khusus",
+      "evidenceType": "technical-statements",
+      "selection": "exact-title-or-user-confirmation",
+      "reviewRequired": true,
+      "coverageLimit": "Only detailed occupation pages returned by the public search and supported by the adapter. An absent title is not evidence for a related occupation."
+    }
+  ]
+}

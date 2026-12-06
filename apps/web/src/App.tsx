@@ -1,5 +1,7 @@
 import TimetableGrid from "./TimetableGrid";
 import CareerPicker from "./CareerPicker";
+import RelatedProfiles, { type RelatedResult } from "./RelatedProfiles";
+import { normalizeCareerTitle } from "../../../shared/career-titles.mjs";
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import {
   createUserWithEmailAndPassword,
@@ -47,7 +49,7 @@ type Catalogue = {
     requirements: { courseId: string; category: string; credits: number }[];
   }[];
   skills: { id: string; name: string }[];
-  careers: { id: string; name: string; skills: string[] }[];
+  careers: { id: string; name: string; skills: string[]; source?: {framework: string; code?: string} }[];
   courses: Item[];
   resources: Item[];
 };
@@ -56,6 +58,7 @@ type Profile = {
   year: string;
   careerId: string;
   careerTitle?: string;
+  comparisonCareerId?: string;
   courses: string[];
 };
 type Analysis = {
@@ -104,19 +107,29 @@ type Workspace = {
   analysisStatus: string;
   retrievedCareer?: {
     source: string;
-    requestedTitle: string;
+    requestedTitle?: string;
+    verificationStatus?: string;
+    reviewStatus?: string;
+    version?: string;
+    sources?: { url: string; provider: string; occupationCode: string; occupationTitle: string; retrievedAt: string }[];
     canonicalTitle: string;
-    malaysianContextNote: string;
+    malaysianContextNote?: string;
     skills: {
       id: string;
       name: string;
       aliases: string[];
       matchedCatalogue: boolean;
+      evidence?: {statementIndex: number; quote: string}[];
     }[];
     matchedSkillIds: string[];
     retrievedAt?: string;
   } | null;
   careerRetrievalStatus?: string;
+  careerRetrievalOutcome?: string;
+  careerRetrievalQuery?: string;
+  careerRetrievalCached?: boolean;
+  careerSourceCandidates?: {code: string; title: string; url: string}[];
+  relatedProfiles?: RelatedResult;
   candidates: {
     matches: {
       name: string;
@@ -210,6 +223,7 @@ function normaliseProfile(p: Profile, c: Catalogue | null): Profile {
     programme: p.programme,
     year: p.year,
     careerId: p.careerId,
+    comparisonCareerId: p.comparisonCareerId,
     careerTitle:
       p.careerTitle ?? c?.careers.find((r) => r.id === p.careerId)?.name ?? "",
     courses: p.courses,
@@ -335,7 +349,7 @@ export default function App() {
   );
   function accept(s: Workspace, c: Catalogue | null, path = "load") {
     setState(s);
-    if (path === "load" || path === "/api/profile" || path === "/api/career/retrieve")
+    if (path === "load" || path === "/api/profile" || path === "/api/career/comparison" || (path === "/api/career/retrieve" && ["source_checked", "matched_catalogue"].includes(s.careerRetrievalOutcome || "")))
       setProfile(normaliseProfile(s.profile, c));
     if (
       path === "load" ||
@@ -418,9 +432,11 @@ export default function App() {
       "/api/goal": ["Saving weekly goal…", "Weekly goal saved."
       ],
       "/api/career/retrieve": [
-        "Retrieving technical skills for your custom career…",
-        "Custom career skills retrieved.",
+        "Checking official career sources…",
+        "Career source check completed.",
       ],
+      "/api/career/related": ["Finding related profiles…", "Related profiles updated."],
+      "/api/career/comparison": ["Saving comparison profile…", "Comparison profile updated. Your career goal is unchanged."],
     };
     setBusy(true);
     setFailed(false);
@@ -484,7 +500,8 @@ export default function App() {
     [...(catalog?.courses || []), ...(catalog?.resources || [])].find(
       (x) => x.id === id,
     );
-  const role = catalog?.careers.find((r) => r.id === state?.profile.careerId);
+  const effectiveCareerId = state?.profile.careerId || state?.profile.comparisonCareerId;
+  const role = catalog?.careers.find((r) => r.id === effectiveCareerId);
   const target =
     (state?.profile.careerTitle || role?.name || "Career goal not set")
       .replace(/^(Software developer|Data analyst) \(sample\)$/, "$1");
@@ -505,7 +522,7 @@ export default function App() {
     );
   const a = state?.analysis;
   const history =
-    state?.snapshots.filter((x) => x.careerId === state.profile.careerId) || [];
+    state?.snapshots.filter((x) => x.careerId === effectiveCareerId) || [];
   const reviewCourses = (state?.profile.courses || [])
     .map(item)
     .filter((course): course is Item => !!course);
@@ -942,8 +959,8 @@ export default function App() {
                     className="button button-primary"
                     disabled={
                       busy ||
-                      (!state.profile.careerId &&
-                        !state.retrievedCareer?.skills?.length)
+                      (!effectiveCareerId &&
+                        !(state.retrievedCareer?.reviewStatus === "approved" && state.retrievedCareer?.verificationStatus === "source-checked" && state.retrievedCareer?.skills?.length))
                     }
                     onClick={() => void action("/api/analyze", "POST")}
                   >
@@ -1004,6 +1021,13 @@ export default function App() {
                 )}
               </div>
             </header>
+            {state.profile.comparisonCareerId && role && <section className="panel comparison-context">
+              <dl className="metadata">
+                <div><dt>Career goal</dt><dd>{target}</dd></div>
+                <div><dt>Comparison profile</dt><dd>{role.name}</dd></div>
+              </dl>
+              <p>Scores and recommendations use this profile’s skills.</p>
+            </section>}
             {profileDirty && tab !== tabs[1] && (
               <section className="panel context-note">
                 <Icon name="profile" />
@@ -1141,7 +1165,7 @@ export default function App() {
                     </section>
                     <section className="panel">
                       <div className="panel-heading">
-                        <h2>Progress for {target}</h2>
+                        <h2>Progress for {role?.name || target}</h2>
                         <span className="badge">
                           {chartHistory.length > 1
                             ? `${chartHistory.length} milestones`
@@ -1156,7 +1180,7 @@ export default function App() {
                             role="img"
                             aria-label="Recorded skill coverage over time, for the selected career"
                           >
-                            <title>Recorded skill coverage for {target}</title>
+                            <title>Recorded skill coverage for {role?.name || target}</title>
                             <desc>
                               {chartHistory
                                 .map((x) => `${dateLabel(x.date)}: ${x.score}%`)
@@ -1251,7 +1275,7 @@ export default function App() {
                         <h2>Career readiness</h2>
                         <Icon name="analysis" />
                       </div>
-                      <p className="career-name">{target}</p>
+                      <p className="career-name">{state.profile.comparisonCareerId ? role?.name : target}</p>
                       <strong
                         className={`score ${!a ? "score-unavailable" : ""}`}
                       >
@@ -1401,7 +1425,7 @@ export default function App() {
                     </p>
                   </div>
                 )}
-                <div className="equal-grid">
+                <div className="equal-grid academic-context-grid">
                   <section className="panel">
                     <div className="panel-heading">
                       <h2>Academic details</h2>
@@ -1474,101 +1498,81 @@ export default function App() {
                       <h2>Career direction</h2>
                       <Icon name="recommendations" />
                     </div>
-                    <label>
-                      Target career
-                      <input
-                        list="career-suggestions"
-                        maxLength={120}
-                        autoComplete="off"
-                        placeholder="e.g. Backend Developer"
-                        value={profile.careerTitle || ""}
-                        onChange={(e) => {
-                          const title = e.target.value;
-                          const match = catalog.careers.find(
-                            (r) =>
-                              r.name.toLowerCase() ===
-                              title.trim().toLowerCase(),
-                          );
-                          setProfile({
-                            ...profile,
-                            careerTitle: title,
-                            careerId: match?.id || "",
-                          });
-                        }}
-                      />
-                      <datalist id="career-suggestions">
-                        {catalog.careers.map((r) => (
-                          <option key={r.id} value={r.name} />
-                        ))}
-                      </datalist>
-                    </label>
-                    <label>
-                      Skills assessed against
-                      <select
-                        value={profile.careerId}
-                        onChange={(e) =>
-                          setProfile({
-                            ...profile,
-                            careerId: e.target.value,
-                            careerTitle:
-                              profile.careerTitle?.trim() ||
-                              catalog.careers.find(
-                                (r) => r.id === e.target.value,
-                              )?.name ||
-                              "",
-                          })
-                        }
-                      >
-                        <option value="">Select an assessment profile</option>
-                        {catalog.careers.map((r) => (
-                          <option key={r.id} value={r.id}>
-                            {r.name}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                    <p className="panel-note">
-                      Keep your own career title. Confirm the profile whose
-                      skills should be used for analysis.
-                      {!profile.careerId &&
-                        profile.careerTitle &&
-                        " You can save your goal now; readiness will be available once an assessment profile is selected."}
-                    </p>
+                    <CareerPicker
+                      careers={catalog.careers}
+                      value={profile.careerTitle || ""}
+                      onChange={(careerTitle, careerId) =>
+                        setProfile({ ...profile, careerTitle, careerId,
+                          comparisonCareerId: normalizeCareerTitle(careerTitle) === normalizeCareerTitle(profile.careerTitle) ? profile.comparisonCareerId : undefined })
+                      }
+                    />
                     {!profile.careerId && profile.careerTitle?.trim() && (
                       <div style={{ marginTop: "0.75rem" }}>
                         <button
                           type="button"
                           className="button button-secondary"
-                          disabled={busy || !config?.geminiConfigured}
+                          disabled={busy}
                           onClick={() =>
                             void action("/api/career/retrieve", "POST", {
                               careerTitle: profile.careerTitle?.trim(),
                             })
                           }
                         >
-                          Retrieve skills with AI{" "}
+                          Find official career profile{" "}
                           <Icon name="recommendations" />
                         </button>
                       </div>
                     )}
-                    {!profile.careerId && state.retrievedCareer && (
-                      <div
-                        className="panel-note"
-                        style={{ marginTop: "0.75rem" }}
-                      >
-                        <p>
-                          <strong>
-                            {state.retrievedCareer.canonicalTitle} (Gemini
-                            fallback — {state.retrievedCareer.skills.length}{" "}
-                            technical skills):
-                          </strong>{" "}
-                          {state.retrievedCareer.skills
-                            .map((s) => s.name)
-                            .join(", ")}
-                        </p>
-                        {state.retrievedCareer.malaysianContextNote && (
-                          <p>{state.retrievedCareer.malaysianContextNote}</p>
-                        )}
+                    {!profile.careerId && state.relatedProfiles &&
+                      normalizeCareerTitle(state.relatedProfiles.query) === normalizeCareerTitle(profile.careerTitle) &&
+                      <RelatedProfiles result={state.relatedProfiles} careers={catalog.careers} skills={catalog.skills}
+                        selected={profile.comparisonCareerId} busy={busy}
+                        onRetry={() => void action("/api/career/related", "POST", {careerTitle: profile.careerTitle?.trim()})}
+                        onSelect={careerId => void action("/api/career/comparison", "POST", {profile, careerId})} />}
+                    {profile.comparisonCareerId && <div className="panel-note">
+                      <p>Selected profile: <strong>{catalog.careers.find(career => career.id === profile.comparisonCareerId)?.name}</strong></p>
+                      <button type="button" className="button button-quiet" disabled={busy}
+                        onClick={() => void action("/api/career/comparison", "POST", {profile, careerId: ""})}>Remove comparison profile</button>
+                    </div>}
+                    {!profile.careerId && state.careerRetrievalQuery &&
+                      normalizeCareerTitle(profile.careerTitle) === normalizeCareerTitle(state.careerRetrievalQuery) &&
+                      ["needs_confirmation", "no_source_found"].includes(state.careerRetrievalOutcome || "") && (
+                        <div className="panel-note" role="status">
+                          <p>{state.careerRetrievalStatus}</p>
+                          {!!state.careerSourceCandidates?.length && <>
+                            <p>These are different occupations. Choose one only if it matches your goal.</p>
+                            <div className="actions">{state.careerSourceCandidates.map(candidate => (
+                              <button key={candidate.code} className="button button-secondary" disabled={busy}
+                                onClick={() => void action("/api/career/retrieve", "POST", {
+                                  careerTitle: profile.careerTitle?.trim(), sourceCode: candidate.code,
+                                })}>Use {candidate.title}</button>
+                            ))}</div>
+                          </>}
+                        </div>
+                    )}
+                    {!profile.careerId && state.retrievedCareer?.verificationStatus === "source-checked" &&
+                      state.careerRetrievalOutcome === "source_checked" &&
+                      (normalizeCareerTitle(profile.careerTitle) === normalizeCareerTitle(state.retrievedCareer.canonicalTitle) ||
+                        normalizeCareerTitle(profile.careerTitle) === normalizeCareerTitle(state.careerRetrievalQuery)) && (
+                      <div className="panel-note">
+                        <p><strong>{state.retrievedCareer.canonicalTitle}</strong></p>
+                        <p role="status">{state.retrievedCareer.reviewStatus === "approved"
+                          ? "Source checked and reviewed."
+                          : state.retrievedCareer.reviewStatus === "rejected" ? "This profile was rejected during review."
+                          : state.retrievedCareer.verificationStatus === "source-checked"
+                          ? "Official source checked. Awaiting human review before analysis."
+                          : "This older profile has no verified source. Find an official profile before using it."}
+                          {state.careerRetrievalCached ? " Loaded from the shared catalogue." : ""}</p>
+                        {state.retrievedCareer.sources?.map(source => (
+                          <p key={source.url}><a href={source.url} target="_blank" rel="noreferrer">{source.provider} · {source.occupationCode} · {source.occupationTitle}</a></p>
+                        ))}
+                        <details><summary>Review source evidence</summary>
+                          <ul>{state.retrievedCareer.skills.map(skill => (
+                            <li key={skill.id}><strong>{skill.name}</strong>
+                              {skill.evidence?.map(evidence => <p key={evidence.statementIndex}>{evidence.quote}</p>)}
+                            </li>
+                          ))}</ul>
+                        </details>
                       </div>
                     )}
                   </section>
@@ -1747,11 +1751,11 @@ export default function App() {
                       <dd>{target}</dd>
                     </div>
                     <div>
-                      <dt>Assessment profile</dt>
+                      <dt>{state.profile.comparisonCareerId ? "Comparison profile" : "Assessment profile"}</dt>
                       <dd>
                         {role?.name ||
                           (state.retrievedCareer
-                            ? `${state.retrievedCareer.canonicalTitle} (Gemini fallback)`
+                            ? `${state.retrievedCareer.canonicalTitle} (source profile)`
                             : "Not selected")}
                       </dd>
                     </div>
@@ -2253,7 +2257,7 @@ export default function App() {
                   </div>
                 </section>
                 {state.planCareerId &&
-                  state.planCareerId !== state.profile.careerId && (
+                  state.planCareerId !== effectiveCareerId && (
                     <section className="panel context-note">
                       <Icon name="alert" />
                       <p>

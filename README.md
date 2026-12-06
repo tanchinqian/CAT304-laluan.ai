@@ -2,7 +2,7 @@
 
 Help USM computing students choose courses relevant to a target career. Students save completed courses, analyse their CLOs against a sourced career vocabulary, inspect skill evidence, select recommendations and track completion.
 
-The catalogue has 47 courses from the three USM 2026/27 programmes. This Hz integration expands it to 30 careers and 31 skill concepts; the added occupational profiles still need traceable source verification. Unknown titles can request a Gemini-generated technical profile, currently used for suggestions only, without aggregate readiness or recommendations. This is generation, not source-verified retrieval. Coverage measures recorded learning exposure, not proficiency. See [current integration status](PROGRESS.md) and [earlier source baseline](docs/career-data.md).
+The catalogue has 47 courses from the three USM 2026/27 programmes. This Hz integration expands it to 30 careers and 31 skill concepts; the added occupational profiles still need traceable source verification. Unknown titles can search official eMASCO profiles. Source statements are fetched and quotations checked before the result is cached in PostgreSQL. Related occupations require confirmation and extracted profiles require human review. Approved custom profiles currently support NLP suggestions only, without aggregate readiness or recommendations. See [retrieval and review steps](docs/CAREER_RETRIEVAL.md). Coverage measures recorded learning exposure, not proficiency. See [current integration status](PROGRESS.md) and [earlier source baseline](docs/career-data.md).
 
 ## Stack and folders
 
@@ -89,4 +89,4 @@ npm.cmd run build:web
 
 The optional HTTP test is skipped without `API_TEST_URL`. `npm.cmd run test:browser` expects the legacy test catalogue and a dedicated development API, not the default USM demo. See [verification setup](docs/setup.md#checks-and-collaboration) before running fixture workflows.
 
-Start agent work at [AGENTS.md](AGENTS.md). The [collaboration plan](docs/COLLABORATION.md) defines demo scope, four-person ownership, task order and worktrees. [CONTRACTS](docs/CONTRACTS.md) records shared interfaces. [PROGRESS](PROGRESS.md) records current checks and open work. [Security review](docs/SECURITY.md) records dependency findings and official advisories. The detailed module/use-case baseline remains in [agent.md](agent.md).
+Start agent work at [AGENTS.md](AGENTS.md). The [collaboration plan](docs/COLLABORATION.md) defines demo scope, four-person ownership, task order and worktrees. [CONTRACTS](docs/CONTRACTS.md) records shared interfaces. [Career retrieval](docs/CAREER_RETRIEVAL.md) specifies title matching, source verification and repeatable profile versions, with implementation status marked. [PROGRESS](PROGRESS.md) records current checks and open work. [Security review](docs/SECURITY.md) records dependency findings and official advisories. The detailed module/use-case baseline remains in [agent.md](agent.md).
