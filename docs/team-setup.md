@@ -22,7 +22,7 @@ The frontend calls Express on port 4000. Express connects to PostgreSQL on port 
 ## 2. Install the tools
 
 - [Git for Windows](https://git-scm.com/downloads/win).
-- [Node.js](https://nodejs.org/en/download): version **24.12 or later** to satisfy the current Firebase dependency requirements. npm is included.
+- [Node.js](https://nodejs.org/en/download): use the version in `.node-version` (**24.23.0 LTS** at this review; dependency minimum 24.12). npm is included. Recheck security releases before delivery.
 - [Python](https://www.python.org/downloads/windows/): **3.12 or 3.13** is recommended for this project's NLP dependencies. Enable the Python launcher/PATH option during installation if offered.
 - [Docker Desktop](https://docs.docker.com/desktop/setup/install/windows-install/): use its Linux-container/WSL 2 setup and open Docker Desktop before starting the database.
 
@@ -105,9 +105,9 @@ The schema and example data are in Git. The running database files, passwords an
 
 ### Web configuration — shared team values
 
-The team's Firebase web configuration is already filled in `.env.example`. Copying that template in step 4 supplies `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_APP_ID` and `FIREBASE_PROJECT_ID` for `cat304-89545`. These identify the web app; they do not provide Admin SDK or Gemini access.
+The Firebase web fields in `.env.example` are blank. Obtain `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID` and `VITE_FIREBASE_APP_ID` from the coordinator for `cat304-89545`. `FIREBASE_PROJECT_ID` is already supplied in the template. Web configuration identifies the app; it does not provide Admin SDK or Gemini access.
 
-If you already have a `.env`, copy only those shared settings from the updated template and preserve your own private paths and keys. The coordinator can verify the web values under **Firebase Console → Project settings → General → Your apps** and should restrict the Firebase web API key to its intended Firebase services. See [Firebase's explanation of web API keys](https://firebase.google.com/docs/projects/api-keys).
+If you already have a `.env`, update only the necessary shared settings and preserve your own private paths and keys. The coordinator can verify the web values under **Firebase Console → Project settings → General → Your apps** and should restrict the Firebase web API key to its intended Firebase services. See [Firebase's explanation of web API keys](https://firebase.google.com/docs/projects/api-keys).
 
 The template keeps `AUTH_REQUIRED=false` for the credential-free development workspace. Complete the server-credential steps below and set `AUTH_REQUIRED=true` to use Firebase sign-in; prefilling web settings alone does not enable protected backend access.
 
@@ -154,7 +154,7 @@ SIMILARITY_THRESHOLD=0.55
 
 The NLP service downloads the model on its first start. Internet access and sufficient disk space are required. Allow the download and model-loading messages to finish before testing analysis. It can run on a CPU; a GPU is not required for the fixture workflow.
 
-If you already have the model, set `SENTENCE_TRANSFORMER_MODEL` to its absolute local folder path. Do not copy another teammate's Windows path. Model weights are not included in Git. If the model cannot load, the service can still use phrase matching; semantic suggestions will be unavailable. Accepted catalogue mappings determine the readiness score, not unreviewed NLP suggestions.
+If you already have the model, set `SENTENCE_TRANSFORMER_MODEL` to its absolute local folder path. Do not copy another teammate's Windows path. Model weights are not included in Git. If the model cannot load, the service can still use phrase matching; semantic comparisons will be unavailable. For sourced careers, NLP course mappings drive both coverage and recommendations. See [current contracts](CONTRACTS.md).
 
 ## 8. Configure Gemini, or use the preview
 
@@ -176,6 +176,8 @@ Keep the Gemini key server-side. Each person's usage consumes the quota/billing 
 You can leave both Gemini variables blank and use **Preview without AI**. This produces a rule-based plan; it does not test the Gemini integration.
 
 ## 9. Run the application
+
+After pulling the source-verification changes, restart the frontend/API launcher. It creates the two career-profile cache tables and immutable-version guard automatically; do not delete or recreate the PostgreSQL volume. **Find official career profile** uses eMASCO, validates source evidence and saves a shared draft. An authorised teammate must review/approve it with the [review CLI](CAREER_RETRIEVAL.md#review-and-refresh-commands) before custom NLP suggestions can run. Custom aggregate scoring remains separate work.
 
 Keep Docker Desktop and the database running. Open two PowerShell terminals in the repository root.
 
@@ -220,7 +222,7 @@ Expected results:
 ### Website checks
 
 1. Register/sign in with your own account. The coordinator can confirm the account under **Firebase Authentication → Users**.
-2. In **Academic Profile**, choose a role and completed sample courses, then select **Save & analyse**.
+2. In **Academic Profile**, choose a supported career, programme and completed handbook courses, then select **Save & analyse**. The README supplies a reproducible example.
 3. Refresh the page. Your programme, career and course selections should remain.
 4. In **Skill-Gap Analysis**, inspect matched-skill evidence and missing skills.
 5. In **Recommendations**, inspect course/resource details and save selected activities.
@@ -228,7 +230,7 @@ Expected results:
 7. Mark a mapped activity Completed. Coverage should update; selecting a pending activity alone must not increase it.
 8. In **My Semester Timetable**, add/save a session. Conflicting recommendations stay visible with the overlapping course/time; missing schedule data shows **Timetable not checked**.
 
-The default course catalogue now uses the three USM 2026/27 handbooks: Software Engineering, Intelligent Computing and Computing Infrastructure. Programme selection filters its courses. Course-to-skill mappings still need review; readiness stays unavailable for completed courses awaiting that review. Career profiles and external-resource mappings remain illustrative, and class schedules are not included. See [source notes](../data/usm/2026-27/README.md). Reviewing these shared records is a project task, not a separate setup job for each teammate.
+The default catalogue uses the three USM 2026/27 handbooks: Software Engineering, Intelligent Computing and Computing Infrastructure. Programme selection filters courses. Two sourced eMASCO career vocabularies support actual NLP analysis; unknown careers remain unavailable. External-resource mappings remain illustrative and class schedules are not included. See [career-data limits](career-data.md) and [handbook source notes](../data/usm/2026-27/README.md). Independent mapping evaluation remains a shared project task.
 
 ### Code checks
 

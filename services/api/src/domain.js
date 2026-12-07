@@ -1,5 +1,6 @@
 const fs = require("node:fs");
 const path = require("node:path");
+const { findCatalogueCareer } = require("../../../shared/career-titles.mjs");
 const catalog = JSON.parse(
   fs.readFileSync(
     process.env.CATALOGUE_PATH || path.join(__dirname, "catalogue.json"),
@@ -12,6 +13,7 @@ const items = [
 ];
 const itemById = (id) => items.find((x) => x.id === id);
 const unique = (xs) => [...new Set(xs)];
+const careerIdFor = profile => profile.careerId || profile.comparisonCareerId || "";
 const days = [
   "Monday",
   "Tuesday",
@@ -114,7 +116,7 @@ function mappingsPending(state) {
   );
 }
 function coverage(state) {
-  const role = catalog.careers.find((x) => x.id === state.profile.careerId);
+  const role = catalog.careers.find((x) => x.id === careerIdFor(state.profile));
   if (role?.source && state.nlpMappings?.careerId !== role.id) return null;
   if (!role?.skills.length || mappingsPending(state)) return null;
   const required = unique(role.skills),
@@ -157,7 +159,7 @@ function coverage(state) {
   };
 }
 function mappedSkills(item, state) {
-  const role = catalog.careers.find(r => r.id === state.profile.careerId);
+  const role = catalog.careers.find(r => r.id === careerIdFor(state.profile));
   if (!role?.source) return item.skills;
   return unique((state.nlpMappings?.courses[item.id] || []).map(m => m.skillId));
 }
@@ -194,7 +196,7 @@ function conflicts(item, state) {
 }
 function recommendations(state) {
   const a = state.analysis;
-  if (!a || a.careerId !== state.profile.careerId) return [];
+  if (!a || a.careerId !== careerIdFor(state.profile)) return [];
   const completed = unique([
     ...state.profile.courses,
     ...Object.keys(state.activities).filter(
@@ -248,7 +250,7 @@ function validateProfile(p) {
   );
   check(
     p.careerTitle === undefined ||
-      (typeof p.careerTitle === "string" && p.careerTitle.trim().length <= 120),
+      (typeof p.careerTitle === "string" && p.careerTitle.normalize("NFKC").trim().replace(/\s+/g, " ").length <= 120),
     "Career title must be at most 120 characters.",
   );
   check(
@@ -257,14 +259,14 @@ function validateProfile(p) {
       p.courses.every((id) => catalog.courses.some((x) => x.id === id)),
     "Choose courses from the catalogue.",
   );
+  const titleSupplied = p.careerTitle !== undefined;
+  const career = titleSupplied ? findCatalogueCareer(p.careerTitle, catalog.careers) : null;
   return {
     programme: p.programme.trim(),
     year: p.year,
-    careerId: p.careerId,
+    careerId: titleSupplied ? career?.id || "" : p.careerId,
     courses: unique(p.courses),
-    ...(p.careerTitle === undefined
-      ? {}
-      : { careerTitle: p.careerTitle.trim() }),
+    ...(titleSupplied ? { careerTitle: career?.name || p.careerTitle.normalize("NFKC").trim().replace(/\s+/g, " ") } : {}),
   };
 }
 function validateGoal(goal) {
@@ -455,5 +457,6 @@ module.exports = {
   validatePlan,
   localPlan,
   check,
+  careerIdFor,
   days,
 };

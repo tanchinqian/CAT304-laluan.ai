@@ -41,6 +41,33 @@ class MatchRequest(BaseModel):
     aliases: dict[str, list[str]] = Field(default_factory=dict)
 
 
+class RelatedProfile(BaseModel):
+    id: str = Field(min_length=1, max_length=120)
+    text: str = Field(min_length=1, max_length=2000)
+
+
+class RelatedProfilesRequest(BaseModel):
+    query: str = Field(min_length=3, max_length=120)
+    profiles: list[RelatedProfile] = Field(min_length=1, max_length=100)
+
+
+@app.post("/related-profiles")
+def related_profiles(request: RelatedProfilesRequest):
+    threshold = 0.35
+    result = {"available": model is not None, "profiles": [],
+              "model": model_name, "threshold": threshold}
+    if model is None or not request.query.strip():
+        return result
+    vectors = model.encode([request.query, *[p.text for p in request.profiles]],
+                           convert_to_tensor=True, normalize_embeddings=True)
+    scores = util.cos_sim(vectors[0], vectors[1:])[0]
+    ranked = [{"id": profile.id, "score": round(float(scores[i].item()), 4)}
+              for i, profile in enumerate(request.profiles)
+              if float(scores[i].item()) >= threshold]
+    result["profiles"] = sorted(ranked, key=lambda row: (-row["score"], row["id"]))[:3]
+    return result
+
+
 @app.get("/health")
 def health():
     return {"status": "ok", "phraseMatcher": "spacy", "embeddingAvailable": model is not None,

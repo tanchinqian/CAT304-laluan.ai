@@ -1,6 +1,6 @@
 # laluan.ai project guide
 
-Updated 3 December 2026.
+Module baseline updated 3 December 2026. For current agent workflow and collaboration rules, start with [AGENTS.md](AGENTS.md); current setup, contracts and status are in README.md, docs/CONTRACTS.md and PROGRESS.md.
 
 ## Project and end goal
 
@@ -97,7 +97,7 @@ Overlaps must be rejected by both the client and API. Adjacent intervals are all
 - Current sourced occupational coverage consists of Software Developer and Systems Developer from KESUMA eMASCO. Source details and interpretation limits are recorded in docs/career-data.md.
 - English skill labels are project paraphrases of the Malay source. Composite requirements are split into concepts. The selected technical vocabulary determines the denominator.
 - Data Analyst retains its identifier but has no active verified skill set. It cannot currently supply a valid analysis denominator.
-- Unknown career titles can be saved. Searching approved sources, resolving unfamiliar occupations and validating newly retrieved profiles are not implemented.
+- Unknown career titles can be saved. Custom retrieval now searches eMASCO, validates fetched technical statements, caches immutable profiles and requires explicit confirmation for related occupations plus human review before NLP suggestions. Custom aggregate readiness/recommendations remain unimplemented. See docs/CAREER_RETRIEVAL.md for the implemented review/cache workflow.
 - Course descriptions are stored, but the current matching request sends CLOs. Do not claim description matching without implementing and testing it.
 - External-resource records remain illustrative and currently do not supply mappings for the new sourced technical vocabulary.
 - Semester offering sessions and handbook prerequisites remain untranscribed. Their absence does not establish availability or prerequisite satisfaction.
@@ -164,7 +164,7 @@ Minimum acceptance requires a real saved-profile → NLP → matched/missing ski
 
 ## Guide maintenance
 
-Keep this guide aligned with implementation. Older entries in plan.md, README.md and validation notes describe earlier mapping-based behaviour. Verify the current code and latest tests before repeating those claims.
+Keep this module guide aligned with implementation. Older entries in plan.md and validation notes describe earlier mapping-based behaviour. Verify current code, docs/CONTRACTS.md and PROGRESS.md before repeating those claims. Keep setup commands in README.md authoritative when guides differ.
 
 Complete requested work within scope, preserve the use-case baseline and report decisions and limitations clearly. Commit or push only when the user requests it.
 

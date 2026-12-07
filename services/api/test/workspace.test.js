@@ -9,7 +9,7 @@ process.env.DATABASE_URL = "";
 process.env.GEMINI_API_KEY = "";
 const D = require("../src/domain");
 
-test("custom career titles preserve the confirmed assessment profile and reject invalid input", () => {
+test("profile titles resolve canonical careers and clear stale assessment IDs for custom titles", () => {
   const p = {
     programme: "Computing",
     year: "2",
@@ -18,15 +18,27 @@ test("custom career titles preserve the confirmed assessment profile and reject 
     courses: ["DEMO101"],
   };
   assert.equal(D.validateProfile(p).careerTitle, "Backend Developer");
-  assert.equal(D.validateProfile(p).careerId, "software");
+  assert.equal(D.validateProfile(p).careerId, "");
   const s = D.initial();
   s.profile = D.validateProfile(p);
+  assert.equal(D.coverage(s), null);
+  s.profile = D.validateProfile({ ...p, careerTitle: " SOFTWARE   DEVELOPER " });
+  assert.equal(s.profile.careerId, "software");
+  assert.equal(s.profile.careerTitle, "Software developer");
   assert.equal(D.coverage(s).score, 25);
+  assert.equal(D.validateProfile({ ...p, careerId: "data", careerTitle: "software_developer" }).careerId, "software");
+  assert.equal(D.validateProfile({ ...p, careerTitle: "" }).careerId, "");
+  const { careerTitle, ...idOnly } = p;
+  assert.equal(D.validateProfile(idOnly).careerId, "software");
   s.profile = D.validateProfile({ ...p, careerId: "" });
   assert.equal(s.profile.careerTitle, "Backend Developer");
   assert.equal(D.coverage(s), null);
   assert.throws(
     () => D.validateProfile({ ...p, careerTitle: "x".repeat(121) }),
+    /120/,
+  );
+  assert.throws(
+    () => D.validateProfile({ ...p, careerTitle: "\uFB03".repeat(50) }),
     /120/,
   );
   assert.throws(
@@ -102,8 +114,10 @@ test("custom goals persist; weekly targets do not change coverage; dated complet
     assert.equal(state.profile.careerTitle, "Backend Developer");
     assert.match(state.analysisStatus, /target career/);
     await change("/api/profile", "PUT", {
-      profile: { ...state.profile, careerId: "software" },
+      profile: { ...state.profile, careerId: "", careerTitle: " SOFTWARE   DEVELOPER " },
     });
+    assert.equal(state.profile.careerId, "software");
+    assert.equal(state.profile.careerTitle, "Software developer");
     assert.equal(state.analysis.score, 25);
     const snapshotCount = state.snapshots.length;
     await change("/api/goal", "PUT", {
@@ -146,7 +160,7 @@ test("custom goals persist; weekly targets do not change coverage; dated complet
     const saved = await originalFetch(base + "/api/workspace", {
       headers: { "x-dev-session": session },
     }).then((r) => r.json());
-    assert.equal(saved.profile.careerTitle, "Backend Developer");
+    assert.equal(saved.profile.careerTitle, "Software developer");
     assert.deepEqual(saved.weeklyGoal, { target: 3, weekStart: "2026-11-23" });
     const other = await originalFetch(base + "/api/workspace", {
       headers: { "x-dev-session": randomUUID() },
