@@ -2719,3 +2719,104 @@ select {
     scroll-behavior: auto !important;
   }
 }
+
+/* Editorial monochrome fine-line background sketches */
+.sketch-host {
+  position: relative;
+  overflow: hidden;
+}
+
+.sketch-host > :not(.bg-sketch) {
+  position: relative;
+  z-index: 1;
+}
+
+.bg-sketch {
+  position: absolute;
+  pointer-events: none;
+  user-select: none;
+  z-index: 0;
+  color: var(--ink);
+  opacity: 0.075;
+  display: block;
+}
+
+.bg-sketch--header-right {
+  right: 168px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 210px;
+  height: auto;
+  opacity: 0.065;
+}
+
+.bg-sketch--top-right {
+  top: -14px;
+  right: -12px;
+  width: 210px;
+  height: auto;
+}
+
+.bg-sketch--top-left {
+  top: -16px;
+  left: -16px;
+  width: 192px;
+  height: auto;
+  opacity: 0.06;
+}
+
+.bg-sketch--bottom-right {
+  bottom: -16px;
+  right: -14px;
+  width: 200px;
+  height: auto;
+}
+
+.bg-sketch--bottom-left {
+  bottom: -16px;
+  left: -14px;
+  width: 200px;
+  height: auto;
+}
+
+.bg-sketch--soft {
+  opacity: 0.055;
+}
+
+.auth-panel .bg-sketch--bottom-right {
+  width: 220px;
+  right: -20px;
+  bottom: -22px;
+  opacity: 0.07;
+}
+
+.auth-panel .bg-sketch--top-left {
+  width: 176px;
+  left: -24px;
+  top: -22px;
+  opacity: 0.055;
+}
+
+.readiness-panel .bg-sketch--bottom-right {
+  width: 184px;
+  right: -16px;
+  bottom: -18px;
+  opacity: 0.07;
+}
+
+.empty-state .bg-sketch {
+  width: 216px;
+  opacity: 0.07;
+}
+
+@media (max-width: 768px) {
+  .bg-sketch--header-right,
+  .bg-sketch--top-left,
+  .bg-sketch--bottom-left {
+    display: none;
+  }
+  .bg-sketch {
+    width: 148px;
+    opacity: 0.055;
+  }
+}

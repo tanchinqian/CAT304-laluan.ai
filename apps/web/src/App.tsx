@@ -12,6 +12,7 @@ import {
 } from "@firebase/auth";
 import { firebaseAuth } from "./firebase";
 import { Icon } from "./Icon";
+import { BackgroundSketch, type SketchVariant } from "./BackgroundSketches";
 
 type Session = {
   course: string;
@@ -181,6 +182,14 @@ const icons = [
   "plan",
   "calendar",
 ] as const;
+const tabSketches: SketchVariant[] = [
+  "compass",
+  "notebook",
+  "magnifying",
+  "compass",
+  "roadmap",
+  "skilltree",
+];
 const weekdays = [
   "Monday",
   "Tuesday",
@@ -827,7 +836,9 @@ export default function App() {
           </section>
         )}
         {!state && !busy && authReady && (
-          <section className="panel auth-panel">
+          <section className="panel auth-panel sketch-host">
+            <BackgroundSketch variant="notebook" placement="top-left" />
+            <BackgroundSketch variant="graduation" placement="bottom-right" />
             <div className="page-heading">
               <Icon name="profile" />
               <h1>
@@ -910,7 +921,11 @@ export default function App() {
         )}
         {state && catalog && (
           <div className="content" aria-busy={busy}>
-            <header className="page-header">
+            <header className="page-header sketch-host">
+              <BackgroundSketch
+                variant={tabSketches[tabs.indexOf(tab)] || "compass"}
+                placement="header-right"
+              />
               <div>
                 <div className="page-heading">
                   <Icon name={icons[tabs.indexOf(tab)]} />
@@ -1084,7 +1099,11 @@ export default function App() {
                 </section>
                 <div className="workspace-grid">
                   <div className="main-column">
-                    <section className="panel">
+                    <section className="panel sketch-host">
+                      <BackgroundSketch
+                        variant="roadmap"
+                        placement="bottom-right"
+                      />
                       <div className="panel-heading">
                         <h2>Continue learning</h2>
                         <span className="badge">{activeIds.length} active</span>
@@ -1163,7 +1182,12 @@ export default function App() {
                         </div>
                       )}
                     </section>
-                    <section className="panel">
+                    <section className="panel sketch-host">
+                      <BackgroundSketch
+                        variant="compass"
+                        placement="top-right"
+                        className="bg-sketch--soft"
+                      />
                       <div className="panel-heading">
                         <h2>Progress for {role?.name || target}</h2>
                         <span className="badge">
@@ -1306,7 +1330,11 @@ export default function App() {
                     </section>
                   </div>
                   <div className="side-column">
-                    <section className="panel readiness-panel">
+                    <section className="panel readiness-panel sketch-host">
+                      <BackgroundSketch
+                        variant="graduation"
+                        placement="bottom-right"
+                      />
                       <div className="panel-heading">
                         <h2>Career readiness</h2>
                         <Icon name="analysis" />
@@ -1349,7 +1377,11 @@ export default function App() {
                         </p>
                       )}
                     </section>
-                    <section className="panel">
+                    <section className="panel sketch-host">
+                      <BackgroundSketch
+                        variant="deskclock"
+                        placement="bottom-right"
+                      />
                       <div className="panel-heading">
                         <h2>This week</h2>
                         <Icon name="check" />
@@ -1406,7 +1438,11 @@ export default function App() {
                         Counts activities you mark completed this week.
                       </p>
                     </section>
-                    <section className="panel">
+                    <section className="panel sketch-host">
+                      <BackgroundSketch
+                        variant="skilltree"
+                        placement="bottom-right"
+                      />
                       <div className="panel-heading">
                         <h2>Semester checks</h2>
                         <Icon name="calendar" />
@@ -1464,7 +1500,8 @@ export default function App() {
                   </div>
                 )}
                 <div className="equal-grid academic-context-grid">
-                  <section className="panel">
+                  <section className="panel sketch-host">
+                    <BackgroundSketch variant="books" placement="bottom-right" />
                     <div className="panel-heading">
                       <h2>Academic details</h2>
                       <Icon name="profile" />
@@ -1776,7 +1813,8 @@ export default function App() {
             )}
             {tab === tabs[2] && (
               <>
-                <section className="panel">
+                <section className="panel sketch-host">
+                  <BackgroundSketch variant="notebook" placement="top-right" />
                   <div className="panel-heading">
                     <h2>Analysis inputs</h2>
                     <span className={`badge ${a ? "badge-success" : ""}`}>
@@ -1893,7 +1931,12 @@ export default function App() {
                   </details>
                 </section>
                 {!a ? (
-                  <section className="panel empty-state">
+                  <section className="panel empty-state sketch-host">
+                    <BackgroundSketch variant="books" placement="bottom-left" />
+                    <BackgroundSketch
+                      variant="magnifying"
+                      placement="bottom-right"
+                    />
                     <Icon name="analysis" />
                     <h2>Coverage is not available yet</h2>
                     <p>
@@ -1932,7 +1975,11 @@ export default function App() {
                       </button>
                     </section>
                     <div className="equal-grid">
-                      <section className="panel">
+                      <section className="panel sketch-host">
+                        <BackgroundSketch
+                          variant="graduation"
+                          placement="bottom-right"
+                        />
                         <div className="panel-heading">
                           <h2>Matched Skills</h2>
                           <span className="badge badge-success">
@@ -1980,7 +2027,11 @@ export default function App() {
                           </details>
                         ))}
                       </section>
-                      <section className="panel">
+                      <section className="panel sketch-host">
+                        <BackgroundSketch
+                          variant="compass"
+                          placement="bottom-right"
+                        />
                         <div className="panel-heading">
                           <h2>Missing Skills</h2>
                           <span className="badge">{a.missing.length}</span>
@@ -2022,7 +2073,8 @@ export default function App() {
                   </>
                 )}
 
-                <section className="panel">
+                <section className="panel sketch-host">
+                  <BackgroundSketch variant="books" placement="top-right" />
                   <div className="panel-heading">
                     <h2>Course matching details</h2>
                   </div>
@@ -2132,7 +2184,11 @@ export default function App() {
                   </label>
                 </section>
                 {!a && (
-                  <section className="panel context-note">
+                  <section className="panel context-note sketch-host">
+                    <BackgroundSketch
+                      variant="compass"
+                      placement="bottom-right"
+                    />
                     <Icon name="analysis" />
                     <div>
                       <h2>Run skill-gap analysis first</h2>
@@ -2151,7 +2207,11 @@ export default function App() {
                   </section>
                 )}
                 {a && !recommendations.length && (
-                  <section className="panel empty-state">
+                  <section className="panel empty-state sketch-host">
+                    <BackgroundSketch
+                      variant="magnifying"
+                      placement="bottom-right"
+                    />
                     <Icon name="search" />
                     <h2>No matching learning</h2>
                     <p>
@@ -2177,7 +2237,8 @@ export default function App() {
                   </section>
                 )}
                 {recommendations.length > 0 && (
-                  <section className="panel">
+                  <section className="panel sketch-host">
+                    <BackgroundSketch variant="compass" placement="top-right" />
                     <div className="panel-heading">
                       <h2>Learning opportunities</h2>
                       <span className="badge">
@@ -2306,7 +2367,11 @@ export default function App() {
                     </section>
                   )}
                 {!a && (
-                  <section className="panel context-note">
+                  <section className="panel context-note sketch-host">
+                    <BackgroundSketch
+                      variant="compass"
+                      placement="bottom-right"
+                    />
                     <Icon name="analysis" />
                     <p>
                       {state.analysisStatus === "Not run"
@@ -2316,7 +2381,15 @@ export default function App() {
                   </section>
                 )}
                 {!planIds.length ? (
-                  <section className="panel empty-state">
+                  <section className="panel empty-state sketch-host">
+                    <BackgroundSketch
+                      variant="notebook"
+                      placement="bottom-left"
+                    />
+                    <BackgroundSketch
+                      variant="roadmap"
+                      placement="bottom-right"
+                    />
                     <Icon name="plan" />
                     <h2>Build your learning plan</h2>
                     <p>
@@ -2332,7 +2405,8 @@ export default function App() {
                     </button>
                   </section>
                 ) : (
-                  <section className="panel">
+                  <section className="panel sketch-host">
+                    <BackgroundSketch variant="roadmap" placement="top-right" />
                     <div className="panel-heading">
                       <h2>Learning activities</h2>
                       <label className="inline-label">
@@ -2648,7 +2722,11 @@ export default function App() {
                   </section>
                 )}
                 <div className="timetable-layout">
-                  <section className="panel">
+                  <section className="panel sketch-host">
+                    <BackgroundSketch
+                      variant="skilltree"
+                      placement="top-right"
+                    />
                     <div className="panel-heading">
                       <h2>Weekly schedule</h2>
                       <span className="badge">
@@ -2707,7 +2785,11 @@ export default function App() {
                       </ul>
                     )}
                   </section>
-                  <section className="panel">
+                  <section className="panel sketch-host">
+                    <BackgroundSketch
+                      variant="deskclock"
+                      placement="bottom-right"
+                    />
                     <div className="panel-heading">
                       <h2>Recommendation checks</h2>
                       <span className="badge">
