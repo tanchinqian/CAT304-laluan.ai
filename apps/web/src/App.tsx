@@ -1,5 +1,7 @@
 import TimetableGrid from "./TimetableGrid";
 import CareerPicker from "./CareerPicker";
+import RelatedProfiles, { type RelatedResult } from "./RelatedProfiles";
+import { normalizeCareerTitle } from "../../../shared/career-titles.mjs";
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import {
   createUserWithEmailAndPassword,
@@ -10,6 +12,7 @@ import {
 } from "@firebase/auth";
 import { firebaseAuth } from "./firebase";
 import { Icon } from "./Icon";
+import { BackgroundSketch, type SketchVariant } from "./BackgroundSketches";
 
 type Session = {
   course: string;
@@ -47,7 +50,7 @@ type Catalogue = {
     requirements: { courseId: string; category: string; credits: number }[];
   }[];
   skills: { id: string; name: string }[];
-  careers: { id: string; name: string; skills: string[] }[];
+  careers: { id: string; name: string; skills: string[]; source?: {framework: string; code?: string} }[];
   courses: Item[];
   resources: Item[];
 };
@@ -56,6 +59,7 @@ type Profile = {
   year: string;
   careerId: string;
   careerTitle?: string;
+  comparisonCareerId?: string;
   courses: string[];
   courseYears?: Record<string, string>;
 };
@@ -104,6 +108,31 @@ type Workspace = {
   semester: string;
   analysis: Analysis | null;
   analysisStatus: string;
+  retrievedCareer?: {
+    source: string;
+    requestedTitle?: string;
+    verificationStatus?: string;
+    reviewStatus?: string;
+    version?: string;
+    sources?: { url: string; provider: string; occupationCode: string; occupationTitle: string; retrievedAt: string }[];
+    canonicalTitle: string;
+    malaysianContextNote?: string;
+    skills: {
+      id: string;
+      name: string;
+      aliases: string[];
+      matchedCatalogue: boolean;
+      evidence?: {statementIndex: number; quote: string}[];
+    }[];
+    matchedSkillIds: string[];
+    retrievedAt?: string;
+  } | null;
+  careerRetrievalStatus?: string;
+  careerRetrievalOutcome?: string;
+  careerRetrievalQuery?: string;
+  careerRetrievalCached?: boolean;
+  careerSourceCandidates?: {code: string; title: string; url: string}[];
+  relatedProfiles?: RelatedResult;
   candidates: {
     matches: {
       name: string;
@@ -155,6 +184,14 @@ const icons = [
   "plan",
   "calendar",
 ] as const;
+const tabSketches: SketchVariant[] = [
+  "compass",
+  "notebook",
+  "magnifying",
+  "compass",
+  "roadmap",
+  "skilltree",
+];
 const weekdays = [
   "Monday",
   "Tuesday",
@@ -194,10 +231,14 @@ function dateLabel(value?: string, withTime = false) {
 }
 function normaliseProfile(p: Profile, c: Catalogue | null): Profile {
   return {
-    ...p,
+    programme: p.programme,
+    year: p.year,
+    careerId: p.careerId,
+    comparisonCareerId: p.comparisonCareerId,
     careerTitle:
-      (p.careerTitle ?? c?.careers.find((r) => r.id === p.careerId)?.name ?? "")
-        .replace(/^(Software developer|Data analyst) \(sample\)$/, "$1"),
+      p.careerTitle ?? c?.careers.find((r) => r.id === p.careerId)?.name ?? "",
+    courses: p.courses,
+    ...(p.courseYears === undefined ? {} : { courseYears: p.courseYears }),
   };
 }
 function profileInputs(profile: Profile) {
@@ -205,6 +246,7 @@ function profileInputs(profile: Profile) {
     programme: profile.programme,
     year: profile.year,
     careerId: profile.careerId,
+    comparisonCareerId: profile.comparisonCareerId ?? "",
     careerTitle: profile.careerTitle ?? "",
     courses: [...profile.courses].sort().map((id) => ({
       id,
@@ -334,7 +376,7 @@ export default function App() {
   );
   function accept(s: Workspace, c: Catalogue | null, path = "load") {
     setState(s);
-    if (path === "load" || path === "/api/profile")
+    if (path === "load" || path === "/api/profile" || path === "/api/career/comparison" || (path === "/api/career/retrieve" && ["source_checked", "matched_catalogue"].includes(s.careerRetrievalOutcome || "")))
       setProfile(normaliseProfile(s.profile, c));
     if (
       path === "load" ||
@@ -414,7 +456,14 @@ export default function App() {
         "Timetable saved and checked.",
       ],
       "/api/plan": ["Preparing your learning plan…", "Learning plan updated."],
-      "/api/goal": ["Saving weekly goal…", "Weekly goal saved."],
+      "/api/goal": ["Saving weekly goal…", "Weekly goal saved."
+      ],
+      "/api/career/retrieve": [
+        "Checking official career sources…",
+        "Career source check completed.",
+      ],
+      "/api/career/related": ["Finding related profiles…", "Related profiles updated."],
+      "/api/career/comparison": ["Saving comparison profile…", "Comparison profile updated. Your career goal is unchanged."],
     };
     setBusy(true);
     setFailed(false);
@@ -482,7 +531,8 @@ export default function App() {
     [...(catalog?.courses || []), ...(catalog?.resources || [])].find(
       (x) => x.id === id,
     );
-  const role = catalog?.careers.find((r) => r.id === state?.profile.careerId);
+  const effectiveCareerId = state?.profile.careerId || state?.profile.comparisonCareerId;
+  const role = catalog?.careers.find((r) => r.id === effectiveCareerId);
   const target =
     (state?.profile.careerTitle || role?.name || "Career goal not set")
       .replace(/^(Software developer|Data analyst) \(sample\)$/, "$1");
@@ -513,7 +563,7 @@ export default function App() {
     );
   const a = state?.analysis;
   const history =
-    state?.snapshots.filter((x) => x.careerId === state.profile.careerId) || [];
+    state?.snapshots.filter((x) => x.careerId === effectiveCareerId) || [];
   const reviewCourses = (state?.profile.courses || [])
     .map(item)
     .filter((course): course is Item => !!course);
@@ -552,13 +602,13 @@ export default function App() {
   const selectionsDirty =
     !!state &&
     JSON.stringify([...selected].sort()) !==
-      JSON.stringify(Object.keys(state.activities).sort());
+    JSON.stringify(Object.keys(state.activities).sort());
   const entryDirty =
     sessionFormOpen &&
     JSON.stringify(entry) !==
-      JSON.stringify(
-        editingSession === null ? blankSession() : sessions[editingSession],
-      );
+    JSON.stringify(
+      editingSession === null ? blankSession() : sessions[editingSession],
+    );
   const dirty = profileDirty || timetableDirty || selectionsDirty || entryDirty;
   useEffect(() => {
     if (!dirty) return;
@@ -594,9 +644,9 @@ export default function App() {
           ? x.conflicts?.some((c) => c.overlaps.length)
           : resourceSchedule === "unchecked"
             ? x.kind === "course" &&
-              x.conflicts?.some((c) => c.status === "Timetable not checked")
+            x.conflicts?.some((c) => c.status === "Timetable not checked")
             : x.kind === "course" &&
-              x.conflicts?.some((c) => c.status === "No conflict detected"))),
+            x.conflicts?.some((c) => c.status === "No conflict detected"))),
   );
   const planIds = [
     ...new Set([
@@ -660,8 +710,8 @@ export default function App() {
                 {x.prerequisiteStatus === "Not transcribed"
                   ? "Not verified yet"
                   : x.prerequisites
-                      .map((id) => item(id)?.name || id)
-                      .join(", ") || "None listed"}
+                    .map((id) => item(id)?.name || id)
+                    .join(", ") || "None listed"}
               </dd>
             </div>
           </dl>
@@ -818,7 +868,9 @@ export default function App() {
           </section>
         )}
         {!state && !busy && authReady && (
-          <section className="panel auth-panel">
+          <section className="panel auth-panel sketch-host">
+            <BackgroundSketch variant="notebook" placement="top-left" />
+            <BackgroundSketch variant="graduation" placement="bottom-right" />
             <div className="page-heading">
               <Icon name="profile" />
               <h1>
@@ -901,7 +953,11 @@ export default function App() {
         )}
         {state && catalog && (
           <div className="content" aria-busy={busy}>
-            <header className="page-header">
+            <header className="page-header sketch-host">
+              <BackgroundSketch
+                variant={tabSketches[tabs.indexOf(tab)] || "compass"}
+                placement="header-right"
+              />
               <div>
                 <div className="page-heading">
                   <Icon name={icons[tabs.indexOf(tab)]} />
@@ -948,15 +1004,7 @@ export default function App() {
                 {tab === tabs[2] && (
                   <button
                     className="button button-primary"
-                    disabled={
-                      busy ||
-                      !state.profile.careerId ||
-                      !(
-                        catalog.careers.find(
-                          (x) => x.id === state.profile.careerId,
-                        )?.skills.length
-                      )
-                    }
+                    disabled={busy || !state.profile.careerId}
                     onClick={() => void action("/api/analyze", "POST")}
                   >
                     Run Analysis <Icon name="analysis" />
@@ -1016,6 +1064,13 @@ export default function App() {
                 )}
               </div>
             </header>
+            {state.profile.comparisonCareerId && role && <section className="panel comparison-context">
+              <dl className="metadata">
+                <div><dt>Career goal</dt><dd>{target}</dd></div>
+                <div><dt>Comparison profile</dt><dd>{role.name}</dd></div>
+              </dl>
+              <p>Scores and recommendations use this profile’s skills.</p>
+            </section>}
             {profileDirty && tab !== tabs[1] && (
               <section className="panel context-note">
                 <Icon name="profile" />
@@ -1072,7 +1127,11 @@ export default function App() {
                 </section>
                 <div className="workspace-grid">
                   <div className="main-column">
-                    <section className="panel">
+                    <section className="panel sketch-host">
+                      <BackgroundSketch
+                        variant="roadmap"
+                        placement="bottom-right"
+                      />
                       <div className="panel-heading">
                         <h2>Continue learning</h2>
                         <span className="badge">{activeIds.length} active</span>
@@ -1151,9 +1210,14 @@ export default function App() {
                         </div>
                       )}
                     </section>
-                    <section className="panel">
+                    <section className="panel sketch-host">
+                      <BackgroundSketch
+                        variant="compass"
+                        placement="top-right"
+                        className="bg-sketch--soft"
+                      />
                       <div className="panel-heading">
-                        <h2>Progress for {target}</h2>
+                        <h2>Progress for {role?.name || target}</h2>
                         <span className="badge">
                           {chartHistory.length > 1
                             ? `${chartHistory.length} milestones`
@@ -1168,12 +1232,32 @@ export default function App() {
                             role="img"
                             aria-label="Recorded skill coverage over time, for the selected career"
                           >
-                            <title>Recorded skill coverage for {target}</title>
+                            <title>Recorded skill coverage for {role?.name || target}</title>
                             <desc>
                               {chartHistory
                                 .map((x) => `${dateLabel(x.date)}: ${x.score}%`)
                                 .join("; ")}
                             </desc>
+                            <defs>
+                              <linearGradient
+                                id="progress-area-fill"
+                                x1="0"
+                                y1="0"
+                                x2="0"
+                                y2="1"
+                              >
+                                <stop
+                                  offset="0%"
+                                  stopColor="var(--purple)"
+                                  stopOpacity="0.14"
+                                />
+                                <stop
+                                  offset="100%"
+                                  stopColor="var(--purple)"
+                                  stopOpacity="0"
+                                />
+                              </linearGradient>
+                            </defs>
                             {[0, 25, 50, 75, 100].map((n) => (
                               <g key={n}>
                                 <line
@@ -1187,10 +1271,21 @@ export default function App() {
                                 </text>
                               </g>
                             ))}
+                            <polygon
+                              fill="url(#progress-area-fill)"
+                              points={`42,150 ${chartHistory
+                                .map(
+                                  (h, i) =>
+                                    `${42 + (i * 578) / (chartHistory.length - 1)},${150 - h.score * 1.2}`,
+                                )
+                                .join(" ")} 620,150`}
+                            />
                             <polyline
                               fill="none"
                               stroke="var(--purple)"
-                              strokeWidth="2.5"
+                              strokeWidth="2.25"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
                               points={chartHistory
                                 .map(
                                   (h, i) =>
@@ -1198,19 +1293,24 @@ export default function App() {
                                 )
                                 .join(" ")}
                             />
-                            {chartHistory.map((h, i) => (
-                              <circle
-                                key={i}
-                                cx={42 + (i * 578) / (chartHistory.length - 1)}
-                                cy={150 - h.score * 1.2}
-                                r="4"
-                                fill="var(--deep)"
-                              >
-                                <title>
-                                  {dateLabel(h.date)}: {h.score}%
-                                </title>
-                              </circle>
-                            ))}
+                            {chartHistory.map((h, i) => {
+                              const isLatest = i === chartHistory.length - 1;
+                              return (
+                                <circle
+                                  key={i}
+                                  cx={42 + (i * 578) / (chartHistory.length - 1)}
+                                  cy={150 - h.score * 1.2}
+                                  r={isLatest ? 5 : 4}
+                                  fill={isLatest ? "var(--gold)" : "var(--purple)"}
+                                  stroke={isLatest ? "var(--deep)" : "#ffffff"}
+                                  strokeWidth="2"
+                                >
+                                  <title>
+                                    {dateLabel(h.date)}: {h.score}%
+                                  </title>
+                                </circle>
+                              );
+                            })}
                             <text x="42" y="180">
                               {dateLabel(chartHistory[0].date)}
                             </text>
@@ -1258,12 +1358,16 @@ export default function App() {
                     </section>
                   </div>
                   <div className="side-column">
-                    <section className="panel readiness-panel">
+                    <section className="panel readiness-panel sketch-host">
+                      <BackgroundSketch
+                        variant="graduation"
+                        placement="bottom-right"
+                      />
                       <div className="panel-heading">
                         <h2>Career readiness</h2>
                         <Icon name="analysis" />
                       </div>
-                      <p className="career-name">{target}</p>
+                      <p className="career-name">{state.profile.comparisonCareerId ? role?.name : target}</p>
                       <strong
                         className={`score ${!a ? "score-unavailable" : ""}`}
                       >
@@ -1278,7 +1382,9 @@ export default function App() {
                       </p>
                       {a && (
                         <div className="coverage-track">
-                          <span style={{ width: `${a.score}%` }} />
+                          <span
+                            style={{ transform: `scaleX(${a.score / 100})` }}
+                          />
                         </div>
                       )}
                       <button
@@ -1299,7 +1405,11 @@ export default function App() {
                         </p>
                       )}
                     </section>
-                    <section className="panel">
+                    <section className="panel sketch-host">
+                      <BackgroundSketch
+                        variant="deskclock"
+                        placement="bottom-right"
+                      />
                       <div className="panel-heading">
                         <h2>This week</h2>
                         <Icon name="check" />
@@ -1316,7 +1426,7 @@ export default function App() {
                           <div className="coverage-track">
                             <span
                               style={{
-                                width: `${Math.min(100, (weeklyCompleted / goal.target) * 100)}%`,
+                                transform: `scaleX(${Math.min(1, weeklyCompleted / goal.target)})`,
                               }}
                             />
                           </div>
@@ -1356,7 +1466,11 @@ export default function App() {
                         Counts activities you mark completed this week.
                       </p>
                     </section>
-                    <section className="panel">
+                    <section className="panel sketch-host">
+                      <BackgroundSketch
+                        variant="skilltree"
+                        placement="bottom-right"
+                      />
                       <div className="panel-heading">
                         <h2>Semester checks</h2>
                         <Icon name="calendar" />
@@ -1482,22 +1596,100 @@ export default function App() {
                         </div>
                       </div>
                       <div>
-                        <CareerPicker
-                          careers={catalog.careers}
-                          value={profile.careerTitle || ""}
-                          onChange={(careerTitle, careerId) =>
-                            setProfile({ ...profile, careerTitle, careerId })
-                          }
-                        />
-                        {((!profile.careerId && profile.careerTitle?.trim()) ||
-                          (profile.careerId &&
-                            !catalog.careers.find((x) => x.id === profile.careerId)
-                              ?.skills.length)) && (
+<CareerPicker
+                      careers={catalog.careers}
+                      value={profile.careerTitle || ""}
+                      onChange={(careerTitle, careerId) =>
+                        setProfile({ ...profile, careerTitle, careerId,
+                          comparisonCareerId: normalizeCareerTitle(careerTitle) === normalizeCareerTitle(profile.careerTitle) ? profile.comparisonCareerId : undefined })
+                      }
+                    />
+                    {!profile.careerId && profile.careerTitle?.trim() && (
+                      <>
+                        {!profile.comparisonCareerId && (
                           <p className="panel-note">
-                            This career can be saved. Skill analysis will be available
-                            when its required skills are added to the catalogue.
+                            This career can be saved. Skill analysis will be
+                            available when its required skills are added to the
+                            catalogue.
                           </p>
                         )}
+                        <div className="career-action-row">
+                          <button
+                            type="button"
+                            className="button button-secondary"
+                            disabled={busy}
+                            onClick={() =>
+                              void action("/api/career/retrieve", "POST", {
+                                careerTitle: profile.careerTitle?.trim(),
+                              })
+                            }
+                          >
+                            Find official career profile{" "}
+                            <Icon name="recommendations" />
+                          </button>
+                        </div>
+                      </>
+                    )}
+                    {!profile.careerId && state.relatedProfiles &&
+                      normalizeCareerTitle(state.relatedProfiles.query) === normalizeCareerTitle(profile.careerTitle) &&
+                      <RelatedProfiles result={state.relatedProfiles} careers={catalog.careers} skills={catalog.skills}
+                        selected={profile.comparisonCareerId} busy={busy}
+                        onRetry={() => void action("/api/career/related", "POST", {careerTitle: profile.careerTitle?.trim()})}
+                        onSelect={careerId => void action("/api/career/comparison", "POST", {profile, careerId})} />}
+                    {profile.comparisonCareerId && <div className="panel-note">
+                      <p>Selected profile: <strong>{catalog.careers.find(career => career.id === profile.comparisonCareerId)?.name}</strong></p>
+                      <button type="button" className="button button-quiet" disabled={busy}
+                        onClick={() => void action("/api/career/comparison", "POST", {profile, careerId: ""})}>Remove comparison profile</button>
+                    </div>}
+                    {!profile.careerId && state.careerRetrievalQuery &&
+                      normalizeCareerTitle(profile.careerTitle) === normalizeCareerTitle(state.careerRetrievalQuery) &&
+                      ["needs_confirmation", "no_source_found"].includes(state.careerRetrievalOutcome || "") && (
+                        <div className="panel-note" role="status">
+                          <p>{state.careerRetrievalStatus}</p>
+                          {!!state.careerSourceCandidates?.length && <>
+                            <p>These are different occupations. Choose one only if it matches your goal.</p>
+                            <div className="actions">{state.careerSourceCandidates.map(candidate => (
+                              <button key={candidate.code} type="button" className="button button-secondary" disabled={busy}
+                                onClick={() => void action("/api/career/retrieve", "POST", {
+                                  careerTitle: profile.careerTitle?.trim(), sourceCode: candidate.code,
+                                })}>Use {candidate.title}</button>
+                            ))}</div>
+                          </>}
+                        </div>
+                    )}
+                    {!profile.careerId && state.retrievedCareer?.verificationStatus === "source-checked" &&
+                      state.careerRetrievalOutcome === "source_checked" &&
+                      (normalizeCareerTitle(profile.careerTitle) === normalizeCareerTitle(state.retrievedCareer.canonicalTitle) ||
+                        normalizeCareerTitle(profile.careerTitle) === normalizeCareerTitle(state.careerRetrievalQuery)) && (
+                      <div className="panel-note">
+                        <p><strong>{state.retrievedCareer.canonicalTitle}</strong></p>
+                        <p role="status">{state.retrievedCareer.reviewStatus === "approved"
+                          ? "Source checked and reviewed."
+                          : state.retrievedCareer.reviewStatus === "rejected" ? "This profile was rejected during review."
+                          : state.retrievedCareer.verificationStatus === "source-checked"
+                          ? "Official source checked. Awaiting human review before analysis."
+                          : "This older profile has no verified source. Find an official profile before using it."}
+                          {state.careerRetrievalCached ? " Loaded from the shared catalogue." : ""}</p>
+                        {state.retrievedCareer.sources?.map(source => (
+                          <p key={source.url}><a href={source.url} target="_blank" rel="noreferrer">{source.provider} · {source.occupationCode} · {source.occupationTitle}</a></p>
+                        ))}
+                        <details><summary>Review source evidence</summary>
+                          <ul>{state.retrievedCareer.skills.map(skill => (
+                            <li key={skill.id}><strong>{skill.name}</strong>
+                              {skill.evidence?.map(evidence => <p key={evidence.statementIndex}>{evidence.quote}</p>)}
+                            </li>
+                          ))}</ul>
+                        </details>
+                      </div>
+                    )}
+                        {profile.careerId &&
+                          !catalog.careers.find((x) => x.id === profile.careerId)
+                            ?.skills.length && (
+                            <p className="panel-note">
+                              This career can be saved. Skill analysis will be available
+                              when its required skills are added to the catalogue.
+                            </p>
+                          )}
                       </div>
                     </div>
                   </section>
@@ -1551,7 +1743,7 @@ export default function App() {
                               <p>
                                 No courses found.{" "}
                                 {profile.programme ||
-                                !catalog.programmes?.length
+                                  !catalog.programmes?.length
                                   ? "Try another code or name."
                                   : "Select your programme first."}
                               </p>
@@ -1749,8 +1941,13 @@ export default function App() {
                       <dd>{target}</dd>
                     </div>
                     <div>
-                      <dt>Assessment profile</dt>
-                      <dd>{role?.name || "Not selected"}</dd>
+                      <dt>{state.profile.comparisonCareerId ? "Comparison profile" : "Assessment profile"}</dt>
+                      <dd>
+                        {role?.name ||
+                          (state.retrievedCareer
+                            ? `${state.retrievedCareer.canonicalTitle} (source profile)`
+                            : "Not selected")}
+                      </dd>
                     </div>
                     <div>
                       <dt>Completed courses</dt>
@@ -1829,11 +2026,11 @@ export default function App() {
                               <dt>Prerequisites</dt>
                               <dd>
                                 {reviewCourse.prerequisiteStatus ===
-                                "Not transcribed"
+                                  "Not transcribed"
                                   ? "Not verified yet"
                                   : reviewCourse.prerequisites
-                                      .map((id) => item(id)?.name || id)
-                                      .join(", ") || "None listed"}
+                                    .map((id) => item(id)?.name || id)
+                                    .join(", ") || "None listed"}
                               </dd>
                             </div>
                           </dl>
@@ -1848,7 +2045,12 @@ export default function App() {
                   </details>
                 </section>
                 {!a ? (
-                  <section className="panel empty-state">
+                  <section className="panel empty-state sketch-host">
+                    <BackgroundSketch variant="books" placement="bottom-left" />
+                    <BackgroundSketch
+                      variant="magnifying"
+                      placement="bottom-right"
+                    />
                     <Icon name="analysis" />
                     <h2>Coverage is not available yet</h2>
                     <p>
@@ -2062,7 +2264,8 @@ export default function App() {
                   </>
                 )}
 
-                <section className="panel">
+                <section className="panel sketch-host">
+                  <BackgroundSketch variant="books" placement="top-right" />
                   <div className="panel-heading">
                     <h2>Course matching details</h2>
                   </div>
@@ -2401,7 +2604,7 @@ export default function App() {
                   </div>
                 </section>
                 {state.planCareerId &&
-                  state.planCareerId !== state.profile.careerId && (
+                  state.planCareerId !== effectiveCareerId && (
                     <section className="panel context-note">
                       <Icon name="alert" />
                       <p>
@@ -2412,7 +2615,11 @@ export default function App() {
                     </section>
                   )}
                 {!a && (
-                  <section className="panel context-note">
+                  <section className="panel context-note sketch-host">
+                    <BackgroundSketch
+                      variant="compass"
+                      placement="bottom-right"
+                    />
                     <Icon name="analysis" />
                     <p>
                       {state.analysisStatus === "Not run"
@@ -2422,7 +2629,15 @@ export default function App() {
                   </section>
                 )}
                 {!planIds.length ? (
-                  <section className="panel empty-state">
+                  <section className="panel empty-state sketch-host">
+                    <BackgroundSketch
+                      variant="notebook"
+                      placement="bottom-left"
+                    />
+                    <BackgroundSketch
+                      variant="roadmap"
+                      placement="bottom-right"
+                    />
                     <Icon name="plan" />
                     <h2>Build your learning plan</h2>
                     <p>
@@ -2438,7 +2653,8 @@ export default function App() {
                     </button>
                   </section>
                 ) : (
-                  <section className="panel">
+                  <section className="panel sketch-host">
+                    <BackgroundSketch variant="roadmap" placement="top-right" />
                     <div className="panel-heading">
                       <h2>Learning activities</h2>
                       <label className="inline-label">
@@ -2583,10 +2799,10 @@ export default function App() {
                           ? state.activities[id] === "Completed"
                           : state.activities[id] !== "Completed"),
                     ) && (
-                      <div className="empty-state compact">
-                        <p>No {activityFilter} activities.</p>
-                      </div>
-                    )}
+                        <div className="empty-state compact">
+                          <p>No {activityFilter} activities.</p>
+                        </div>
+                      )}
                   </section>
                 )}
               </>
@@ -2754,7 +2970,11 @@ export default function App() {
                   </section>
                 )}
                 <div className="timetable-layout">
-                  <section className="panel">
+                  <section className="panel sketch-host">
+                    <BackgroundSketch
+                      variant="skilltree"
+                      placement="top-right"
+                    />
                     <div className="panel-heading">
                       <h2>Weekly schedule</h2>
                       <span className="badge">
@@ -2813,7 +3033,11 @@ export default function App() {
                       </ul>
                     )}
                   </section>
-                  <section className="panel">
+                  <section className="panel sketch-host">
+                    <BackgroundSketch
+                      variant="deskclock"
+                      placement="bottom-right"
+                    />
                     <div className="panel-heading">
                       <h2>Recommendation checks</h2>
                       <span className="badge">
