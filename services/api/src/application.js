@@ -334,7 +334,7 @@ async function reviewedWorkspace(s) {
 app.put(
   "/api/profile",
   mutation(async (s, b) => {
-    const next = D.validateProfile(b.profile);
+    const next = D.validateProfile(b.profile, s.profile);
     const sameGoal = normalizeCareerTitle(next.careerTitle) === normalizeCareerTitle(s.profile.careerTitle);
     // Comparison selection is server-owned; ordinary profile saves cannot forge it.
     if (!next.careerId && sameGoal && D.catalog.careers.some(role => role.id === s.profile.comparisonCareerId))
@@ -359,6 +359,16 @@ app.put(
     }
     if (changed || programmeChanged || titleChanged || (!s.analysis && D.careerIdFor(next)))
       await refresh(s, "Academic profile updated");
+    else if (s.analysis) {
+      // Editing a year updates evidence labels without creating a new score or plan.
+      for (const sources of Object.values(s.analysis.sources || {})) {
+        for (const source of sources) {
+          const year = next.courseYears?.[source.id];
+          if (year) source.completionYear = year;
+          else delete source.completionYear;
+        }
+      }
+    }
     if (!next.careerId && next.careerTitle?.length >= 3 && (titleChanged || !s.relatedProfiles))
       s.relatedProfiles = await relatedProfiles.suggest(next.careerTitle, D.catalog, nlpUrl);
   }),

@@ -75,6 +75,7 @@ function reconcileCatalogue(state) {
     activityCompletedAt: next.activityCompletedAt,
   };
   next.profile = { ...next.profile, programme: "", courses: [] };
+  delete next.profile.courseYears;
   next.activities = {};
   next.activityCompletedAt = {};
   next.analysis = null;
@@ -136,6 +137,7 @@ function coverage(state) {
         id,
         name: item.name,
         kind: item.kind,
+        ...(state.profile.courseYears?.[id] ? { completionYear: state.profile.courseYears[id] } : {}),
         evidence: role.source
           ? state.nlpMappings.courses[id].filter(m => m.skillId === skill).map(m => m.evidence)
           : item.kind === "course"
@@ -224,7 +226,7 @@ function recommendations(state) {
     .filter((x) => x.addressed.length)
     .sort((a, b) => b.rank - a.rank || a.id.localeCompare(b.id));
 }
-function validateProfile(p) {
+function validateProfile(p, previousProfile) {
   check(
     p && typeof p.programme === "string" && p.programme.trim().length <= 120,
     "Programme must be at most 120 characters.",
@@ -259,9 +261,23 @@ function validateProfile(p) {
       p.courses.every((id) => catalog.courses.some((x) => x.id === id)),
     "Choose courses from the catalogue.",
   );
+  // Older clients send only course IDs. Retain known years for courses they keep.
+  const courseYears = p.courseYears === undefined && previousProfile?.courseYears
+    ? Object.fromEntries(Object.entries(previousProfile.courseYears).filter(([id]) => p.courses.includes(id)))
+    : p.courseYears;
+  if (courseYears !== undefined) {
+    check(courseYears && typeof courseYears === "object" && !Array.isArray(courseYears),
+      "Choose a completion year for each dated course.");
+    for (const [id, year] of Object.entries(courseYears)) {
+      check(p.courses.includes(id), "Completion years must belong to selected courses.");
+      check(typeof year === "string" && /^[1-6]$/.test(year) && Number(year) <= Number(p.year),
+        "A course completion year must be within your years of study.");
+    }
+  }
   const titleSupplied = p.careerTitle !== undefined;
   const career = titleSupplied ? findCatalogueCareer(p.careerTitle, catalog.careers) : null;
   return {
+    ...(courseYears === undefined ? {} : { courseYears }),
     programme: p.programme.trim(),
     year: p.year,
     careerId: titleSupplied ? career?.id || "" : p.careerId,

@@ -61,6 +61,7 @@ type Profile = {
   careerTitle?: string;
   comparisonCareerId?: string;
   courses: string[];
+  courseYears?: Record<string, string>;
 };
 type Analysis = {
   careerId: string;
@@ -75,6 +76,7 @@ type Analysis = {
       id: string;
       name: string;
       kind: string;
+      completionYear?: string;
       evidence: string[];
       source: string;
       matches?: {method: string; score: number}[];
@@ -236,6 +238,20 @@ function normaliseProfile(p: Profile, c: Catalogue | null): Profile {
     careerTitle:
       p.careerTitle ?? c?.careers.find((r) => r.id === p.careerId)?.name ?? "",
     courses: p.courses,
+    ...(p.courseYears === undefined ? {} : { courseYears: p.courseYears }),
+  };
+}
+function profileInputs(profile: Profile) {
+  return {
+    programme: profile.programme,
+    year: profile.year,
+    careerId: profile.careerId,
+    comparisonCareerId: profile.comparisonCareerId ?? "",
+    careerTitle: profile.careerTitle ?? "",
+    courses: [...profile.courses].sort().map((id) => ({
+      id,
+      completionYear: profile.courseYears?.[id] ?? "",
+    })),
   };
 }
 export default function App() {
@@ -460,11 +476,15 @@ export default function App() {
       accept(next, catalog, path);
       const planFailed =
         path === "/api/plan" && next.planStatus.startsWith("Awaiting refresh");
-      setFailed(planFailed);
+      const analysisUnavailable = path === "/api/analyze" && !next.analysis;
+      setFailed(planFailed || analysisUnavailable);
       setMessage(
         planFailed
           ? "Your plan could not be updated. The previous plan has been retained. Try again or preview without AI."
-          : labels[path]?.[1] || "Changes saved.",
+          : analysisUnavailable
+            ? next.analysisStatus ||
+              "Skill coverage is not available for this career yet."
+            : labels[path]?.[1] || "Changes saved.",
       );
     } catch (error) {
       if (epoch !== identityEpoch.current) return;
@@ -520,6 +540,16 @@ export default function App() {
   const savedProgramme = catalog?.programmes?.find(
     (p) => p.id === state?.profile.programme,
   );
+  const [pickerYear, setPickerYear] = useState("1");
+  const studyYears = ["1", "2", "3", "4", "5", "6"].slice(0, Number(profile.year));
+  const selectedYear = studyYears.includes(pickerYear) ? pickerYear : profile.year;
+  function changeCourses(courses: string[], years = profile.courseYears || {}) {
+    return {
+      ...profile,
+      courses,
+      courseYears: Object.fromEntries(Object.entries(years).filter(([id]) => courses.includes(id))),
+    };
+  }
   const courseOptions = (catalog?.courses || [])
     .filter(
       (x) =>
@@ -561,8 +591,8 @@ export default function App() {
   );
   const profileDirty =
     !!state &&
-    JSON.stringify(normaliseProfile(profile, catalog)) !==
-    JSON.stringify(normaliseProfile(state.profile, catalog));
+    JSON.stringify(profileInputs(profile)) !==
+      JSON.stringify(profileInputs(normaliseProfile(state.profile, catalog)));
   const timetableDirty =
     !!state &&
     (semester !== state.semester ||
@@ -972,11 +1002,7 @@ export default function App() {
                 {tab === tabs[2] && (
                   <button
                     className="button button-primary"
-                    disabled={
-                      busy ||
-                      (!effectiveCareerId &&
-                        !(state.retrievedCareer?.reviewStatus === "approved" && state.retrievedCareer?.verificationStatus === "source-checked" && state.retrievedCareer?.skills?.length))
-                    }
+                    disabled={busy || !state.profile.careerId}
                     onClick={() => void action("/api/analyze", "POST")}
                   >
                     Run Analysis <Icon name="analysis" />
@@ -1521,11 +1547,10 @@ export default function App() {
                                   (p) => p.id === programmeId,
                                 )?.requirements || [];
                               setProfile({
-                                ...profile,
-                                programme: programmeId,
-                                courses: profile.courses.filter((id) =>
+                                ...changeCourses(profile.courses.filter((id) =>
                                   allowed.some((r) => r.courseId === id),
-                                ),
+                                )),
+                                programme: programmeId,
                               });
                             }}
                           >
@@ -1582,21 +1607,30 @@ export default function App() {
                       }
                     />
                     {!profile.careerId && profile.careerTitle?.trim() && (
-                      <div className="career-action-row">
-                        <button
-                          type="button"
-                          className="button button-secondary"
-                          disabled={busy}
-                          onClick={() =>
-                            void action("/api/career/retrieve", "POST", {
-                              careerTitle: profile.careerTitle?.trim(),
-                            })
-                          }
-                        >
-                          Find official career profile{" "}
-                          <Icon name="recommendations" />
-                        </button>
-                      </div>
+                      <>
+                        {!profile.comparisonCareerId && (
+                          <p className="panel-note">
+                            This career can be saved. Skill analysis will be
+                            available when its required skills are added to the
+                            catalogue.
+                          </p>
+                        )}
+                        <div className="career-action-row">
+                          <button
+                            type="button"
+                            className="button button-secondary"
+                            disabled={busy}
+                            onClick={() =>
+                              void action("/api/career/retrieve", "POST", {
+                                careerTitle: profile.careerTitle?.trim(),
+                              })
+                            }
+                          >
+                            Find official career profile{" "}
+                            <Icon name="recommendations" />
+                          </button>
+                        </div>
+                      </>
                     )}
                     {!profile.careerId && state.relatedProfiles &&
                       normalizeCareerTitle(state.relatedProfiles.query) === normalizeCareerTitle(profile.careerTitle) &&
@@ -1669,6 +1703,12 @@ export default function App() {
                           Select your programme to see its courses.
                         </p>
                       )}
+                      <label>
+                        Completed in
+                        <select value={selectedYear} onChange={(e) => setPickerYear(e.target.value)}>
+                          {studyYears.map(y => <option key={y} value={y}>Year {y}</option>)}
+                        </select>
+                      </label>
                       <details
                         className="course-picker"
                         ref={picker}
@@ -1723,8 +1763,8 @@ export default function App() {
                                       courses: e.target.checked
                                         ? [...profile.courses, x.id]
                                         : profile.courses.filter(
-                                          (id) => id !== x.id,
-                                        ),
+                                            (id) => id !== x.id,
+                                          ),
                                     })
                                   }
                                 />
@@ -1771,31 +1811,33 @@ export default function App() {
                       aria-label="Selected completed courses"
                     >
                       {profile.courses.length ? (
-                        profile.courses.map((id) => (
-                          <div className="selected-course" key={id}>
-                            <div>
-                              <strong>{id}</strong>
-                              <span>
-                                {item(id)?.name || "Course unavailable"}
-                              </span>
-                            </div>
-                            <button
-                              type="button"
-                              className="icon-button"
-                              aria-label={`Remove ${id}`}
-                              onClick={() =>
-                                setProfile({
-                                  ...profile,
-                                  courses: profile.courses.filter(
-                                    (x) => x !== id,
-                                  ),
-                                })
-                              }
-                            >
-                              <Icon name="close" />
-                            </button>
-                          </div>
-                        ))
+                        [...new Set([...Object.values(profile.courseYears || {}).sort(), ""])].map(year => {
+                          const ids = profile.courses.filter(id => (profile.courseYears?.[id] || "") === year);
+                          if (!ids.length) return null;
+                          return (
+                            <section key={year}>
+                              <h3>{year ? `Year ${year}` : "Year unspecified"}</h3>
+                              {ids.map(id => (
+                                <div className="selected-course" key={id}>
+                                  <div>
+                                    <strong>{id}</strong>
+                                    <span>{item(id)?.name || "Course unavailable"}</span>
+                                    <select aria-label={`Completion year for ${id}`} value={year}
+                                      onChange={e => setProfile(changeCourses(profile.courses, { ...profile.courseYears, [id]: e.target.value }))}>
+                                      {!year && <option value="">Year unspecified</option>}
+                                      {year && !studyYears.includes(year) && <option value={year}>Year {year} (choose an earlier year)</option>}
+                                      {studyYears.map(y => <option key={y} value={y}>Year {y}</option>)}
+                                    </select>
+                                  </div>
+                                  <button type="button" className="icon-button" aria-label={`Remove ${id}`}
+                                    onClick={() => setProfile(changeCourses(profile.courses.filter(x => x !== id)))}>
+                                    <Icon name="close" />
+                                  </button>
+                                </div>
+                              ))}
+                            </section>
+                          );
+                        })
                       ) : (
                         <div className="empty-state compact">
                           <Icon name="profile" />
@@ -2009,7 +2051,7 @@ export default function App() {
                             <div className="detail-body">
                               {a.sources[id].map((source, i) => (
                                 <div className="evidence-source" key={i}>
-                                  <h3>{source.name}</h3>
+                                  <h3>{source.name}{source.completionYear && ` � Year ${source.completionYear}`}</h3>
                                   {source.matches && (
                                     <p className="source">
                                       {source.matches.map(match => match.method === "phrase"
