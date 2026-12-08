@@ -14,7 +14,10 @@ test("NLP evidence drives coverage and recommendations, with shared cache and ve
     calls++;
     const payload = JSON.parse(options.body);
     const course = D.catalog.courses.find(c => c.outcomes[0] === payload.outcomes[0]);
-    const names = {CCA101: "Programming", CCA202: "Database management"};
+    const names = {
+      CCA101: D.catalog.skills.find(s => s.id === "programming").name,
+      CCA202: D.catalog.skills.find(s => s.id === "database-management").name,
+    };
     return Response.json({matches: names[course.id] ? [{
       name: names[course.id], score: 1, method: "phrase",
       evidence: invalid ? "Invented evidence" : payload.outcomes[0],
@@ -26,7 +29,7 @@ test("NLP evidence drives coverage and recommendations, with shared cache and ve
   s.nlpMappings = await mappings(role, "http://fixture");
   s.analysis = D.coverage(s);
   assert.deepEqual(s.analysis.covered, ["programming"]);
-  assert.equal(s.analysis.score, 10);
+  assert.equal(s.analysis.score, 13);
   assert.equal(s.analysis.sources.programming[0].matches[0].method, "phrase");
   assert.deepEqual(D.recommendations(s).map(c => c.id), ["CCA202"]);
   const second = await mappings(role, "http://fixture");

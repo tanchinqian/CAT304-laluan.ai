@@ -97,7 +97,7 @@ Overlaps must be rejected by both the client and API. Adjacent intervals are all
 - Current sourced occupational coverage consists of Software Developer and Systems Developer from KESUMA eMASCO. Source details and interpretation limits are recorded in docs/career-data.md.
 - English skill labels are project paraphrases of the Malay source. Composite requirements are split into concepts. The selected technical vocabulary determines the denominator.
 - Data Analyst retains its identifier but has no active verified skill set. It cannot currently supply a valid analysis denominator.
-- Unknown career titles can be saved. Searching approved sources, resolving unfamiliar occupations and validating newly retrieved profiles are not implemented.
+- Unknown career titles can be saved. Custom retrieval now searches eMASCO, validates fetched technical statements, caches immutable profiles and requires explicit confirmation for related occupations plus human review before NLP suggestions. Custom aggregate readiness/recommendations remain unimplemented. See docs/CAREER_RETRIEVAL.md for the implemented review/cache workflow.
 - Course descriptions are stored, but the current matching request sends CLOs. Do not claim description matching without implementing and testing it.
 - External-resource records remain illustrative and currently do not supply mappings for the new sourced technical vocabulary.
 - Semester offering sessions and handbook prerequisites remain untranscribed. Their absence does not establish availability or prerequisite satisfaction.

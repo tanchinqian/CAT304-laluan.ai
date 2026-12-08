@@ -1,5 +1,11 @@
 # Career data and mapping scope
 
+## Current Hz source-retrieval update (5 December 2026)
+
+The expanded static catalogue contains 30 career entries whose full provenance still needs review. The historical two-profile baseline below must not be read as verifying all 30 entries. Custom retrieval now searches the official eMASCO endpoint, requires an exact detailed occupation or explicit user confirmation, fetches the occupation's own technical section and validates every supporting quotation. Gemini interprets only those fetched statements; there is no ungrounded fallback.
+
+Source-checked profiles are cached by version in PostgreSQL and remain pending human review. Approved versions can feed NLP suggestions; custom aggregate coverage/recommendations remain separate. The live Computer Programmer lookup resolved to portal code 2514-02 and produced a source-checked draft; that portal identifier must not be silently replaced by an older MASCO edition's code. See [implementation and review procedure](CAREER_RETRIEVAL.md) and PROGRESS.md for actual verification.
+
 The current sourced baseline uses KESUMA eMASCO occupational profiles. These standardised Malaysian occupational descriptions were selected over vacancy-specific skill lists to reduce employer-to-employer variation. TalentCorp MyNSR is a useful secondary taxonomy, but its retrieved Software Developers page did not expose the complete skill list and dates its advertisement data to December 2021. HRD Corp and NOSS provide detailed, level-specific frameworks that require a separate alignment step.
 
 ## Sources

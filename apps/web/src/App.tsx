@@ -1,5 +1,7 @@
 import TimetableGrid from "./TimetableGrid";
 import CareerPicker from "./CareerPicker";
+import RelatedProfiles, { type RelatedResult } from "./RelatedProfiles";
+import { normalizeCareerTitle } from "../../../shared/career-titles.mjs";
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import {
   createUserWithEmailAndPassword,
@@ -47,7 +49,7 @@ type Catalogue = {
     requirements: { courseId: string; category: string; credits: number }[];
   }[];
   skills: { id: string; name: string }[];
-  careers: { id: string; name: string; skills: string[] }[];
+  careers: { id: string; name: string; skills: string[]; source?: {framework: string; code?: string} }[];
   courses: Item[];
   resources: Item[];
 };
@@ -56,6 +58,7 @@ type Profile = {
   year: string;
   careerId: string;
   careerTitle?: string;
+  comparisonCareerId?: string;
   courses: string[];
   courseYears?: Record<string, string>;
 };
@@ -104,6 +107,31 @@ type Workspace = {
   semester: string;
   analysis: Analysis | null;
   analysisStatus: string;
+  retrievedCareer?: {
+    source: string;
+    requestedTitle?: string;
+    verificationStatus?: string;
+    reviewStatus?: string;
+    version?: string;
+    sources?: { url: string; provider: string; occupationCode: string; occupationTitle: string; retrievedAt: string }[];
+    canonicalTitle: string;
+    malaysianContextNote?: string;
+    skills: {
+      id: string;
+      name: string;
+      aliases: string[];
+      matchedCatalogue: boolean;
+      evidence?: {statementIndex: number; quote: string}[];
+    }[];
+    matchedSkillIds: string[];
+    retrievedAt?: string;
+  } | null;
+  careerRetrievalStatus?: string;
+  careerRetrievalOutcome?: string;
+  careerRetrievalQuery?: string;
+  careerRetrievalCached?: boolean;
+  careerSourceCandidates?: {code: string; title: string; url: string}[];
+  relatedProfiles?: RelatedResult;
   candidates: {
     matches: {
       name: string;
@@ -194,10 +222,13 @@ function dateLabel(value?: string, withTime = false) {
 }
 function normaliseProfile(p: Profile, c: Catalogue | null): Profile {
   return {
-    ...p,
+    programme: p.programme,
+    year: p.year,
+    careerId: p.careerId,
+    comparisonCareerId: p.comparisonCareerId,
     careerTitle:
-      (p.careerTitle ?? c?.careers.find((r) => r.id === p.careerId)?.name ?? "")
-        .replace(/^(Software developer|Data analyst) \(sample\)$/, "$1"),
+      p.careerTitle ?? c?.careers.find((r) => r.id === p.careerId)?.name ?? "",
+    courses: p.courses,
   };
 }
 function profileInputs(profile: Profile) {
@@ -332,7 +363,7 @@ export default function App() {
   );
   function accept(s: Workspace, c: Catalogue | null, path = "load") {
     setState(s);
-    if (path === "load" || path === "/api/profile")
+    if (path === "load" || path === "/api/profile" || path === "/api/career/comparison" || (path === "/api/career/retrieve" && ["source_checked", "matched_catalogue"].includes(s.careerRetrievalOutcome || "")))
       setProfile(normaliseProfile(s.profile, c));
     if (
       path === "load" ||
@@ -412,7 +443,14 @@ export default function App() {
         "Timetable saved and checked.",
       ],
       "/api/plan": ["Preparing your learning plan…", "Learning plan updated."],
-      "/api/goal": ["Saving weekly goal…", "Weekly goal saved."],
+      "/api/goal": ["Saving weekly goal…", "Weekly goal saved."
+      ],
+      "/api/career/retrieve": [
+        "Checking official career sources…",
+        "Career source check completed.",
+      ],
+      "/api/career/related": ["Finding related profiles…", "Related profiles updated."],
+      "/api/career/comparison": ["Saving comparison profile…", "Comparison profile updated. Your career goal is unchanged."],
     };
     setBusy(true);
     setFailed(false);
@@ -480,7 +518,8 @@ export default function App() {
     [...(catalog?.courses || []), ...(catalog?.resources || [])].find(
       (x) => x.id === id,
     );
-  const role = catalog?.careers.find((r) => r.id === state?.profile.careerId);
+  const effectiveCareerId = state?.profile.careerId || state?.profile.comparisonCareerId;
+  const role = catalog?.careers.find((r) => r.id === effectiveCareerId);
   const target =
     (state?.profile.careerTitle || role?.name || "Career goal not set")
       .replace(/^(Software developer|Data analyst) \(sample\)$/, "$1");
@@ -511,7 +550,7 @@ export default function App() {
     );
   const a = state?.analysis;
   const history =
-    state?.snapshots.filter((x) => x.careerId === state.profile.careerId) || [];
+    state?.snapshots.filter((x) => x.careerId === effectiveCareerId) || [];
   const reviewCourses = (state?.profile.courses || [])
     .map(item)
     .filter((course): course is Item => !!course);
@@ -541,8 +580,8 @@ export default function App() {
   );
   const profileDirty =
     !!state &&
-    JSON.stringify(profileInputs(profile)) !==
-      JSON.stringify(profileInputs(normaliseProfile(state.profile, catalog)));
+    JSON.stringify(profile) !==
+      JSON.stringify(normaliseProfile(state.profile, catalog));
   const timetableDirty =
     !!state &&
     (semester !== state.semester ||
@@ -550,13 +589,13 @@ export default function App() {
   const selectionsDirty =
     !!state &&
     JSON.stringify([...selected].sort()) !==
-      JSON.stringify(Object.keys(state.activities).sort());
+    JSON.stringify(Object.keys(state.activities).sort());
   const entryDirty =
     sessionFormOpen &&
     JSON.stringify(entry) !==
-      JSON.stringify(
-        editingSession === null ? blankSession() : sessions[editingSession],
-      );
+    JSON.stringify(
+      editingSession === null ? blankSession() : sessions[editingSession],
+    );
   const dirty = profileDirty || timetableDirty || selectionsDirty || entryDirty;
   useEffect(() => {
     if (!dirty) return;
@@ -592,9 +631,9 @@ export default function App() {
           ? x.conflicts?.some((c) => c.overlaps.length)
           : resourceSchedule === "unchecked"
             ? x.kind === "course" &&
-              x.conflicts?.some((c) => c.status === "Timetable not checked")
+            x.conflicts?.some((c) => c.status === "Timetable not checked")
             : x.kind === "course" &&
-              x.conflicts?.some((c) => c.status === "No conflict detected"))),
+            x.conflicts?.some((c) => c.status === "No conflict detected"))),
   );
   const planIds = [
     ...new Set([
@@ -658,8 +697,8 @@ export default function App() {
                 {x.prerequisiteStatus === "Not transcribed"
                   ? "Not verified yet"
                   : x.prerequisites
-                      .map((id) => item(id)?.name || id)
-                      .join(", ") || "None listed"}
+                    .map((id) => item(id)?.name || id)
+                    .join(", ") || "None listed"}
               </dd>
             </div>
           </dl>
@@ -946,15 +985,7 @@ export default function App() {
                 {tab === tabs[2] && (
                   <button
                     className="button button-primary"
-                    disabled={
-                      busy ||
-                      !state.profile.careerId ||
-                      !(
-                        catalog.careers.find(
-                          (x) => x.id === state.profile.careerId,
-                        )?.skills.length
-                      )
-                    }
+                    disabled={busy || !state.profile.careerId}
                     onClick={() => void action("/api/analyze", "POST")}
                   >
                     Run Analysis <Icon name="analysis" />
@@ -1014,6 +1045,13 @@ export default function App() {
                 )}
               </div>
             </header>
+            {state.profile.comparisonCareerId && role && <section className="panel comparison-context">
+              <dl className="metadata">
+                <div><dt>Career goal</dt><dd>{target}</dd></div>
+                <div><dt>Comparison profile</dt><dd>{role.name}</dd></div>
+              </dl>
+              <p>Scores and recommendations use this profile’s skills.</p>
+            </section>}
             {profileDirty && tab !== tabs[1] && (
               <section className="panel context-note">
                 <Icon name="profile" />
@@ -1151,7 +1189,7 @@ export default function App() {
                     </section>
                     <section className="panel">
                       <div className="panel-heading">
-                        <h2>Progress for {target}</h2>
+                        <h2>Progress for {role?.name || target}</h2>
                         <span className="badge">
                           {chartHistory.length > 1
                             ? `${chartHistory.length} milestones`
@@ -1166,7 +1204,7 @@ export default function App() {
                             role="img"
                             aria-label="Recorded skill coverage over time, for the selected career"
                           >
-                            <title>Recorded skill coverage for {target}</title>
+                            <title>Recorded skill coverage for {role?.name || target}</title>
                             <desc>
                               {chartHistory
                                 .map((x) => `${dateLabel(x.date)}: ${x.score}%`)
@@ -1261,7 +1299,7 @@ export default function App() {
                         <h2>Career readiness</h2>
                         <Icon name="analysis" />
                       </div>
-                      <p className="career-name">{target}</p>
+                      <p className="career-name">{state.profile.comparisonCareerId ? role?.name : target}</p>
                       <strong
                         className={`score ${!a ? "score-unavailable" : ""}`}
                       >
@@ -1411,7 +1449,7 @@ export default function App() {
                     </p>
                   </div>
                 )}
-                <div className="equal-grid">
+                <div className="equal-grid academic-context-grid">
                   <section className="panel">
                     <div className="panel-heading">
                       <h2>Academic details</h2>
@@ -1487,13 +1525,11 @@ export default function App() {
                       careers={catalog.careers}
                       value={profile.careerTitle || ""}
                       onChange={(careerTitle, careerId) =>
-                        setProfile({ ...profile, careerTitle, careerId })
+                        setProfile({ ...profile, careerTitle, careerId,
+                          comparisonCareerId: normalizeCareerTitle(careerTitle) === normalizeCareerTitle(profile.careerTitle) ? profile.comparisonCareerId : undefined })
                       }
                     />
-                    {((!profile.careerId && profile.careerTitle?.trim()) ||
-                      (profile.careerId &&
-                        !catalog.careers.find((x) => x.id === profile.careerId)
-                          ?.skills.length)) && (
+                    {!profile.careerId && profile.careerTitle?.trim() && (
                       <p className="panel-note">
                         This career can be saved. Skill analysis will be available
                         when its required skills are added to the catalogue.
@@ -1562,7 +1598,7 @@ export default function App() {
                               <p>
                                 No courses found.{" "}
                                 {profile.programme ||
-                                !catalog.programmes?.length
+                                  !catalog.programmes?.length
                                   ? "Try another code or name."
                                   : "Select your programme first."}
                               </p>
@@ -1573,9 +1609,14 @@ export default function App() {
                                   type="checkbox"
                                   checked={profile.courses.includes(x.id)}
                                   onChange={(e) =>
-                                    setProfile(e.target.checked
-                                      ? changeCourses([...profile.courses, x.id], { ...profile.courseYears, [x.id]: selectedYear })
-                                      : changeCourses(profile.courses.filter(id => id !== x.id)))
+                                    setProfile({
+                                      ...profile,
+                                      courses: e.target.checked
+                                        ? [...profile.courses, x.id]
+                                        : profile.courses.filter(
+                                            (id) => id !== x.id,
+                                          ),
+                                    })
                                   }
                                 />
                                 <span>
@@ -1678,8 +1719,13 @@ export default function App() {
                       <dd>{target}</dd>
                     </div>
                     <div>
-                      <dt>Assessment profile</dt>
-                      <dd>{role?.name || "Not selected"}</dd>
+                      <dt>{state.profile.comparisonCareerId ? "Comparison profile" : "Assessment profile"}</dt>
+                      <dd>
+                        {role?.name ||
+                          (state.retrievedCareer
+                            ? `${state.retrievedCareer.canonicalTitle} (source profile)`
+                            : "Not selected")}
+                      </dd>
                     </div>
                     <div>
                       <dt>Completed courses</dt>
@@ -1758,11 +1804,11 @@ export default function App() {
                               <dt>Prerequisites</dt>
                               <dd>
                                 {reviewCourse.prerequisiteStatus ===
-                                "Not transcribed"
+                                  "Not transcribed"
                                   ? "Not verified yet"
                                   : reviewCourse.prerequisites
-                                      .map((id) => item(id)?.name || id)
-                                      .join(", ") || "None listed"}
+                                    .map((id) => item(id)?.name || id)
+                                    .join(", ") || "None listed"}
                               </dd>
                             </div>
                           </dl>
@@ -1846,7 +1892,7 @@ export default function App() {
                             <div className="detail-body">
                               {a.sources[id].map((source, i) => (
                                 <div className="evidence-source" key={i}>
-                                  <h3>{source.name}{source.completionYear && ` � Year ${source.completionYear}`}</h3>
+                                  <h3>{source.name}{source.completionYear && ` � Year ${source.completionYear}`}</h3>
                                   {source.matches && (
                                     <p className="source">
                                       {source.matches.map(match => match.method === "phrase"
@@ -2179,7 +2225,7 @@ export default function App() {
                   </div>
                 </section>
                 {state.planCareerId &&
-                  state.planCareerId !== state.profile.careerId && (
+                  state.planCareerId !== effectiveCareerId && (
                     <section className="panel context-note">
                       <Icon name="alert" />
                       <p>
@@ -2361,10 +2407,10 @@ export default function App() {
                           ? state.activities[id] === "Completed"
                           : state.activities[id] !== "Completed"),
                     ) && (
-                      <div className="empty-state compact">
-                        <p>No {activityFilter} activities.</p>
-                      </div>
-                    )}
+                        <div className="empty-state compact">
+                          <p>No {activityFilter} activities.</p>
+                        </div>
+                      )}
                   </section>
                 )}
               </>

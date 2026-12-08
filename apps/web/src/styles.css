@@ -1967,3 +1967,15 @@ a.button {
     background-position: 42% center;
   }
 }
+.related-profiles { margin-top: 1rem; }
+form > .academic-context-grid { align-items: start; }
+.related-profile-list { list-style: none; padding: 0; margin: 0; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.related-profile-list > li + li { border-top: 1px solid var(--line); }
+.related-profile-list summary { padding: 0.85rem 1rem; cursor: pointer; }
+.related-profile-list summary .badge { margin-left: 0.75rem; }
+.related-profile-detail { padding: 0 1rem 1rem; overflow-wrap: anywhere; }
+.related-profile-detail > ul { columns: 2; padding-left: 1.25rem; }
+.comparison-context { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; }
+.comparison-context .metadata { flex: 1; margin: 0; }
+.comparison-context p { margin: 0; }
+@media (max-width: 600px) { .related-profile-detail > ul { columns: 1; } }

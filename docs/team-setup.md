@@ -177,6 +177,8 @@ You can leave both Gemini variables blank and use **Preview without AI**. This p
 
 ## 9. Run the application
 
+After pulling the source-verification changes, restart the frontend/API launcher. It creates the two career-profile cache tables and immutable-version guard automatically; do not delete or recreate the PostgreSQL volume. **Find official career profile** uses eMASCO, validates source evidence and saves a shared draft. An authorised teammate must review/approve it with the [review CLI](CAREER_RETRIEVAL.md#review-and-refresh-commands) before custom NLP suggestions can run. Custom aggregate scoring remains separate work.
+
 Keep Docker Desktop and the database running. Open two PowerShell terminals in the repository root.
 
 **Terminal 1 — NLP service:**

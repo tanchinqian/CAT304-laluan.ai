@@ -3,10 +3,27 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from main import MatchRequest, match
+from main import MatchRequest, match, RelatedProfilesRequest, related_profiles
+import torch
 
 
 class CatalogueRequestTest(unittest.TestCase):
+    def test_related_profiles_rank_by_similarity_filter_and_never_default(self):
+        request = RelatedProfilesRequest(query="Fixture target", profiles=[
+            {"id": "low", "text": "Unrelated profile"},
+            {"id": "second", "text": "Second profile"},
+            {"id": "first", "text": "First profile"},
+        ])
+        with patch("main.model") as encoder:
+            encoder.encode.return_value = torch.tensor([[1., 0.], [0., 1.], [.6, .8], [.8, .6]])
+            result = related_profiles(request)
+        self.assertEqual([row["id"] for row in result["profiles"]], ["first", "second"])
+        self.assertEqual(result["profiles"][0]["score"], .8)
+        with patch("main.model", None):
+            result = related_profiles(request)
+        self.assertFalse(result["available"])
+        self.assertEqual(result["profiles"], [])
+
     def test_phrase_coverage_counts_clos_once_and_keeps_unmatched_skills(self):
         with patch("main.model", None):
             result = match(MatchRequest(

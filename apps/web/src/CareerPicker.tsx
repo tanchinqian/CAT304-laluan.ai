@@ -1,6 +1,7 @@
 import { useId, useRef, useState } from "react";
+import { filterCareerSuggestions, findCatalogueCareer } from "../../../shared/career-titles.mjs";
 
-type Career = { id: string; name: string; skills?: string[] };
+type Career = { id: string; name: string; aliases?: string[]; skills?: string[] };
 
 export default function CareerPicker({
   careers,
@@ -15,9 +16,7 @@ export default function CareerPicker({
   const input = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
-  const options = careers.filter((career) =>
-    career.name.toLowerCase().includes(value.trim().toLowerCase()),
-  );
+  const options = filterCareerSuggestions(value, careers);
 
   function select(career: Career) {
     onChange(career.name, career.id);
@@ -51,9 +50,7 @@ export default function CareerPicker({
           onClick={() => setOpen(true)}
           onChange={(event) => {
             const title = event.target.value;
-            const match = careers.find((career) =>
-              career.name.toLowerCase() === title.trim().toLowerCase(),
-            );
+            const match = findCatalogueCareer(title, careers);
             onChange(title, match?.id || "");
             setActive(-1);
             setOpen(true);
