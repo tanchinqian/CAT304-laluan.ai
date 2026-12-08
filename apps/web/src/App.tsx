@@ -1,4 +1,5 @@
 import ConfirmDialog from "./ConfirmDialog";
+import LearningPlanTracks from "./LearningPlanTracks";
 import LearningPlanning, {type PlanningState} from "./LearningPlanning";
 import TimetableCourseChecklist from "./TimetableCourseChecklist";
 import TimetableGrid from "./TimetableGrid";
@@ -33,6 +34,7 @@ type Item = {
   skills: string[];
   prerequisites: string[];
   outcomes?: string[];
+  skillEvidence?: Record<string, { outcomeIndices?: number[] }>;
   programmeIds?: string[];
   planningEvidence?: {programmeId:string;suggestedSemesters:{year:number;semester:number;source:string}[]}[];
   source: string;
@@ -100,6 +102,7 @@ type Workspace = PlanningState & {
   activitySummary?:{ids:string[];total:number;completed:number;remaining:number};
   timetableCourses?:Item[];
   nlpMappings?: {
+    courses?: Record<string, { skillId: string; evidence: string }[]>;
     comparisons?: Record<string, {
       name: string;
       matched: boolean;
@@ -469,7 +472,7 @@ export default function App() {
   useEffect(() => {
     if (authReady) void load();
   }, [load, authReady]);
-  async function action(path: string, method: string, body: object = {}) {
+  async function action(path: string, method: string, body: object = {}, trackId?: string) {
     if (!state || busy) return;
     const epoch = identityEpoch.current;
     const labels: Record<string, [string, string]> = {
@@ -509,9 +512,19 @@ export default function App() {
     setPendingLabel(labels[path]?.[0] || "Saving changes…");
     setMessage("");
     try {
+      let revision = state.revision;
+      if (trackId) {
+        const tracked = await request("/api/activities", "PUT", {
+          ids: [...Object.keys(state.activities), trackId],
+          revision,
+        });
+        if (epoch !== identityEpoch.current) return;
+        accept(tracked, catalog, "/api/activities");
+        revision = tracked.revision;
+      }
       const next = await request(path, method, {
         ...body,
-        revision: state.revision,
+        revision,
       });
       if (epoch !== identityEpoch.current) return;
       accept(next, catalog, path);
@@ -724,6 +737,24 @@ export default function App() {
   );
   const planIds = state?.activitySummary?.ids || [...new Set([...(state?.plan||[]).map(row=>row.id),...Object.keys(state?.activities||{})])];
   const planCompleted=state?.activitySummary?.completed ?? planIds.filter(id=>state?.activities[id]==='Completed').length;
+  const completedPlanCourses = new Set(state?.completedCourseIds || state?.profile.courses || []);
+  const trackItems = [...new Set([...planIds, ...(state?.profile.courses || [])])]
+    .filter(id => {
+      const complete = completedPlanCourses.has(id) || state?.activities[id] === "Completed";
+      return activityFilter === "all" || complete === (activityFilter === "completed");
+    })
+    .flatMap(id => {
+      const course = catalog?.courses.find(entry => entry.id === id);
+      if (course) return [{ ...course, kind: "course" }];
+      const resource = catalog?.resources.find(entry => entry.id === id);
+      return resource ? [{ ...resource, kind: "external" }] : [];
+    });
+  const courseCategories: Record<string, string> = {
+    core: "Core courses",
+    specialisation: "Specialisation courses",
+    "field-elective": "Field electives",
+  };
+  const planMatches = a?.careerId === role?.id ? state?.nlpMappings?.courses : undefined;
   const selectedRecommendationCount = selected.filter((id) =>
     state?.recommendations.some((x) => x.id === id),
   ).length;
@@ -2510,7 +2541,7 @@ export default function App() {
                     </p>
                   </section>
                 )}
-                {!planIds.length ? (
+                {!planIds.length && !state.profile.courses.length ? (
                   <section className="panel empty-state sketch-host">
                     <BackgroundSketch
                       variant="notebook"
@@ -2555,28 +2586,48 @@ export default function App() {
                       Completion is self-reported. Only accepted skill mappings
                       contribute to readiness.
                     </p>
-                    {planIds
-                      .filter(
-                        (id) =>
-                          activityFilter === "all" ||
-                          (activityFilter === "completed"
-                            ? state.activities[id] === "Completed"
-                            : state.activities[id] !== "Completed"),
-                      )
-                      .map((id) => {
-                        const x = item(id);
+                    <LearningPlanTracks
+                      university={trackItems.filter(x => x.kind === "course").map(x => ({
+                        item: x,
+                        category: courseCategories[savedProgramme?.requirements.find(r => r.courseId === x.id)?.category || ""] || "Other USM courses",
+                      }))}
+                      external={trackItems.filter(x => x.kind === "external").map(x => ({
+                        ...x,
+                        completed: state.activities[x.id] === "Completed",
+                        skills: role?.source
+                          ? [...new Set((planMatches?.[x.id] || []).map(match => match.skillId))]
+                          : x.skills,
+                      }))}
+                      missingSkills={a?.missing || []}
+                      skillName={skill}
+                      completeExternal={id => void action(
+                        "/api/activity", "PATCH", { id, status: "Completed" },
+                        state.activities[id] ? undefined : id,
+                      )}
+                      renderActivity={(id) => {
+                        const x = trackItems.find(entry => entry.id === id);
                         const p = state.plan.find((entry) => entry.id === id);
                         const status = state.activities[id];
                         if (!x) return null;
+                        const isExternal = x.kind === "external";
+                        const completed = isExternal ? status === "Completed" : completedPlanCourses.has(id);
+                        const markComplete = () => void action(
+                          "/api/activity", "PATCH", { id, status: "Completed" },
+                          status ? undefined : id,
+                        );
                         return (
                           <article
-                            className={`learning-row plan-activity ${status === "Completed" ? "is-completed" : ""}`}
+                            className={`learning-row plan-activity ${completed ? "is-completed" : ""}`}
                             key={id}
+                            onDoubleClick={isExternal && !completed && !busy ? event => {
+                              if (!(event.target instanceof Element) || event.target.closest("button, a, select, summary, label")) return;
+                              markComplete();
+                            } : undefined}
                           >
                             <div className="plan-activity-heading">
                               <div>
                                 <h3>
-                                  {p ? `${p.order}. ` : ""}
+                                  {!isExternal && `${id} · `}
                                   {x.name}
                                 </h3>
                                 <p>
@@ -2586,7 +2637,7 @@ export default function App() {
                                       : "Selected for your learning plan")}
                                 </p>
                               </div>
-                              {status ? (
+                              {isExternal && status ? (
                                 <label className="inline-label">
                                   Status for {id}
                                   <select
@@ -2608,7 +2659,7 @@ export default function App() {
                                     ))}
                                   </select>
                                 </label>
-                              ) : (
+                              ) : !isExternal && !status && !completed ? (
                                 <button
                                   className="button button-secondary"
                                   disabled={busy}
@@ -2623,18 +2674,49 @@ export default function App() {
                                 >
                                   Track activity <Icon name="plus" />
                                 </button>
-                              )}
-                            </div>
-                            <div className="skill-tags">
-                              {x.skills.map((skillId) => (
-                                <span key={skillId}>{skill(skillId)}</span>
-                              ))}
+                              ) : !isExternal ? (
+                                <button type="button" className="button button-quiet" onClick={() => setTab(tabs[1])}>
+                                  {completed ? "Review academic record" : "Record course result"}
+                                </button>
+                              ) : null}
                             </div>
                             {warnings(
                               p?.conflicts || state.activityChecks?.[id],
                             )}
-                            {details(x)}
+                            {isExternal ? details(x) : (
+                              <details className="resource-details course-outcomes">
+                                <summary>Course learning outcomes</summary>
+                                {!x.outcomes?.length && <p className="muted">No published outcomes in the catalogue.</p>}
+                                {!!x.outcomes?.length && (
+                                  <ol>
+                                    {x.outcomes.map((outcome, index) => {
+                                      const matched = role?.source
+                                        ? (planMatches?.[id] || [])
+                                          .filter(match => outcome.includes(match.evidence))
+                                          .map(match => match.skillId)
+                                        : x.skills.filter(skillId => x.skillEvidence?.[skillId]?.outcomeIndices?.includes(index));
+                                      return (
+                                        <li key={index}>
+                                          <p>{outcome}</p>
+                                          {!!matched.length && <div className="skill-tags">{[...new Set(matched)].map(skillId => <span key={skillId}>{skill(skillId)}</span>)}</div>}
+                                        </li>
+                                      );
+                                    })}
+                                  </ol>
+                                )}
+                                <p className="source">Source: {x.source}</p>
+                              </details>
+                            )}
                             <div className="activity-actions">
+                              {!isExternal && <span className="muted">{completed ? "Course completed" : "Course result pending"}</span>}
+                              {isExternal && (
+                                <button type="button" className="button button-secondary" disabled={busy}
+                                  onClick={completed
+                                    ? () => void action("/api/activity", "PATCH", { id, status: "Pending" })
+                                    : markComplete}>
+                                  {completed ? "Undo completion" : "Mark complete"}
+                                </button>
+                              )}
                               {x.url && (
                                 <a
                                   className="button button-secondary"
@@ -2673,18 +2755,8 @@ export default function App() {
                             </div>
                           </article>
                         );
-                      })}
-                    {!planIds.some(
-                      (id) =>
-                        activityFilter === "all" ||
-                        (activityFilter === "completed"
-                          ? state.activities[id] === "Completed"
-                          : state.activities[id] !== "Completed"),
-                    ) && (
-                        <div className="empty-state compact">
-                          <p>No {activityFilter} activities.</p>
-                        </div>
-                      )}
+                      }}
+                    />
                   </section>
                 )}
               </>
