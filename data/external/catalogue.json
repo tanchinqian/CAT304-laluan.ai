@@ -1,0 +1,120 @@
+[
+  {
+    "id": "MS-GIT-INTRO",
+    "name": "Introduction to Git",
+    "url": "https://learn.microsoft.com/en-us/training/modules/intro-to-git/",
+    "description": "Learn version control, create a Git project, track changes and use branches.",
+    "outcomes": [
+      "Learn what version control is",
+      "Understand distributed version control systems, like Git",
+      "Configure your Git identity and create a new Git project",
+      "Make and track changes to code by using Git",
+      "Work with branches to experiment safely"
+    ],
+    "prerequisiteText": "GitHub account, basic CLI familiarity and a code editor.",
+    "provider": "Microsoft Learn",
+    "source": "https://learn.microsoft.com/en-us/training/modules/intro-to-git/",
+    "skills": [],
+    "prerequisites": [],
+    "reviewStatus": "source-checked",
+    "reviewedAt": "2026-12-08",
+    "version": "2026-12-08",
+    "cost": "free",
+    "durationHours": null,
+    "level": "Beginner",
+    "activityType": "module"
+  },
+  {
+    "id": "MS-RELATIONAL-CONCEPTS",
+    "name": "Explore fundamental relational data concepts",
+    "url": "https://learn.microsoft.com/en-us/training/modules/explore-relational-data-offerings/",
+    "description": "Explore relational data, normalization, SQL statements and database objects.",
+    "outcomes": [
+      "Identify characteristics of relational data.",
+      "Define normalization.",
+      "Identify types of SQL statement.",
+      "Identify common relational database objects."
+    ],
+    "prerequisiteText": "None listed.",
+    "provider": "Microsoft Learn",
+    "source": "https://learn.microsoft.com/en-us/training/modules/explore-relational-data-offerings/",
+    "skills": [],
+    "prerequisites": [],
+    "reviewStatus": "source-checked",
+    "reviewedAt": "2026-12-08",
+    "version": "2026-12-08",
+    "cost": "free",
+    "durationHours": null,
+    "level": "Beginner",
+    "activityType": "module"
+  },
+  {
+    "id": "MS-PYTHON-DATA",
+    "name": "Explore and analyze data with Python",
+    "url": "https://learn.microsoft.com/en-us/training/modules/explore-analyze-data-with-python/",
+    "description": "Explore data analysis with Python, NumPy, Pandas and Matplotlib.",
+    "outcomes": [
+      "Common data exploration and analysis tasks.",
+      "How to use Python packages like NumPy, Pandas, and Matplotlib to analyze data."
+    ],
+    "prerequisiteText": "Basic mathematics, Python programming and familiarity with Jupyter notebooks.",
+    "provider": "Microsoft Learn",
+    "source": "https://learn.microsoft.com/en-us/training/modules/explore-analyze-data-with-python/",
+    "skills": [],
+    "prerequisites": [],
+    "reviewStatus": "source-checked",
+    "reviewedAt": "2026-12-08",
+    "version": "2026-12-08",
+    "cost": "free",
+    "durationHours": null,
+    "level": "Intermediate",
+    "activityType": "module"
+  },
+  {
+    "id": "OL-CYBER-INTRO",
+    "name": "Introduction to cyber security: stay safe online",
+    "url": "https://www.open.edu/openlearn/digital-computing/introduction-cyber-security-stay-safe-online/content-section-overview",
+    "source": "https://www.open.edu/openlearn/digital-computing/introduction-cyber-security-stay-safe-online/content-section-overview",
+    "provider": "OpenLearn",
+    "description": "An introductory course on protecting your digital life.",
+    "outcomes": [
+      "start to protect your digital life",
+      "recognise threats to your online safety",
+      "take steps to reduce the risk of online threats",
+      "understand concepts including malware, viruses and trojans",
+      "consider network security, cryptography and identity theft."
+    ],
+    "prerequisiteText": "Introductory; no formal prerequisites stated.",
+    "skills": [],
+    "prerequisites": [],
+    "reviewStatus": "source-checked",
+    "reviewedAt": "2026-12-08",
+    "version": "2026-12-08",
+    "cost": "free",
+    "durationHours": 24,
+    "level": "Introductory",
+    "activityType": "course"
+  },
+  {
+    "id": "CISCO-PYTHON-1",
+    "name": "Python Essentials 1",
+    "url": "https://www.netacad.com/courses/python-essentials-1?courseLang=en-US",
+    "source": "https://www.cisco.com/site/us/en/learn/training-certifications/training/netacad/index.html",
+    "provider": "Cisco Networking Academy",
+    "description": "A beginner course in Python programming.",
+    "outcomes": [
+      "Learn fundamental concepts of computer programming and start building coding skills with the Python programming language."
+    ],
+    "evidenceKind": "bounded provider course description; not detailed syllabus",
+    "prerequisiteText": "Detailed prerequisites require confirmation with provider.",
+    "skills": [],
+    "prerequisites": [],
+    "reviewStatus": "source-checked",
+    "reviewedAt": "2026-12-08",
+    "version": "2026-12-08",
+    "cost": "free",
+    "durationHours": 30,
+    "level": "Beginner",
+    "activityType": "course"
+  }
+]

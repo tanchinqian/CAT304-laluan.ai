@@ -90,3 +90,50 @@ npm.cmd run build:web
 The optional HTTP test is skipped without `API_TEST_URL`. `npm.cmd run test:browser` expects the legacy test catalogue and a dedicated development API, not the default USM demo. See [verification setup](docs/setup.md#checks-and-collaboration) before running fixture workflows.
 
 Start agent work at [AGENTS.md](AGENTS.md). The [collaboration plan](docs/COLLABORATION.md) defines demo scope, four-person ownership, task order and worktrees. [CONTRACTS](docs/CONTRACTS.md) records shared interfaces. [Career retrieval](docs/CAREER_RETRIEVAL.md) specifies title matching, source verification and repeatable profile versions, with implementation status marked. [PROGRESS](PROGRESS.md) records current checks and open work. [Security review](docs/SECURITY.md) records dependency findings and official advisories. The detailed module/use-case baseline remains in [agent.md](agent.md).
+
+## Learning planning
+
+Academic Profile places **Completed courses** and **Academic results & credits** side by side on desktop, stacked on smaller screens. Record passed,
+failed, ongoing or unknown results; credits are calculated from reported passes
+only. Old completed-course selections are retained but do not silently become
+verified passes. Reported credits cover imported courses, not all graduation rules.
+
+Recommendations prioritise university options, then free external learning.
+Expand eligibility and evidence to see unresolved prerequisites, semester/group
+information and the outcome that matched. The [external index](data/external/README.md)
+contains source-checked Microsoft Learn, OpenLearn and Cisco material; no provider
+scraping API or extra key is needed. NLP must be running to map these outcomes.
+Old illustrative resources remain archived for saved history.
+
+In Learning Plan, set planning weeks, other registered credits and nonoverlapping
+study availability. Confirm your timetable includes current commitments. Where a
+provider duration is unknown, enter estimated hours. The roadmap remains a draft
+when rules, offerings, workload or capacity are incomplete. A schedule-checked
+external plan shows weekly study allocations; this does not confirm enrolment.
+Completed activities retain reversible status controls. Three approved optional
+practice checks are available after completing the corresponding Microsoft modules;
+these never award credits or certify competence.
+
+Additional checks (run from root):
+
+```powershell
+node scripts/verify-handbook-audit.cjs
+node scripts/verify-learning-planning.cjs
+```
+
+The browser check owns its API and disposable file-backed users; NLP is mocked.
+`node scripts/verify-learning-live.cjs --live` instead creates and deletes a real
+Firebase test account and PostgreSQL row, calls the running NLP service and makes
+bounded Gemini calls using private local credentials. It requires explicit consent
+for live account/model use. Restart the main API after pulling these changes.
+See [implementation status](docs/LEARNING_IMPLEMENTATION.md) for remaining data gates.
+
+My Semester Timetable includes **Course times** for every course individually
+listed in your saved programme/year's handbook study plan, plus active additional
+selections/current-plan university courses. Save Programme and Year of study in
+Academic Profile to update this list. Same-year handbook courses remain listed;
+prior-year completed courses and external learning are excluded. The year list
+spans both semesters and is not a verified current-semester offering. Unspecified
+elective choices are not invented. Add times pre-fills the course in the session
+editor; missing, unsaved and saved session states update as you edit. A recorded
+session does not certify that every lecture, tutorial and lab has been entered.

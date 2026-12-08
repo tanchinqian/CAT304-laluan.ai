@@ -32,6 +32,8 @@ The printed numbers differ from the PDF viewer's page numbers. The import follow
 
 ## What still needs review
 
+The [Stage 1 rule audit](audit/README.md), prepared 8 December 2026, inventories all 47 courses across 90 programme-course entries and documents prerequisite/grade, credit/load, workload and ideal-plan evidence. Its [unresolved items](audit/UNRESOLVED.md) include source code conflicts and incomplete diagrams. These are candidate records, not runtime seeds; the existing prerequisites/offerings below remain untranscribed/unverified until reviewed implementation stages.
+
 - `skills: []` and `mappingStatus: "Pending review"` are deliberate. Review each CLO against the chosen occupational skill definitions and record accepted mappings before setting the status to `Reviewed`. Completing an unmapped course does not establish zero skill coverage: the app leaves readiness unavailable and still requests NLP suggestions.
 - Career profiles and external-resource mappings remain illustrative. These need reviewed occupational sources before meaningful readiness evaluation or recommendations.
 - Prerequisites are **not transcribed**. Empty arrays must not be interpreted as official confirmation of no prerequisites. Inspect the sequence diagrams and registration rules separately, including non-course conditions such as credit/CGPA requirements.
@@ -52,3 +54,25 @@ npm run build:web
 The importer replaces the generated course records and resets their accepted mappings to pending review. Do not rerun it over manually reviewed mappings without preserving that review work. It retains the existing skill, career and external-resource sections. Restart the API to load catalogue changes.
 
 When an existing workspace first loads this edition, previous profile, activity, analysis, plan and snapshot records are retained in `previousCatalogue`. They are excluded from the new score. The student selects the new programme and completed courses before saving. This prevents demonstration scores from appearing as USM course results.
+
+## Reviewed academic rules overlay
+
+`reviewed-rules.json` is intentionally empty. Workload and advisory study-sequence
+metadata is loaded from the audit without enforcing candidate prerequisites.
+Approved rules live in this separate overlay, so the existing CLO importer cannot
+erase them. Do not copy candidates here until a human resolves and reviews them.
+
+Shape: version 1; `courses` maps programme ID → course ID → rule. Each rule needs
+`reviewStatus: approved`, `reviewedBy`, `source: {file,pdfPage}` and
+`prerequisites: [{courseId,relation: before|concurrent,minimumGrade?}]`. All listed
+prerequisites are required; do not flatten ambiguous alternative groups into this
+shape. Optional `semesters` contains explicit allowed semester IDs, not study-year
+advice. Concurrent enrolment can satisfy only a reviewed concurrent rule without a
+prior-grade condition. Future recorded passes cannot satisfy an earlier semester.
+
+`programmes` maps programme ID → approved load policy with reviewer/source and
+`maximumCredits`. The current conflicting load rules do not support populating it.
+Offerings remain course records with semester, group and actual session arrays;
+only an authorised verified offering may have `verificationStatus: verified`.
+Never label student-entered sessions institutionally verified. The startup validator
+rejects unknown/out-of-programme IDs, unreviewed rules and prerequisite cycles.
