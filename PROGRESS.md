@@ -291,28 +291,10 @@ Documentation owner: current requester via this agent. Team size is four, deadli
 - Owner: current requester / codex/learning-planning. Added a Recommendations-tab action to select all currently displayed eligible opportunities while preserving existing selections. Ineligible options remain unavailable. The existing save-to-update-learning-plan flow remains in effect.
 - Verification: TypeScript/Vite production build passed.
 
-### Static career catalogue source audit — 8 December 2026 — verified (review only)
+### Static career catalogue source audit — 8 December 2026 — in progress
 - Owner: current requester / codex/learning-planning (single checkout; preserve all pending unstaged work and attachments). Documentation/review task only: audit the 30 careers and 31 skills in `services/api/src/catalogue.json` against their cited official sources using bounded read-only public eMASCO requests. Output is a review list in `docs/CAREER_CATALOGUE_AUDIT.md`. No runtime catalogue, ID, schema, API or dependency changes; any proposed catalogue edits are recorded for the integration owner (A) and data owner (C) to agree first.
-- Completed: bounded, read-only crawl of the official eMASCO portal (ICT sub-major group 25 plus 2151–2153; 84 detailed occupations and their technical statements). All 30 careers and 195 career→skill links were judged against the closest detailed occupation. Results and proposed actions are in [docs/CAREER_CATALOGUE_AUDIT.md](docs/CAREER_CATALOGUE_AUDIT.md).
-- Key results:
-  - Provenance: no career has statement-level provenance, and every skill source is an untraceable label.
-  - Code citations: only `software` cites a correct detailed code. `systems-developer` cites 2512-04, now embedded software engineer. Four security careers cite 2529, which the portal reports as not found.
-  - Career mapping: 15 careers map to an exact occupation, 8 to an alternative title and 3 only weakly. Four (`nlp-engineer`, `ai-app-developer`, `mlops-engineer`, `devops-engineer`) have no usable occupation.
-  - Skill links: 108 stated, 47 partial, 40 not stated.
-  - Unsupported concepts: `nlp`, `ai-llm`, `deep-learning`, `mobile-development` and `algorithms-data-structures` appear in no relevant ICT statement.
-  - Demo path: the `software` vocabulary has drifted from its own 2512-01 source.
-  - Data analyst: now sourceable as 2524-01.
-  - Adapter: 15 newer-layout portal pages, including the ML/AI engineer page 2524-05, fail the eMASCO adapter's parser.
-- Proposed (not implemented; needs agreement from A and C, then NLP mapping invalidation and a demo rehearsal):
-  - Add statement-level provenance.
-  - Correct the code citations.
-  - Mark unsourced careers unavailable.
-  - Restrict skills to stated links.
-  - Restore `software` to 2512-01 and source `data` from 2524-01.
-  - Fix the parser for the newer layout.
-- Verification: `services/api/src/catalogue.json` unchanged (`git diff` clean). `npm.cmd test`: 39 passed, 0 failed, 1 skipped (API_TEST_URL unset). Python catalogue tests: 4 passed. Web build not rerun (no frontend change). Live eMASCO was real (public, anonymous); Firebase, PostgreSQL, Gemini and NLP were not used. The audit scripts and fetched snapshot are session-only and not tracked. The portal says updated content is due by the end of Q4 2026, so re-run the audit before the demo.
-- Handoff: catalogue source audit / current requester / codex/learning-planning / docs/CAREER_CATALOGUE_AUDIT.md, PROGRESS.md / review only, no runtime behaviour change / checks above / P and N verdicts need a second Malay–English reviewer / C (data) and A (integration) should decide the catalogue corrections before T03 edits runtime data; the README demo output will change once `software` is corrected.
-`n- Learning Plan skill tree, owner current requester, branch codex/learning-plan-skill-tree. Reuse existing catalogue mappings, activity status and course results.
+
+- Learning Plan skill tree, owner current requester, branch codex/learning-plan-skill-tree. Reuse existing catalogue mappings, activity status and course results.
   - Implemented catalogue-based USM course groups and per-outcome evidence beside a searchable external skill tree with a list view. External completion supports double-click, a visible button and undo. Completing a generated activity first tracks it with the existing API and uses the returned revision to save completion. The tree links skills to resources. The external catalogue has no course-to-course prerequisite IDs.
   - Verified: production web build and git diff --check passed. Browser fixture passed at 1365px and 390px for track layout, external search and view toggle, CLO skill evidence, completion/undo, generated activity tracking and recalculated coverage. Used mock NLP and disposable file-backed workspaces.
 - Replace the external list-style tree with a connected diagram. Owner: current requester. Branch: codex/learning-plan-skill-tree. Keep the existing workspace and completion APIs.
