@@ -41,6 +41,55 @@ let server,web,browser; const sessions=[]; try {
       await expect(page.getByLabel('Estimated total hours for CCA202',{exact:true})).toHaveAttribute('placeholder','120');
       await expect(page.getByText('Provider duration unknown',{exact:true})).toHaveCount(0);
       await expect(page.locator('.plan-toolbar')).toContainText('4 activities · 2 completed · 2 remaining');
+      const university=page.getByRole('region',{name:'USM courses and electives'});
+      const external=page.getByRole('region',{name:'External learning'});
+      const usmCourse=university.locator('article').filter({hasText:'CCA101'});
+      await usmCourse.getByText('Course learning outcomes',{exact:true}).click();
+      await expect(usmCourse.locator('.course-outcomes li').first()).toBeVisible();
+      await expect(external.locator('.learning-skill-tree')).toBeVisible();
+      const diagram=external.getByRole('region',{name:'External skill diagram'});
+      const root=diagram.getByRole('button',{name:'External learning',exact:true});
+      await root.press('Enter');
+      const overview=external.getByRole('region',{name:'Selected branch'});
+      await expect(overview.getByRole('heading',{name:'All external courses'})).toBeVisible();
+      await expect(overview.getByRole('button')).toHaveCount(2);
+      await external.getByRole('button',{name:'List',exact:true}).click();
+      await expect(external.locator('.learning-skill-tree')).toHaveCount(0);
+      await expect(external.getByRole('button',{name:'List',exact:true})).toHaveAttribute('aria-pressed','true');
+      await external.getByRole('button',{name:'Skill tree'}).click();
+      await expect(external.getByRole('button',{name:'Skill tree'})).toHaveAttribute('aria-pressed','true');
+      await external.getByRole('searchbox').fill('relational');
+      const resource=external.locator('article').filter({hasText:'Explore fundamental relational data concepts'});
+      const courseNodes=external.locator('.learning-tree-course');
+      await expect(courseNodes).toHaveCount(1);
+      await expect(external.locator('.learning-skill-edges g > path')).toHaveCount(2);
+      await courseNodes.first().dblclick();
+      await expect(resource.getByRole('button',{name:'Undo completion'})).toBeVisible();
+      await expect(page.locator('.plan-toolbar')).toContainText('3 completed · 1 remaining');
+      await resource.getByRole('button',{name:'Undo completion'}).click();
+      await expect(resource.getByRole('button',{name:'Mark complete'})).toBeVisible();
+      await expect(page.locator('.plan-toolbar')).toContainText('2 completed · 2 remaining');
+      await external.getByRole('searchbox').clear();
+      await expect(courseNodes).toHaveCount(2);
+      await expect(external.locator('.learning-skill-edges g > path')).toHaveCount(3);
+      const connected=await diagram.evaluate(region=>{
+        const circles=[...region.querySelectorAll('.learning-tree-circle')].map(circle=>{
+          const box=circle.getBoundingClientRect();
+          return {x:box.x+box.width/2,y:box.y+box.height/2,r:box.width/2};
+        });
+        return [...region.querySelectorAll('.learning-skill-edges g > path')].every(path=>{
+          const transform=path.getScreenCTM();
+          return [0,path.getTotalLength()].every(length=>{
+            const point=path.getPointAtLength(length);
+            const screen=new DOMPoint(point.x,point.y).matrixTransform(transform);
+            return circles.some(circle=>Math.abs(Math.hypot(screen.x-circle.x,screen.y-circle.y)-circle.r)<1);
+          });
+        });
+      });
+      if(!connected)throw Error('Diagram arrows must meet circle boundaries');
+      const usmBox=await university.boundingBox(), externalBox=await external.boundingBox();
+      if(width>980 ? externalBox.x<=usmBox.x : externalBox.y<=usmBox.y) throw Error('Learning Plan tracks are incorrectly positioned');
+      await page.locator('.learning-plan-tracks').screenshot({path:`tmp/learning-plan-tracks-${width}.png`});
       await page.getByRole('button',{ name: 'Practice check for MS-GIT-INTRO',exact: true }).click(); await page.getByLabel('A version control system',{ exact: true }).check(); await page.getByRole('button',{ name: 'Check answer',exact: true }).click(); await expect(page.getByText('Correct.',{ exact: false })).toBeVisible();
       await expect(page.getByLabel('Planning weeks',{exact:true})).toHaveValue('5');
       await nav('Academic Profile');await page.getByRole('dialog',{name:'Discard unsaved changes?',exact:true}).getByRole('button',{name:'Cancel',exact:true}).click();await expect(page.getByRole('heading',{name:'Learning Plan',exact:true})).toBeVisible();
@@ -87,6 +136,38 @@ let server,web,browser; const sessions=[]; try {
       await expect(page.getByLabel('Programme',{exact:false})).toHaveValue('');
       await page.reload({waitUntil:'domcontentloaded'});await nav('Academic Profile');await expect(page.getByLabel('Year of study',{exact:false})).toHaveValue('1');
       console.log(`PASS ${width}px: reset cancel, confirm, empty profile and reload.`);
+      const reset=await store.read('dev:'+session);
+      await store.update('dev:'+session,reset.revision,async s => {
+        const role=D.catalog.careers.find(entry=>entry.id==='software');
+        s.profile={programme:'US6481003',year:'2',careerId:role.id,courses:['CCA101']};
+        s.nlpMappings={
+          careerId:role.id,version:'track-fixture',
+          inputVersion:require('../services/api/src/nlp-mappings').inputVersion(role),
+          courses:{
+            CCA101:[{skillId:'programming',evidence:D.itemById('CCA101').outcomes[0],method:'phrase',score:1}],
+            'MS-RELATIONAL-CONCEPTS':[{skillId:'database-management',evidence:D.itemById('MS-RELATIONAL-CONCEPTS').outcomes[0],method:'phrase',score:1}],
+          },
+        };
+        s.plan=[{id:'MS-RELATIONAL-CONCEPTS',order:1,explanation:'Fixture learning activity'}];
+        delete s.activities['MS-RELATIONAL-CONCEPTS'];
+        s.analysis=D.coverage(s);
+      });
+      await page.reload({waitUntil:'domcontentloaded'});await nav('Learning Plan');
+      const skillName=D.catalog.skills.find(entry=>entry.id==='database-management').name;
+      await expect(external.locator('.learning-tree-skill').first()).toContainText(skillName);
+      await diagram.getByRole('button',{name:skillName,exact:true}).click();
+      await expect(overview.getByRole('button')).toHaveCount(1);
+      await expect(overview.getByRole('button')).toHaveText('Explore fundamental relational data concepts');
+      await usmCourse.getByText('Course learning outcomes',{exact:true}).click();
+      await expect(usmCourse.locator('.course-outcomes .skill-tags').first()).toContainText(D.catalog.skills.find(entry=>entry.id==='programming').name);
+      const resourceNode=diagram.getByRole('button',{name:'Explore fundamental relational data concepts',exact:true});
+      await resourceNode.focus();
+      await resourceNode.press('Enter');
+      await resource.getByRole('button',{name:'Mark complete'}).click();
+      await expect(resource.getByRole('button',{name:'Undo completion'})).toBeVisible();
+      const updated=await store.read('dev:'+session);
+      if(!updated.analysis.covered.includes('database-management')) throw Error('External completion did not update skill coverage');
+      console.log(`PASS ${width}px: plan tracks, resource search and view toggle, scoped CLO evidence, generated activity completion, undo and recalculated skill coverage.`);
       if(errors.length) throw Error(errors.join('; ')); if(!await page.evaluate(() => document.documentElement.scrollWidth<=innerWidth)) throw Error('Horizontal overflow');
       console.log(`PASS ${width}px: academic results, credit display, reload, study capacity save, overlapping blocks rejected, practice check persisted; no browser errors/overflow.`); await context.close();
     }
