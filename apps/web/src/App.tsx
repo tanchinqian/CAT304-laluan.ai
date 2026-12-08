@@ -1,4 +1,6 @@
+import ConfirmDialog from "./ConfirmDialog";
 import LearningPlanning, {type PlanningState} from "./LearningPlanning";
+import TimetableCourseChecklist from "./TimetableCourseChecklist";
 import TimetableGrid from "./TimetableGrid";
 import CareerPicker from "./CareerPicker";
 import RelatedProfiles, { type RelatedResult } from "./RelatedProfiles";
@@ -32,6 +34,7 @@ type Item = {
   prerequisites: string[];
   outcomes?: string[];
   programmeIds?: string[];
+  planningEvidence?: {programmeId:string;suggestedSemesters:{year:number;semester:number;source:string}[]}[];
   source: string;
   provider?: string;
   url?: string;
@@ -42,6 +45,7 @@ type Item = {
   recommendationReason?: string;
   category?: string;
   prerequisiteStatus?: string;
+  durationHours?: number|null;
   credits?: number;
   kind?: string;
   mappingStatus?: string;
@@ -92,6 +96,9 @@ type Analysis = {
   >;
 };
 type Workspace = PlanningState & {
+  completedCourseIds?:string[];
+  activitySummary?:{ids:string[];total:number;completed:number;remaining:number};
+  timetableCourses?:Item[];
   nlpMappings?: {
     comparisons?: Record<string, {
       name: string;
@@ -274,7 +281,18 @@ export default function App() {
     careerTitle: "",
     courses: [],
   });
-  const [tab, setTab] = useState(tabs[0]);
+  const [tab, setTabState] = useState(tabs[0]);
+  const [profileResetVersion,setProfileResetVersion]=useState(0);
+  const [learningDirty,setLearningDirty]=useState<Record<string,boolean>>({});
+  const reportLearningDirty=useCallback((section:string,changed:boolean)=>setLearningDirty(previous=>previous[section]===changed?previous:{...previous,[section]:changed}),[]);
+  const [confirmation,setConfirmation]=useState<{title:string;message:string;confirmLabel:string;run:()=>void}|null>(null);
+  function setTab(next:string){
+    if(next!==tab&&Object.values(learningDirty).some(Boolean)){
+      setConfirmation({title:'Discard unsaved changes?',message:'Your academic-result or study-availability edits have not been saved.',confirmLabel:'Discard changes',run:()=>setTabState(next)});return;
+    }
+    setTabState(next);
+  }
+
   const [search, setSearch] = useState("");
   const [user, setUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(!firebaseAuth);
@@ -369,7 +387,20 @@ export default function App() {
         body: body ? JSON.stringify(body) : undefined,
         signal: AbortSignal.timeout(120000),
       });
-      const data = await response.json();
+      const responseText = await response.text();
+      let data: any;
+      try {
+        data = JSON.parse(responseText);
+      } catch {
+        const endpoint = `${api}${path}`;
+        if (response.status === 404)
+          throw new Error(
+            `The API does not recognize ${path} (HTTP 404). Restart the backend so it loads the latest routes, then retry.`,
+          );
+        throw new Error(
+          `The server returned an unreadable response for ${path} (HTTP ${response.status}). Check that the API is running at ${endpoint}, then retry.`,
+        );
+      }
       if (response.status === 401 && user && firebaseAuth &&
           epoch === identityEpoch.current) {
         await signOut(firebaseAuth);
@@ -382,7 +413,8 @@ export default function App() {
   );
   function accept(s: Workspace, c: Catalogue | null, path = "load") {
     setState(s);
-    if (path === "load" || path === "/api/academic-records" || path === "/api/profile" || path === "/api/career/comparison" || (path === "/api/career/retrieve" && ["source_checked", "matched_catalogue"].includes(s.careerRetrievalOutcome || "")))
+    if(path==="/api/profile/reset"){setSearch("");setPickerYear("1");setProfileResetVersion(version=>version+1);}
+    if (path === "load" || path === "/api/profile/reset" || path === "/api/academic-records" || path === "/api/profile" || path === "/api/career/comparison" || (path === "/api/career/retrieve" && ["source_checked", "matched_catalogue"].includes(s.careerRetrievalOutcome || "")))
       setProfile(normaliseProfile(s.profile, c));
     if (
       path === "load" ||
@@ -441,6 +473,7 @@ export default function App() {
     if (!state || busy) return;
     const epoch = identityEpoch.current;
     const labels: Record<string, [string, string]> = {
+      "/api/profile/reset": ["Resetting academic profile…", "Academic profile reset. Timetable and learning activities retained."],
       "/api/profile": [
         "Saving profile and updating analysis…",
         "Academic profile saved.",
@@ -550,7 +583,7 @@ export default function App() {
     (p) => p.id === state?.profile.programme,
   );
   const [pickerYear, setPickerYear] = useState("1");
-  const studyYears = ["1", "2", "3", "4", "5", "6"].slice(0, Number(profile.year));
+  const studyYears = ["1", "2", "3", "4"].slice(0, Number(profile.year));
   const selectedYear = studyYears.includes(pickerYear) ? pickerYear : profile.year;
   function changeCourses(courses: string[], years = profile.courseYears || {}) {
     return {
@@ -612,13 +645,16 @@ export default function App() {
   const activeIds = Object.keys(state?.activities || {}).filter(
     (id) => state?.activities[id] !== "Completed",
   );
+  const timetableYearCourses = new Set((catalog?.courses || []).filter(course =>
+    course.planningEvidence?.some(evidence => evidence.programmeId === state?.profile.programme &&
+      evidence.suggestedSemesters.some(entry => String(entry.year) === state?.profile.year))).map(course => course.id));
   const nextId =
     activeIds.find((id) => state?.activities[id] === "In Progress") ||
     activeIds[0];
   const completedActivities = Object.values(state?.activities || {}).filter(
     (s) => s === "Completed",
   ).length;
-  const courseChecks = (state?.recommendations || []).filter(
+  const courseChecks = (state?.timetableCourses || state?.recommendations || []).filter(
     (x) => x.kind === "course",
   );
   const conflictingCourses = courseChecks.filter((x) =>
@@ -631,6 +667,8 @@ export default function App() {
     !!state &&
     JSON.stringify(profileInputs(profile)) !==
       JSON.stringify(profileInputs(normaliseProfile(state.profile, catalog)));
+  const detailsFor=(p:Profile)=>[p.programme,p.year,p.careerId,p.careerTitle||"",p.comparisonCareerId||""];
+  const profileDetailsDirty=!!state && JSON.stringify(detailsFor(profile))!==JSON.stringify(detailsFor(normaliseProfile(state.profile,catalog)));
   const timetableDirty =
     !!state &&
     (semester !== state.semester ||
@@ -645,7 +683,7 @@ export default function App() {
     JSON.stringify(
       editingSession === null ? blankSession() : sessions[editingSession],
     );
-  const dirty = profileDirty || timetableDirty || selectionsDirty || entryDirty;
+  const dirty = profileDirty || timetableDirty || selectionsDirty || entryDirty || Object.values(learningDirty).some(Boolean);
   useEffect(() => {
     if (!dirty) return;
     const warn = (event: BeforeUnloadEvent) => {
@@ -684,20 +722,16 @@ export default function App() {
             : x.kind === "course" &&
             x.conflicts?.some((c) => c.status === "No conflict detected"))),
   );
-  const planIds = [
-    ...new Set([
-      ...(state?.plan || []).map((p) => p.id),
-      ...Object.keys(state?.activities || {}),
-    ]),
-  ];
+  const planIds = state?.activitySummary?.ids || [...new Set([...(state?.plan||[]).map(row=>row.id),...Object.keys(state?.activities||{})])];
+  const planCompleted=state?.activitySummary?.completed ?? planIds.filter(id=>state?.activities[id]==='Completed').length;
   const selectedRecommendationCount = selected.filter((id) =>
     state?.recommendations.some((x) => x.id === id),
   ).length;
   const planStatus =
     state?.planStatus === "Gemini plan — validated"
-      ? "Plan ready"
+      ? "Gemini roadmap"
       : state?.planStatus === "Local preview (not Gemini)"
-        ? "Preview ready"
+        ? "Local preview"
         : state?.planStatus.startsWith("Awaiting refresh")
           ? "Plan needs updating"
           : state?.planStatus || "Not generated";
@@ -820,6 +854,7 @@ export default function App() {
   }
   return (
     <div className={`app-shell${!state ? " login-screen" : ""}`}>
+      {confirmation&&<ConfirmDialog title={confirmation.title} message={confirmation.message} confirmLabel={confirmation.confirmLabel} onCancel={()=>setConfirmation(null)} onConfirm={()=>{const run=confirmation.run;setConfirmation(null);run();}}/>}
       <a className="skip-link" href="#main">
         Skip to content
       </a>
@@ -1037,6 +1072,9 @@ export default function App() {
                     >
                       Save & analyse
                     </button>
+                    <button type="button" className="button button-quiet" disabled={busy} onClick={()=>{
+                      setConfirmation({title:'Reset academic profile?',message:'This clears academic details, all recorded results, career choices, analysis history and the generated plan. Your timetable, saved learning activities and practice history will remain.',confirmLabel:'Reset profile',run:()=>void action('/api/profile/reset','POST')});
+                    }}>Reset profile</button>
                   </>
                 )}
                 {tab === tabs[2] && (
@@ -1134,7 +1172,7 @@ export default function App() {
                 >
                   <div>
                     <span>Completed courses</span>
-                    <strong>{state.profile.courses.length}</strong>
+                    <strong>{state.completedCourseIds?.length ?? state.profile.courses.length}</strong>
                   </div>
                   <div>
                     <span>Career skills covered</span>
@@ -1620,7 +1658,7 @@ export default function App() {
                             setProfile({ ...profile, year: e.target.value })
                           }
                         >
-                          {["1", "2", "3", "4", "5", "6"].map((y) => (
+                          {["1", "2", "3", "4"].map((y) => (
                             <option key={y}>{y}</option>
                           ))}
                         </select>
@@ -1728,6 +1766,8 @@ export default function App() {
                     )}
                   </section>
                 </div>
+                {profileDetailsDirty&&<p className="panel-note">Save changes to your programme, year or career before saving results.</p>}
+                <div className="equal-grid academic-records-grid">
                 <section className="panel">
                   <div className="panel-heading">
                     <h2>Completed courses</h2>
@@ -1889,7 +1929,8 @@ export default function App() {
                     previous course selections.
                   </p>
                 </section>
-                <LearningPlanning key={`results-${state.profile.programme}-${state.revision}`} section="records" data={state} courses={[...catalog.courses,...catalog.resources]} completed={state.profile.courses} activities={state.activities} busy={busy} save={action} read={request}/>
+                <LearningPlanning key={`results-${state.profile.programme}-${profileResetVersion}`} section="records" onDirtyChange={reportLearningDirty} data={state} courses={[...catalog.courses,...catalog.resources]} completed={profile.courses} activities={state.activities} busy={busy || profileDetailsDirty} save={(path,method,body)=>action(path,method,{...body,selection:{courses:profile.courses,courseYears:profile.courseYears}})} read={request}/>
+                </div>
               </form>
             )}
             {tab === tabs[2] && (
@@ -2317,10 +2358,23 @@ export default function App() {
                     <BackgroundSketch variant="compass" placement="top-right" />
                     <div className="panel-heading">
                       <h2>Learning opportunities</h2>
-                      <span className="badge">
-                        {recommendations.length} results ·{" "}
-                        {selectedRecommendationCount} selected
-                      </span>
+                      <div className="actions">
+                        <span className="badge">
+                          {recommendations.length} results ·{" "}
+                          {selectedRecommendationCount} selected
+                        </span>
+                        <button
+                          type="button"
+                          className="button button-quiet"
+                          disabled={busy || !recommendations.some(x => x.eligibility?.status !== "ineligible" && !selected.includes(x.id))}
+                          onClick={() => setSelected(current => [...new Set([
+                            ...current,
+                            ...recommendations.filter(x => x.eligibility?.status !== "ineligible").map(x => x.id),
+                          ])])}
+                        >
+                          Select all available
+                        </button>
+                      </div>
                     </div>
                     <p className="panel-note">
                       University options first, then free supplementary learning. Ranked within each group by missing skills addressed.
@@ -2398,7 +2452,7 @@ export default function App() {
             )}
             {tab === tabs[4] && (
               <>
-                <LearningPlanning key={`planning-${state.revision}`} section="plan" data={state} courses={[...catalog.courses,...catalog.resources]} completed={state.profile.courses} activities={state.activities} busy={busy} save={action} read={request}/>
+                <LearningPlanning key={`planning-${state.profile.programme}`} section="plan" onDirtyChange={reportLearningDirty} data={state} courses={[...catalog.courses,...catalog.resources]} completed={state.profile.courses} activities={state.activities} busy={busy} save={action} read={request}/>
                 <section className="panel plan-toolbar">
                   <div>
                     <span className="badge">{planStatus}</span>
@@ -2411,7 +2465,7 @@ export default function App() {
                     <p>
                       {planIds.length}{" "}
                       {planIds.length === 1 ? "activity" : "activities"} ·{" "}
-                      {completedActivities} completed · {activeIds.length}{" "}
+                      {planCompleted} completed · {planIds.length-planCompleted}{" "}
                       remaining
                     </p>
                   </div>
@@ -2678,6 +2732,18 @@ export default function App() {
                     </button>
                   </div>
                 </section>
+                <TimetableCourseChecklist
+                  courses={catalog.courses.filter(course => timetableYearCourses.has(course.id) ||
+                    (!state.profile.courses.includes(course.id) && state.activities[course.id] !== "Completed" &&
+                    (Object.hasOwn(state.activities, course.id) || ((!state.planCareerId || state.planCareerId === effectiveCareerId) && state.plan.some(row => row.id === course.id)))))
+                    .map(course => ({...course,yearSuggested:timetableYearCourses.has(course.id)}))}
+                  year={state.profile.year}
+                  programme={savedProgramme?.name || state.profile.programme}
+                  sessions={sessions}
+                  saved={state.timetable.map(row => ({...row, semester:row.semester || state.semester}))}
+                  semester={semester}
+                  onAdd={id => { openSession(); setEntry({...blankSession(),course:id,start:"",end:""}); }}
+                />
                 {sessionFormOpen && (
                   <section className="panel session-editor session-popover" role="dialog" aria-label="Session editor"
                     style={sessionPosition}

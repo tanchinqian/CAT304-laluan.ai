@@ -2928,3 +2928,20 @@ select {
 
 .academic-results > fieldset { border-color: var(--line); }
 .learning-planning .button + .button { margin-inline-start: .5rem; }
+
+.course-time-list { list-style: none; padding: 0; margin: 0; max-height: 24rem; overflow-y: auto; }
+.course-time-list li { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem 0; border-top: 1px solid var(--line); }
+.course-time-list li > div { min-width: 0; overflow-wrap: anywhere; }
+.course-time-list p { margin: .25rem 0 0; color: var(--muted); }
+.course-time-list button { flex-shrink: 0; }
+@media(max-width:600px) { .course-time-list li { align-items: flex-start; flex-direction: column; } }
+
+form > .academic-records-grid { align-items: stretch; margin-bottom: 0; }
+.academic-records-grid .course-selection-grid { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+
+.confirmation-dialog { width: min(480px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); margin: auto; color: var(--ink); overflow-y: auto; }
+.confirmation-dialog::backdrop { background: rgb(24 24 27 / 42%); }
+.confirmation-dialog .panel-heading { margin-bottom: 12px; }
+.confirmation-dialog p { margin: 0 0 24px; color: var(--muted); line-height: 1.6; }
+.confirmation-dialog .actions { justify-content: flex-end; gap: 12px; }
+@media(max-width:600px) { .confirmation-dialog .actions { flex-wrap: wrap; } .confirmation-dialog .actions .button { flex: 1; } }

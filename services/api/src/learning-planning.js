@@ -31,10 +31,37 @@ function validatePlanning(p) {
 }
 const mins=t => Number(t.slice(0,2))*60+Number(t.slice(3));
 const overlap=(a,b) => a.day===b.day&&a.start<b.end&&b.start<a.end;
+function switchProgramme(s,next,catalog){
+ if(next.programme===s.profile.programme)return;
+ s.academicRecordHistory||={};
+ s.academicRecordHistory[s.profile.programme]=structuredClone(s.academicRecords||[]);
+ const allowed=new Set(catalog.programmes?.find(p=>p.id===next.programme)?.requirements.map(r=>r.courseId)||[]);
+ const shared=(s.academicRecords||[]).filter(r=>allowed.has(r.courseId));
+ s.academicRecords=[...new Map([...(s.academicRecordHistory[next.programme]||[]).filter(r=>allowed.has(r.courseId)),...shared].map(r=>[r.courseId,r])).values()];
+ next.courses=[...new Set([...next.courses,...s.academicRecords.filter(r=>r.result==='passed').map(r=>r.courseId)])];
+}
+function activityIds(s) {
+  const career=s.profile.careerId||s.profile.comparisonCareerId||'';
+  const plan=!s.planCareerId||s.planCareerId===career?s.plan||[]:[];
+  return [...new Set([...plan.map(p=>p.id),...Object.keys(s.activities||{})])];
+}
+function workload(item,planning) {
+  const override=planning?.estimates?.[item.id];
+  if(Number.isFinite(override))return {hours:override,basis:'student estimate'};
+  if(item.kind==='course'&&Number.isFinite(item.credits))return {hours:item.credits*40,basis:'total SLT (credits × 40)'};
+  if(Number.isFinite(item.durationHours))return {hours:item.durationHours,basis:'provider duration'};
+  return {hours:null,basis:'duration unknown'};
+}
+function activityStatus(s,id){
+ const record=s.academicRecords?.find(r=>r.courseId===id);
+ if(record?.result==='failed')return 'Pending';if(record?.result==='in-progress')return 'In Progress';
+ return s.profile.courses.includes(id)||record?.result==='passed'?'Completed':s.activities[id]||'Pending';
+}
+function summary(s){const ids=activityIds(s);const completed=ids.filter(id=>activityStatus(s,id)==='Completed').length;return {ids,total:ids.length,completed,remaining:ids.length-completed};}
 function credits(s,catalog) {
   const requirements=catalog.programmes?.find(p => p.id===s.profile.programme)?.requirements||[];
   const records=s.academicRecords||[]; const passed=new Set(records.filter(r => r.result==='passed').map(r => r.courseId));
-  const selected=new Set(Object.keys(s.activities).filter(id => s.activities[id]!=='Completed'));
+  const selected=new Set(activityIds(s).filter(id => s.activities[id]!=='Completed'&&!s.profile.courses.includes(id)&&!passed.has(id)));
   const categories={}; let earned=0,planned=0;
   for(const r of requirements) {
     if(passed.has(r.courseId)) { earned+=r.credits; (categories[r.category]||={ earned: 0 }).earned+=r.credits; }
@@ -42,7 +69,7 @@ function credits(s,catalog) {
   }
   return {
 earned,planned,categories,otherRegistered: s.planning?.otherCredits??null,totalPlanned: s.planning?.otherCredits==null? null:planned+s.planning.otherCredits,
-    unconfirmed: s.profile.courses.filter(id => !records.some(r => r.courseId===id&&r.result==='passed')).length,scope: 'Imported programme courses only; not a graduation audit',loadRuleStatus: 'unverified'
+    unconfirmed: [...new Set([...s.profile.courses,...Object.keys(s.activities).filter(id=>s.activities[id]==='Completed'&&requirements.some(r=>r.courseId===id))])].filter(id => !records.some(r => r.courseId===id&&['passed','failed','in-progress'].includes(r.result))).length,scope: 'Imported programme courses only; not a graduation audit',loadRuleStatus: 'unverified'
 };
 }
 function eligibility(item,s,catalog) {
@@ -77,14 +104,16 @@ function eligibility(item,s,catalog) {
 }
 function roadmap(s,items,catalog) {
   const planning=s.planning; const reasons=[]; let hours=0; const milestones=[];
-  for(const row of s.plan||[]) {
+  for(const [index,id] of activityIds(s).entries()) {
+    const row={id,order:index+1};
 const item=items.find(x => x.id===row.id); if(!item) { reasons.push('An activity is no longer in the catalogue.'); continue; }
-    if(s.activities[item.id]==='Completed') continue;
-    const result=eligibility(item,s,catalog); if(result.status!=='eligible') reasons.push(...result.reasons.map(r => `${item.id}: ${r}`));
-    const total=planning?.estimates?.[item.id]??item.durationHours??(item.kind==='course'&&Number.isFinite(item.credits)? item.credits*40:null);
-    if(total==null) reasons.push(`${item.id}: record estimated learning hours.`); else hours+=total;
-    milestones.push({ id: item.id,order: row.order,hours: total,status: s.activities[item.id]||'Pending',workloadBasis: planning?.estimates?.[item.id]? 'student estimate':item.kind==='course'? 'total SLT (credits × 40)':'provider duration' });
+    const completed=activityStatus(s,item.id)==='Completed';
+    const result=eligibility(item,s,catalog); if(!completed&&result.status!=='eligible') reasons.push(...result.reasons.map(r => `${item.id}: ${r}`));
+    const load=workload(item,planning);const total=load.hours;
+    if(!completed){if(total==null) reasons.push(`${item.id}: record estimated learning hours.`); else hours+=total;}
+    milestones.push({ id: item.id,order: row.order,hours: total,status: completed?'Completed':s.activities[item.id]||'Pending',workloadBasis: load.basis });
   }
+  if(s.planNeedsUpdate)reasons.push('Learning choices changed. Regenerate the roadmap to update its order.');
   if(!planning?.blocks?.length) reasons.push('Add available study blocks.');
   if(!planning?.timetableConfirmed) reasons.push('Confirm your saved timetable includes all current commitments.');
   const blocks=planning?.blocks||[];
@@ -92,12 +121,14 @@ const item=items.find(x => x.id===row.id); if(!item) { reasons.push('An activity
   const capacity=blocks.reduce((n,b) => n+(mins(b.end)-mins(b.start))/60,0)*(planning?.weeks||0);
   if(hours>capacity) reasons.push(`Planned workload exceeds capacity by ${Math.ceil(hours-capacity)} hours.`);
   const fingerprint=hash({ semester: s.semester,timetable: s.timetable,planning: s.planning,records: s.academicRecords,profile: s.profile,activities: s.activities,plan: s.plan,items: items.map(i => [i.id,i.version,i.academicRules,i.offerings]) });
-  const allocations=[]; let cursor=0,remaining=milestones[0]?.hours==null? 0:Math.ceil(milestones[0].hours*60);
+  const activeMilestones=milestones.filter(m=>m.status!=='Completed');
+  if(milestones.length&&!activeMilestones.length)reasons.length=0;
+  const allocations=[]; let cursor=0,remaining=activeMilestones[0]?.hours==null? 0:Math.ceil(activeMilestones[0].hours*60);
   const time=n => String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');
-  if(!reasons.length) for(let week=1;week<=planning.weeks;week++)for(const b of [...blocks].sort((a,b) => weekdays.indexOf(a.day)-weekdays.indexOf(b.day)||a.start.localeCompare(b.start))) {
+  if(!reasons.length&&activeMilestones.length&&planning) for(let week=1;week<=planning.weeks;week++)for(const b of [...blocks].sort((a,b) => weekdays.indexOf(a.day)-weekdays.indexOf(b.day)||a.start.localeCompare(b.start))) {
     let start=mins(b.start),end=mins(b.end);
-    while(cursor<milestones.length&&start<end) { if(remaining<=0) { cursor++; remaining=milestones[cursor]?.hours==null? 0:Math.ceil(milestones[cursor].hours*60); continue; } const duration=Math.min(remaining,end-start); allocations.push({ activityId: milestones[cursor].id,week,day: b.day,start: time(start),end: time(start+duration) }); start+=duration; remaining-=duration; }
+    while(cursor<activeMilestones.length&&start<end) { if(remaining<=0) { cursor++; remaining=activeMilestones[cursor]?.hours==null? 0:Math.ceil(activeMilestones[cursor].hours*60); continue; } const duration=Math.min(remaining,end-start); allocations.push({ activityId: activeMilestones[cursor].id,week,day: b.day,start: time(start),end: time(start+duration) }); start+=duration; remaining-=duration; }
   }
-  return { allocations,status: !s.plan?.length? 'empty':reasons.length? 'draft':'schedule-checked',reasons: [...new Set(reasons)],hours,capacity,milestones,fingerprint };
+  return { allocations,status: !activityIds(s).length? 'empty':!activeMilestones.length?'completed':reasons.length? 'draft':'schedule-checked',reasons: [...new Set(reasons)],hours,capacity,milestones,fingerprint };
 }
-module.exports={ validateRecords,validatePlanning,credits,eligibility,roadmap,hash };
+module.exports={ switchProgramme, activityStatus, activityIds, summary, workload, validateRecords,validatePlanning,credits,eligibility,roadmap,hash };

@@ -93,7 +93,7 @@ Start agent work at [AGENTS.md](AGENTS.md). The [collaboration plan](docs/COLLAB
 
 ## Learning planning
 
-Academic Profile now includes **Academic results & credits**. Record passed,
+Academic Profile places **Completed courses** and **Academic results & credits** side by side on desktop, stacked on smaller screens. Record passed,
 failed, ongoing or unknown results; credits are calculated from reported passes
 only. Old completed-course selections are retained but do not silently become
 verified passes. Reported credits cover imported courses, not all graduation rules.
@@ -127,3 +127,13 @@ Firebase test account and PostgreSQL row, calls the running NLP service and make
 bounded Gemini calls using private local credentials. It requires explicit consent
 for live account/model use. Restart the main API after pulling these changes.
 See [implementation status](docs/LEARNING_IMPLEMENTATION.md) for remaining data gates.
+
+My Semester Timetable includes **Course times** for every course individually
+listed in your saved programme/year's handbook study plan, plus active additional
+selections/current-plan university courses. Save Programme and Year of study in
+Academic Profile to update this list. Same-year handbook courses remain listed;
+prior-year completed courses and external learning are excluded. The year list
+spans both semesters and is not a verified current-semester offering. Unspecified
+elective choices are not invented. Add times pre-fills the course in the session
+editor; missing, unsaved and saved session states update as you edit. A recorded
+session does not certify that every lecture, tutorial and lab has been entered.

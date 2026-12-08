@@ -52,7 +52,7 @@ All mutations include **`revision`**, copied from the latest returned workspace.
 | `PUT /api/timetable` | `semester`, `timetable:[{course,group,day,start,end}]`; replaces saved sessions |
 | `POST /api/plan` | `mode:"local"` or `"gemini"` |
 
-Profile rules: programme is an existing programme ID, year is a string `"1"`–`"6"`, completed courses are unique catalogue IDs belonging to that programme. Career ID is a catalogue ID or `""`. Optional career title is trimmed, at most 120 characters. The single frontend picker resolves recognised titles to IDs; an unknown title does not acquire skills merely by being saved. Changed career/course/programme data triggers refresh during profile save.
+Profile rules: programme is an existing programme ID, year is a string `"1"`–`"4"`, completed courses are unique catalogue IDs belonging to that programme. Completion-year tags must also be between Year 1 and the selected year of study. Career ID is a catalogue ID or `""`. Optional career title is trimmed, at most 120 characters. The single frontend picker resolves recognised titles to IDs; an unknown title does not acquire skills merely by being saved. Changed career/course/programme data triggers refresh during profile save.
 
 ## Workspace and catalogue
 
@@ -194,3 +194,56 @@ completion checks share it. Credits still require reported passes; completion-ye
 metadata and tracker checkboxes alone award no credits. The interface keeps one
 course picker; academic-result controls add grade/result/semester details rather
 than introducing a second completed-course picker.
+
+## Cross-page consistency (8 December 2026)
+
+`activitySummary:{ids,total,completed,remaining}` uses the union of saved choices and
+current-career plan IDs. Roadmap milestones/workload and planned credits use the same
+set; passed/historically completed courses are excluded from planned credits, and
+only supported university requirements contribute. Completed milestones remain in
+history with zero remaining workload. An all-completed roadmap has status completed
+and needs no new study capacity. University workload defaults to credits × 40 SLT;
+external duration defaults to the published duration or unknown. Student estimates
+override these explicitly. Local edits preview totals; saved checks remain labelled.
+
+`planNeedsUpdate` marks changed choices requiring reordered generation. Removing a
+saved choice removes its plan row. Adding tracking for an existing plan row does not
+require changing its order. Completion/result mutations retain the existing plan and
+use persisted mappings when their input version is valid; they do not call NLP or
+Gemini in that case. If mappings are stale, the learning change saves and analysis
+is marked unavailable until Run Analysis, rather than making completion depend on
+provider availability. Explicit Run Analysis and plan generation retain their provider
+checks. Pending↔In Progress needs no coverage refresh.
+
+Profile changes cannot silently contradict a recorded passed/failed/ongoing result;
+400 explains which academic result needs updating. Saving results synchronises
+existing course tracker statuses and completion timestamps. Responses also expose
+completedCourseIds for overview counts. Switching programmes retains nonshared
+academic results in academicRecordHistory keyed by programme and restores records
+when returning; it does not convert a completed checkbox into a passed grade.
+
+timetableCourses provides conflict checks for recommended, saved/planned and
+handbook-year courses, including selected courses no longer addressing a gap.
+Timetable/semester edits clear planning.timetableConfirmed until explicitly checked
+again. Unknown institutional offerings remain unknown. New response fields are
+additive; no SQL/dependency changes. Result/availability drafts survive unrelated
+saves and leaving their page asks before discarding unsaved work.
+
+Academic-result selection sync: `PUT /api/academic-records` optionally accepts
+`selection:{courses,courseYears?}`. It validates the course selection against the
+saved programme/year, applies it and results in the same revision-protected
+transaction, and retains server-owned career/comparison fields. It cannot alter
+programme, year or career. A failed validation rolls back both. Older callers that
+omit selection retain the existing contract. Removing a selected course never
+deletes its recorded grade implicitly; other records remain in a separate results
+disclosure. The main result list and unconfirmed count follow draft course selection;
+passed/planned credit totals are labelled saved until the mutation succeeds.
+
+`POST /api/profile/reset` accepts revision only and uses the normal identity,
+transaction and stale-revision rules. After UI confirmation it resets programme,
+year (1), completed-course/year tags, academic results/programme result history,
+career/source/comparison choices, analysis/snapshots and generated plan. It keeps
+identity, timetable, semester, study availability, saved activities, completion dates
+and quiz history. Existing saved learning may still appear as personal draft learning;
+this is not an account/workspace deletion. The UI resets unsaved result drafts only
+on a successful response; cancellation or a failed/stale reset preserves saved data.

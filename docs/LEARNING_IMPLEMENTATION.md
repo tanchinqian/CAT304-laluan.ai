@@ -80,3 +80,7 @@ OpenLearn's entry remains available for other skill vocabularies; no match is fo
 
 Restart `npm.cmd run dev` to load the updated API; keep the existing PostgreSQL
 container and NLP service running. No commit, push or deployment was requested.
+
+UI placement update: Academic Profile retains PinkKaito’s programme/year and year-grouped course selection with the existing career direction. Additional academic result/credit entry sits beside the completed-course controls on desktop (stacked on small screens) in Academic Profile; Learning Plan focuses on roadmap and scheduling. Data contracts are unchanged.
+
+Follow-up: [cross-page consistency audit](CONSISTENCY_AUDIT.md) records shared counts/workload, completion refresh, result reconciliation, programme history, draft preservation and verification. It supersedes earlier descriptions of automatic plan regeneration after completion.

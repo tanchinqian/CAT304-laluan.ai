@@ -251,7 +251,7 @@ function validateProfile(p, previousProfile) {
     );
   }
   check(
-    ["1", "2", "3", "4", "5", "6"].includes(p.year),
+    ["1", "2", "3", "4"].includes(p.year),
     "Choose a valid year.",
   );
   check(
@@ -278,7 +278,7 @@ function validateProfile(p, previousProfile) {
       "Choose a completion year for each dated course.");
     for (const [id, year] of Object.entries(courseYears)) {
       check(p.courses.includes(id), "Completion years must belong to selected courses.");
-      check(typeof year === "string" && /^[1-6]$/.test(year) && Number(year) <= Number(p.year),
+      check(typeof year === "string" && /^[1-4]$/.test(year) && Number(year) <= Number(p.year),
         "A course completion year must be within your years of study.");
     }
   }
