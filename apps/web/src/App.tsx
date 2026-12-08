@@ -1651,7 +1651,7 @@ export default function App() {
                           {!!state.careerSourceCandidates?.length && <>
                             <p>These are different occupations. Choose one only if it matches your goal.</p>
                             <div className="actions">{state.careerSourceCandidates.map(candidate => (
-                              <button key={candidate.code} className="button button-secondary" disabled={busy}
+                              <button key={candidate.code} type="button" className="button button-secondary" disabled={busy}
                                 onClick={() => void action("/api/career/retrieve", "POST", {
                                   careerTitle: profile.careerTitle?.trim(), sourceCode: candidate.code,
                                 })}>Use {candidate.title}</button>
