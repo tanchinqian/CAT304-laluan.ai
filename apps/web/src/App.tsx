@@ -1,3 +1,4 @@
+import LearningPlanning, {type PlanningState} from "./LearningPlanning";
 import TimetableGrid from "./TimetableGrid";
 import CareerPicker from "./CareerPicker";
 import RelatedProfiles, { type RelatedResult } from "./RelatedProfiles";
@@ -33,9 +34,16 @@ type Item = {
   source: string;
   provider?: string;
   url?: string;
+  matches?: {skillId:string;method:string;evidence:string;score:number}[];
+  prerequisiteText?: string;
+  cost?: string;
+  eligibility?: {status:string;reasons:string[]};
+  recommendationReason?: string;
+  category?: string;
   prerequisiteStatus?: string;
   credits?: number;
   kind?: string;
+  mappingStatus?: string;
   addressed?: string[];
   unmet?: string[];
   rank?: number;
@@ -80,7 +88,7 @@ type Analysis = {
     }[]
   >;
 };
-type Workspace = {
+type Workspace = PlanningState & {
   nlpMappings?: {
     comparisons?: Record<string, {
       name: string;
@@ -349,7 +357,7 @@ export default function App() {
   );
   function accept(s: Workspace, c: Catalogue | null, path = "load") {
     setState(s);
-    if (path === "load" || path === "/api/profile" || path === "/api/career/comparison" || (path === "/api/career/retrieve" && ["source_checked", "matched_catalogue"].includes(s.careerRetrievalOutcome || "")))
+    if (path === "load" || path === "/api/academic-records" || path === "/api/profile" || path === "/api/career/comparison" || (path === "/api/career/retrieve" && ["source_checked", "matched_catalogue"].includes(s.careerRetrievalOutcome || "")))
       setProfile(normaliseProfile(s.profile, c));
     if (
       path === "load" ||
@@ -457,6 +465,7 @@ export default function App() {
           ? "Your plan could not be updated. The previous plan has been retained. Try again or preview without AI."
           : labels[path]?.[1] || "Changes saved.",
       );
+      return true;
     } catch (error) {
       if (epoch !== identityEpoch.current) return;
       setFailed(true);
@@ -521,6 +530,33 @@ export default function App() {
       `${x.id} ${x.name}`.toLowerCase().includes(search.trim().toLowerCase()),
     );
   const a = state?.analysis;
+  const analysisFeedback = (() => {
+    const profileAction = (title: string, message: string, label = "Review academic profile") => ({title,message,label,run:false});
+    if (state?.catalogueChanged)
+      return profileAction("Review your academic details", "The course catalogue changed. Confirm your programme and completed courses before running analysis.");
+    if (catalog?.programmes?.length && !state?.profile.programme)
+      return profileAction("Complete your academic profile", "Select your programme and save your academic details before running analysis.");
+    const goal = state?.profile.careerTitle?.trim() || role?.name;
+    if (!goal)
+      return profileAction("Set your target career", "Choose your programme, completed courses and target career on Academic Profile.");
+    if (role) {
+      const completed = [...(state?.profile.courses || []), ...Object.keys(state?.activities || {}).filter(id => state?.activities[id] === "Completed")];
+      if (completed.some(id => item(id)?.mappingStatus === "Pending review"))
+        return profileAction("Course mappings need review", "Your profile is saved, but some completed learning still needs reviewed skill mappings.");
+      return {title:"Ready to run analysis", message:`Your profile is saved. Run analysis using the skills for ${role.name}.`, label:"Run Analysis", run:true};
+    }
+    const source = state?.retrievedCareer;
+    const currentSource = source?.verificationStatus === "source-checked" && state?.careerRetrievalOutcome === "source_checked" &&
+      normalizeCareerTitle(state.careerRetrievalQuery) === normalizeCareerTitle(goal);
+    if (currentSource && source.reviewStatus !== "approved")
+      return profileAction("Career profile needs review", "Your academic profile is saved. The retrieved career profile needs approval before its skills can be used.", "Review career profile");
+    if (currentSource && source.reviewStatus === "approved")
+      return profileAction("Choose a comparison profile", "Your source profile is approved, but scoring for extracted profiles is not available yet. Select a supported related profile to run analysis.", "Choose related profile");
+    const related = state?.relatedProfiles;
+    if (related?.status === "ready" && related.profiles.length && normalizeCareerTitle(related.query) === normalizeCareerTitle(goal))
+      return profileAction("Choose a related profile", `Your academic profile is saved. Select a related profile for “${goal}” so we know which skills to compare.`, "Choose related profile");
+    return profileAction("Career skills are not available yet", `Your academic profile is saved, but “${goal}” has no selected skill profile. Find an official career profile or select a related profile to continue.`, "Find a career profile");
+  })();
   const history =
     state?.snapshots.filter((x) => x.careerId === effectiveCareerId) || [];
   const reviewCourses = (state?.profile.courses || [])
@@ -656,6 +692,8 @@ export default function App() {
         <summary>View details — {x.name}</summary>
         <div className="detail-body">
           <p>{x.description}</p>
+          {x.prerequisiteText && <p>Provider preparation: {x.prerequisiteText}</p>}
+          {!!x.matches?.length && <details><summary>Why this learning matched</summary>{x.matches.map((m,i)=><div key={i}><strong>{skill(m.skillId)} · {m.method === 'phrase' ? 'Phrase match' : 'Semantic match'}</strong><blockquote>{m.evidence}</blockquote></div>)}</details>}
           <dl className="metadata">
             <div>
               <dt>Skills</dt>
@@ -1239,9 +1277,7 @@ export default function App() {
                           <p>
                             {chartHistory.length === 1
                               ? "Your starting point. Future changes in skill coverage will appear here."
-                              : state.analysisStatus === "Not run"
-                                ? "Save your completed courses and career profile to establish your starting point."
-                                : state.analysisStatus}
+                              : analysisFeedback.message}
                           </p>
                         </div>
                       )}
@@ -1284,9 +1320,7 @@ export default function App() {
                       <p>
                         {a
                           ? `${a.covered.length} of ${a.required} career skills covered`
-                          : state.analysisStatus === "Not run"
-                            ? "Choose your career profile and run analysis."
-                            : state.analysisStatus}
+                          : analysisFeedback.message}
                       </p>
                       {a && (
                         <div className="coverage-track">
@@ -1389,6 +1423,8 @@ export default function App() {
                         {courseChecks.map((x) => (
                           <div className="check-result" key={x.id}>
                             <strong>{x.name}</strong>
+                            {x.eligibility && <details><summary>{x.eligibility.status === 'eligible' ? 'Eligibility checked' : x.eligibility.status === 'ineligible' ? 'Not eligible' : 'Eligibility needs checking'}</summary><ul>{x.eligibility.reasons.map(reason=><li key={reason}>{reason}</li>)}</ul></details>}
+                            <p>{x.recommendationReason} {x.kind === 'course' ? `${x.category || 'Course'} · ${x.credits} credits · ${(x.credits || 0)*40} total SLT hours` : x.cost === 'free' ? 'Free learning' : 'Check provider pricing'}</p>
                             {warnings(x.conflicts)}
                           </div>
                         ))}
@@ -1526,6 +1562,8 @@ export default function App() {
                     {!profile.careerId && state.relatedProfiles &&
                       normalizeCareerTitle(state.relatedProfiles.query) === normalizeCareerTitle(profile.careerTitle) &&
                       <RelatedProfiles result={state.relatedProfiles} careers={catalog.careers} skills={catalog.skills}
+                        noVerifiedSource={state.careerRetrievalOutcome === "no_source_found" &&
+                          normalizeCareerTitle(state.careerRetrievalQuery) === normalizeCareerTitle(profile.careerTitle)}
                         selected={profile.comparisonCareerId} busy={busy}
                         onRetry={() => void action("/api/career/related", "POST", {careerTitle: profile.careerTitle?.trim()})}
                         onSelect={careerId => void action("/api/career/comparison", "POST", {profile, careerId})} />}
@@ -1536,6 +1574,8 @@ export default function App() {
                     </div>}
                     {!profile.careerId && state.careerRetrievalQuery &&
                       normalizeCareerTitle(profile.careerTitle) === normalizeCareerTitle(state.careerRetrievalQuery) &&
+                      !(state.careerRetrievalOutcome === "no_source_found" && state.relatedProfiles &&
+                        normalizeCareerTitle(state.relatedProfiles.query) === normalizeCareerTitle(profile.careerTitle)) &&
                       ["needs_confirmation", "no_source_found"].includes(state.careerRetrievalOutcome || "") && (
                         <div className="panel-note" role="status">
                           <p>{state.careerRetrievalStatus}</p>
@@ -1734,6 +1774,7 @@ export default function App() {
                     previous course selections.
                   </p>
                 </section>
+                <LearningPlanning key={`results-${state.profile.programme}-${state.revision}`} section="records" data={state} courses={[...catalog.courses,...catalog.resources]} completed={state.profile.courses} activities={state.activities} busy={busy} save={action} read={request}/>
               </form>
             )}
             {tab === tabs[2] && (
@@ -1857,17 +1898,14 @@ export default function App() {
                 {!a ? (
                   <section className="panel empty-state">
                     <Icon name="analysis" />
-                    <h2>Coverage is not available yet</h2>
-                    <p>
-                      {state.analysisStatus === "Not run"
-                        ? "Save your completed courses and target career, then run analysis."
-                        : state.analysisStatus}
-                    </p>
+                    <h2>{analysisFeedback.title}</h2>
+                    <p>{analysisFeedback.message}</p>
                     <button
                       className="button button-secondary"
-                      onClick={() => setTab(tabs[1])}
+                      disabled={busy}
+                      onClick={() => analysisFeedback.run ? void action("/api/analyze", "POST") : setTab(tabs[1])}
                     >
-                      Review academic profile <Icon name="arrow" />
+                      {analysisFeedback.label} <Icon name="arrow" />
                     </button>
                   </section>
                 ) : (
@@ -1924,7 +1962,7 @@ export default function App() {
                             <div className="detail-body">
                               {a.sources[id].map((source, i) => (
                                 <div className="evidence-source" key={i}>
-                                  <h3>{source.name}</h3>
+                                  <h3>{source.kind === "course" ? `Course: ${source.id} — ${source.name}` : source.name}</h3>
                                   {source.matches && (
                                     <p className="source">
                                       {source.matches.map(match => match.method === "phrase"
@@ -2099,9 +2137,7 @@ export default function App() {
                     <div>
                       <h2>Run skill-gap analysis first</h2>
                       <p>
-                        {state.analysisStatus === "Not run"
-                          ? "Recommendations will use the missing skills in your selected career profile."
-                          : state.analysisStatus}
+                        {analysisFeedback.message}
                       </p>
                       <button
                         className="button button-secondary"
@@ -2148,7 +2184,7 @@ export default function App() {
                       </span>
                     </div>
                     <p className="panel-note">
-                      Ranked by how many of your missing skills they address.
+                      University options first, then free supplementary learning. Ranked within each group by missing skills addressed.
                       Review prerequisites before adding a course.
                     </p>
                     <div className="recommendation-list">
@@ -2158,6 +2194,7 @@ export default function App() {
                             <label className="check-row">
                               <input
                                 type="checkbox"
+                                disabled={x.eligibility?.status === "ineligible" && !selected.includes(x.id)}
                                 checked={selected.includes(x.id)}
                                 onChange={(e) =>
                                   setSelected(
@@ -2222,6 +2259,7 @@ export default function App() {
             )}
             {tab === tabs[4] && (
               <>
+                <LearningPlanning key={`planning-${state.revision}`} section="plan" data={state} courses={[...catalog.courses,...catalog.resources]} completed={state.profile.courses} activities={state.activities} busy={busy} save={action} read={request}/>
                 <section className="panel plan-toolbar">
                   <div>
                     <span className="badge">{planStatus}</span>
@@ -2271,9 +2309,7 @@ export default function App() {
                   <section className="panel context-note">
                     <Icon name="analysis" />
                     <p>
-                      {state.analysisStatus === "Not run"
-                        ? "Complete skill-gap analysis to generate a plan. Your saved activities remain available below."
-                        : state.analysisStatus}
+                      {analysisFeedback.message}
                     </p>
                   </section>
                 )}

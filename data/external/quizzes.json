@@ -1,0 +1,50 @@
+[
+  {
+    "activityId": "MS-GIT-INTRO",
+    "question": "Your team needs to recover an earlier file revision. Which tool is designed to keep that history?",
+    "options": [
+      "A version control system",
+      "A spreadsheet formula",
+      "A screen recorder"
+    ],
+    "answer": 0,
+    "source": "https://learn.microsoft.com/en-us/training/modules/intro-to-git/1-what-is-vc",
+    "explanation": "Version control tracks file changes and lets the team retrieve earlier versions.",
+    "version": "2026-12-08-v1",
+    "reviewStatus": "approved",
+    "reviewedBy": "current requester",
+    "reviewedAt": "2026-12-08"
+  },
+  {
+    "activityId": "MS-RELATIONAL-CONCEPTS",
+    "question": "Customer addresses are repeated on every order row. Why separate customers into their own table?",
+    "options": [
+      "To increase repeated values",
+      "To reduce duplication and maintain data integrity",
+      "To remove the need for identifiers"
+    ],
+    "answer": 1,
+    "source": "https://learn.microsoft.com/en-us/training/modules/explore-relational-data-offerings/3-normalization",
+    "explanation": "Normalization separates entities and connects them with keys, reducing repeated data.",
+    "version": "2026-12-08-v1",
+    "reviewStatus": "approved",
+    "reviewedBy": "current requester",
+    "reviewedAt": "2026-12-08"
+  },
+  {
+    "activityId": "MS-PYTHON-DATA",
+    "question": "Which Python library is suited to analyzing and manipulating tabular data?",
+    "options": [
+      "Git",
+      "A CSS stylesheet",
+      "Pandas"
+    ],
+    "answer": 2,
+    "source": "https://learn.microsoft.com/en-us/training/modules/explore-analyze-data-with-python/2-explore-data-numpy-pandas",
+    "explanation": "Pandas provides functionality for manipulating and analyzing data tables.",
+    "version": "2026-12-08-v1",
+    "reviewStatus": "approved",
+    "reviewedBy": "current requester",
+    "reviewedAt": "2026-12-08"
+  }
+]

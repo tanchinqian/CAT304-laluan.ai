@@ -126,3 +126,54 @@ Express errors use `{ "error": "Human-readable message" }`:
 Python request validation uses FastAPI's 422 `detail` format, not Express's error envelope. Network failures have no HTTP status. Do not expose secrets/raw provider replies in errors.
 
 UI must distinguish initial/unavailable analysis, valid zero matches, no relevant recommendations, unknown career, missing offering data, processing, save success and recoverable failure. These are semantic states, not a new enum currently supplied by the API. Catalogue edition reconciliation preserves previous data under `previousCatalogue` and requires profile review; it must not reinterpret old results as current evidence.
+
+## Learning-planning extension (8 December 2026)
+
+Additive JSONB workspace fields: `academicRecords:[{courseId,result,grade,semester,provenance}]`
+with result `passed|failed|in-progress|unknown`, nullable grade/semester and server-set
+`student-reported` provenance. Legacy completed selections remain intact, without
+awarding credits. Explicit failed/in-progress results remove completed selection;
+passed records add it. Activity completion remains separate from reported passes.
+`planning:{weeks,otherCredits,blocks:[{day,start,end}],estimates:{activityId:hours}}`
+uses local wall-clock times, 1–52 weeks, nullable other credits and positive hours.
+Blocks cannot overlap each other or saved class sessions. Estimates are student
+estimates, not provider durations. University total SLT is credits × 40, not contact
+hours. No approved credit-load policy is inferred from contradictory handbook text.
+
+`PUT /api/academic-records` accepts `{revision,records}`; `PUT /api/planning` accepts
+`{revision,planning}`. Existing identity/revision/rollback rules apply. Derived
+`creditLedger` counts each reported passed programme course once, with category
+breakdown, planned credits and incomplete total when other credits are unknown.
+`eligibility:{status:eligible|ineligible|unverified,reasons}` is returned per
+recommendation. Unknown rules and offerings never imply eligible. Draft selections
+can retain unverified candidates; ineligible new selections are rejected. Gemini
+can order draft candidates but cannot remove eligibility reasons or confirm them.
+
+`roadmap` is derived on every read: status `empty|draft|schedule-checked`, reasons,
+workload hours, capacity, milestones and fingerprint. Changes to academic records,
+semester/schedule, availability, selections, source versions or plan immediately
+recompute it. Draft is useful for exploring; schedule-checked is not enrolment.
+External learning has no university credits. Existing fixture resource IDs remain
+archived for history and are excluded from new runtime recommendations.
+
+External mappings share `nlpMappings.courses` for backwards compatibility; activity
+IDs are unique across types. Source version/outcomes participate in the cache key.
+Only source-checked resources with published outcomes enter NLP; no fixture skills
+are substituted. Free resources precede paid/unknown-cost external resources.
+
+Optional knowledge checks use versioned, source-linked questions. `GET /api/quiz/:id`
+returns a question without its answer; `POST /api/quiz` accepts revision, id and
+answer index, only after completion. Bounded attempts store source/question version,
+answer, correctness and timestamp independently of credit or coverage. No pass or
+professional competence is awarded. Questions without reviewed content stay unavailable.
+
+Additional planning fields: `timetableConfirmed` is a student declaration that
+saved commitments are complete; it is never an institutional verification. A
+schedule-checked roadmap exposes deterministic `allocations` with activityId,
+week (1-based relative to the planning period), day and local HH:mm start/end.
+Only available blocks are allocated, splitting an activity across blocks as needed.
+Unknown duration/rules leave the plan draft. University candidate workload/advisory
+metadata is read from the immutable audit; reviewed prerequisites/load policies
+use the separate validated `reviewed-rules.json` overlay. The overlay is currently
+empty pending source clarification. Human-approved practice questions are enabled;
+API answers/explanations are withheld until submission, with feedback persisted.

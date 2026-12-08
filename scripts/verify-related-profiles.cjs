@@ -17,7 +17,10 @@ global.fetch=(url,options)=>{
       profiles:available && query!=="Pastry chef" ? [{id:"cybersecurity",score:0.57},{id:"ml-engineer",score:0.55}] : []}));
   }
   if(target==="http://related-fixture.invalid/health")return Promise.resolve(Response.json({embeddingAvailable:true,pipelineVersion:"fixture"}));
-  if(target==="http://related-fixture.invalid/match")return Promise.resolve(Response.json({matches:[],comparisons:[],embeddingAvailable:true}));
+  if(target==="http://related-fixture.invalid/match") {
+    const body=JSON.parse(options.body),name=body.skills.find(name=>/programming/i.test(name)),evidence=body.outcomes.find(text=>/\bprogramming\b/i.test(text));
+    return Promise.resolve(Response.json({matches:name && evidence ? [{name,evidence,score:1,method:"phrase"}] : [],comparisons:[],embeddingAvailable:true}));
+  }
   return realFetch(url,options);
 };
 
@@ -46,6 +49,7 @@ global.fetch=(url,options)=>{
         workspace.retrievedCareer={source:"legacy-fixture",canonicalTitle:"AI Ops Engineer",skills:[],matchedSkillIds:[]};
         workspace.careerRetrievalQuery="AI Security Engineer";
         workspace.careerRetrievalOutcome="source_checked";
+        workspace.analysisStatus="Choose an assessment profile for your career goal on Academic Profile.";
       });
       const context=await browser.newContext({viewport:{width,height:1000}}),page=await context.newPage();page.setDefaultTimeout(10000);
       await context.addInitScript(value=>localStorage.setItem("laluan-session",value),session);
@@ -60,9 +64,16 @@ global.fetch=(url,options)=>{
       await expect(input).toHaveValue("AI Security Engineer");
       await expect(page.getByRole("button",{name:"Find related profiles",exact:true})).toHaveCount(0);
       await expect(page.getByText("AI Ops Engineer",{exact:true})).toHaveCount(0);
+      await navigate("Skill-Gap Analysis");
+      await expect(page.getByRole("heading",{name:"Choose a related profile",exact:true})).toBeVisible();
+      await expect(page.getByText("Your academic profile is saved.",{exact:false})).toBeVisible();
+      await expect(page.getByText("Choose an assessment profile",{exact:false})).toHaveCount(0);
+      await page.getByRole("button",{name:"Choose related profile",exact:true}).click();
+      await expect(input).toBeVisible();
       await page.getByRole("button",{name:/Find official career profile/}).click();
       await expect(page.getByRole("heading",{name:"Related profiles",exact:true})).toBeVisible();
-      await expect(page.getByText("No verified occupation source found",{exact:true})).toBeVisible();
+      await expect(page.locator(".related-profiles").getByRole("status")).toContainText("No verified occupation profile was found for “AI Security Engineer”, but we found related profiles.");
+      await expect(page.getByText("No verified occupation source found",{exact:true})).toHaveCount(0);
       await expect(page.getByText("AI Ops Engineer",{exact:true})).toHaveCount(0);
       const retained=await realFetch(api+"/api/workspace",{headers}).then(response=>response.json());
       if(retained.retrievedCareer?.canonicalTitle!=="AI Ops Engineer")throw Error("Failed search must preserve the legacy saved record");
@@ -77,11 +88,16 @@ global.fetch=(url,options)=>{
       await page.reload();await navigate("Skill-Gap Analysis");
       await expect(page.locator(".comparison-context")).toContainText("AI Security Engineer");
       await expect(page.locator(".comparison-context")).toContainText("Cybersecurity specialist");
-      await page.getByRole("button",{name:/Run Analysis/}).click();
+      await expect(page.getByRole("heading",{name:"Ready to run analysis",exact:true})).toBeVisible();
+      await page.locator(".empty-state").getByRole("button",{name:"Run Analysis",exact:true}).click();
       await expect(page.getByText("Calculated",{exact:true})).toBeVisible();
+      const matchedSkill=page.locator(".skill-row").filter({hasText:"Software programming — View Evidence"});
+      await matchedSkill.locator("summary").focus();await page.keyboard.press("Enter");
+      await expect(matchedSkill.getByRole("heading",{name:"Course: CCA101 — Programming Fundamentals",exact:true})).toBeVisible();
       await navigate("Academic Profile");await expect(input).toHaveValue("AI Security Engineer");
       available=false;await page.getByRole("button",{name:/Find official career profile/}).click();
       await expect(page.getByRole("button",{name:"Retry related profiles",exact:true})).toBeVisible();
+      await expect(page.locator(".related-profiles")).not.toContainText("but we found related profiles");
       await expect(page.locator(".comparison-context")).toContainText("Cybersecurity specialist");
       available=true;await page.getByRole("button",{name:"Retry related profiles",exact:true}).click();
       await expect(page.locator(".related-profile-list")).toBeVisible();
@@ -90,6 +106,7 @@ global.fetch=(url,options)=>{
       await input.fill("Pastry chef");await input.press("Escape");
       await page.getByRole("button",{name:/Find official career profile/}).click();
       await expect(page.getByText("No close profiles were found in the current catalogue.",{exact:false})).toBeVisible();
+      await expect(page.locator(".related-profiles")).not.toContainText("but we found related profiles");
       if(errors.length)throw Error(errors.join("; "));
       if(!await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))throw Error("Horizontal overflow");
       console.log(`PASS ${width}px: no-source recovery, keyboard preview, explicit selection, unchanged goal, reload, analysis, unavailable/retry, removal and empty results.`);

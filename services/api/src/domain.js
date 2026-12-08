@@ -7,6 +7,17 @@ const catalog = JSON.parse(
     "utf8",
   ),
 );
+const P = require('./learning-planning');
+// Keep fixtures addressable for saved history; never reinterpret their completion.
+if (!process.env.CATALOGUE_PATH) {
+  require('./academic-rules').applyReviewedRules(catalog, require('../../../data/usm/2026-27/reviewed-rules.json'));
+  catalog.resources.forEach(r => { r.archived = true; });
+  catalog.resources.push(...require('../../../data/external/catalogue.json'));
+  const inventory = require('../../../data/usm/2026-27/audit/course-inventory.json');
+  for (const course of catalog.courses) {
+    course.planningEvidence = inventory.filter(r => r.courseId === course.id).map(r => ({programmeId:r.programmeId,totalSLTHours:r.derivedTotalSLTHours,source:r.workloadSource,suggestedSemesters:r.studyPlanEntries.map(e=>({year:e.suggestedYear,semester:e.suggestedSemester,source:e.source})),prerequisiteStatus:r.prerequisiteStatus,enforceable:false}));
+  }
+}
 const items = [
   ...catalog.courses.map((x) => ({ ...x, kind: "course" })),
   ...catalog.resources.map((x) => ({ ...x, kind: "external" })),
@@ -115,6 +126,9 @@ function mappingsPending(state) {
     (id) => itemById(id)?.mappingStatus === "Pending review",
   );
 }
+function completedCourses(state) {
+  return state.profile.courses.filter(id => !state.academicRecords?.some(r => r.courseId === id && ['failed','in-progress'].includes(r.result)));
+}
 function coverage(state) {
   const role = catalog.careers.find((x) => x.id === careerIdFor(state.profile));
   if (role?.source && state.nlpMappings?.careerId !== role.id) return null;
@@ -122,14 +136,14 @@ function coverage(state) {
   const required = unique(role.skills),
     sources = {};
   const completed = unique([
-    ...state.profile.courses,
+    ...completedCourses(state),
     ...Object.entries(state.activities)
       .filter(([, status]) => status === "Completed")
       .map(([id]) => id),
   ]);
   for (const id of completed) {
     const item = itemById(id);
-    if (!item) continue;
+    if (!item || (item.kind === "course" && state.academicRecords?.some(r => r.courseId === id && ["failed","in-progress"].includes(r.result)))) continue;
     for (const skill of mappedSkills(item, state)) {
       if (!required.includes(skill)) continue;
       (sources[skill] ||= []).push({
@@ -198,13 +212,13 @@ function recommendations(state) {
   const a = state.analysis;
   if (!a || a.careerId !== careerIdFor(state.profile)) return [];
   const completed = unique([
-    ...state.profile.courses,
+    ...completedCourses(state),
     ...Object.keys(state.activities).filter(
       (id) => state.activities[id] === "Completed",
     ),
   ]);
   return items
-    .filter((x) => !completed.includes(x.id))
+    .filter((x) => !x.archived && !completed.includes(x.id))
     .filter(
       (x) =>
         x.kind !== "course" || courseAllowed(x.id, state.profile.programme),
@@ -219,10 +233,14 @@ function recommendations(state) {
         rank: a.missing.length ? addressed.length / a.missing.length : 0,
         unmet: x.prerequisites.filter((id) => !completed.includes(id)),
         conflicts: conflicts(x, state),
+        eligibility: P.eligibility(x, state, catalog),
+        matches: state.nlpMappings?.courses[x.id] || [],
+        recommendationReason: x.kind === 'course' ? 'University option addressing your missing skills.' : 'External alternative for missing skills; university options may have gaps or unverified eligibility. No university credit or equivalence.',
+        category: catalog.programmes?.find(p => p.id === state.profile.programme)?.requirements.find(r => r.courseId === x.id)?.category,
       };
     })
     .filter((x) => x.addressed.length)
-    .sort((a, b) => b.rank - a.rank || a.id.localeCompare(b.id));
+    .sort((a, b) => (a.kind === 'course' ? 0 : 1) - (b.kind === 'course' ? 0 : 1) || (a.kind === 'external' ? (a.cost === 'free' ? 0 : 1) - (b.cost === 'free' ? 0 : 1) : 0) || b.rank - a.rank || a.id.localeCompare(b.id));
 }
 function validateProfile(p) {
   check(
@@ -352,7 +370,7 @@ function validatePlan(plan, state) {
     );
     const item = eligible.find((x) => x.id === p.id);
     check(
-      item && item.addressed.length > 0,
+      item && item.addressed.length > 0 && item.eligibility.status !== 'ineligible',
       "Plan contains an ineligible activity or unsupported skill mapping.",
     );
     check(
@@ -384,7 +402,7 @@ function validatePlan(plan, state) {
   }));
 }
 function localPlan(state) {
-  const eligible = recommendations(state);
+  const eligible = recommendations(state).filter(x => x.eligibility.status !== 'ineligible');
   const chosen = Object.keys(state.activities).filter(
     (id) =>
       state.activities[id] !== "Completed" && eligible.some((x) => x.id === id),
@@ -428,6 +446,7 @@ function localPlan(state) {
 }
 module.exports = {
   catalog,
+  completedCourses,
   items,
   itemById,
   courseAllowed,

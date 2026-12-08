@@ -1,0 +1,416 @@
+[
+  {
+    "programmeId": "US6481002",
+    "reviewStatus": "candidate-human-review-required",
+    "enforceable": false,
+    "credits": {
+      "asImportedCore": 77,
+      "importedCourseCount": 34,
+      "electivesToChoose": 6,
+      "freeModuleMinimumCreditsAsImported": 10,
+      "requirementsSource": "US6481002:requirements",
+      "graduationTotalAsPrinted": 120,
+      "graduationSource": "US6481002:study-plan-63",
+      "fullGraduationAuditAvailable": false
+    },
+    "electiveWindowAsDiagrammed": {
+      "from": {
+        "year": 3,
+        "semester": 1
+      },
+      "through": {
+        "year": 4,
+        "semester": 2
+      },
+      "source": "US6481002:prerequisite-diagram",
+      "reviewStatus": "candidate-human-review-required",
+      "individualCourseAvailabilityEstablished": false
+    },
+    "studyDurationAsPrinted": {
+      "minimumSemesters": 8,
+      "maximumSemesters": 14,
+      "source": "US6481002:requirements"
+    },
+    "generalLoadAsPrinted": {
+      "rows": [
+        {
+          "status": "Active",
+          "PNGAsPrinted": "2.00 & Above",
+          "minUnits": 9,
+          "maxUnits": 20
+        },
+        {
+          "status": "P1",
+          "PNGAsPrinted": "1.99 & Below",
+          "minUnits": 9,
+          "maxUnits": 12
+        },
+        {
+          "status": "P2",
+          "PNGAsPrinted": null,
+          "minUnits": 9,
+          "maxUnits": 10
+        }
+      ],
+      "source": "US6481002:registration-load",
+      "conflict": "School guideline also discusses final-year registration above 25 units with approval; do not resolve rule precedence automatically."
+    },
+    "schoolExceptionsAsPrinted": {
+      "finalYearAboveUnits": 25,
+      "approval": "Deputy Dean (Academic, Career and International)",
+      "probationApprovalRequired": true,
+      "source": "US6481002:school-registration"
+    },
+    "universityCourseSemesterPatternsAsPrinted": {
+      "source": "US6481002:school-registration",
+      "patterns": {
+        "HFF226": [
+          "II"
+        ],
+        "SHE103E": [
+          "I"
+        ],
+        "SHE104E": [
+          "II"
+        ],
+        "WAR122": [
+          "II"
+        ],
+        "WAR123E": [
+          "II"
+        ],
+        "WUS101": [
+          "II"
+        ],
+        "LKM400": [
+          "I",
+          "II"
+        ],
+        "SHE102": [
+          "I"
+        ],
+        "English Language (no individual course code supplied)": [
+          "I",
+          "II"
+        ]
+      },
+      "interpretation": "handbook-pattern-only-not-a-confirmed-current-offering"
+    },
+    "workload": {
+      "totalSLTHoursPerUnit": 40,
+      "source": "US6481002:units",
+      "definitionSource": "US6481002:slt",
+      "contactHoursPerCourseKnown": false,
+      "independentStudyHoursPerCourseKnown": false
+    },
+    "passing": {
+      "courseworkAndFinalExamMustPass": true,
+      "source": "US6481002:passing"
+    },
+    "industrialTraining": {
+      "courseId": "CFS453",
+      "CGPAAsPrinted": 2.0,
+      "accumulatedCreditsAsPrinted": 108,
+      "academicStatusAsPrinted": "active",
+      "courseListAsPrinted": [
+        "CCA101",
+        "CCA102",
+        "CCA103",
+        "CCA202",
+        "CKC112",
+        "CKC211",
+        "CKC212"
+      ],
+      "courseGPAClauseAsPrinted": "Taken and passed all of the following core courses with a GPA of 2.0",
+      "courseListOutsideImportedProgramme": [
+        "CKC211",
+        "CKC212"
+      ],
+      "englishConditionAsPrinted": "MUET Band 4 OR passed LMT100 with at least C grade",
+      "durationWeeks": 24,
+      "semesterAsPrinted": "Year 4 Semester II",
+      "otherCoursesDuringTrainingAsPrinted": "not allowed during Semester II",
+      "source": "US6481002:industrial-training",
+      "admissionExcerpt": "To qualify for the industrial training programme students must completed the following pre-requisites: 1. Attained CGPA of 2.0. 2. Accumulated 108 credits. 3. An active academic status. 4. Taken and passed all of the following core courses with a GPA of 2.0: • CCA101/3 – Programming Fundamentals • CCA102/3 – Computer Organisation • CCA103/3 – System Analysis and Design • CCA202/3 – Database Fundamentals • CKC112/3 – Object-Oriented Programming • CKC211/3 – Foundations of Software Engineering • CKC212/3 – Data Structures 5. Attained Band 4 in MUET or passed at least with a C grade in LMT100 – Preparatory English. "
+    },
+    "currentSemesterOfferings": {
+      "status": "not-provided",
+      "weeklySessions": "not-provided",
+      "source": "US6481002:registration-load"
+    }
+  },
+  {
+    "programmeId": "US6481003",
+    "reviewStatus": "candidate-human-review-required",
+    "enforceable": false,
+    "credits": {
+      "asImportedCore": 77,
+      "importedCourseCount": 28,
+      "electivesToChoose": 0,
+      "freeModuleMinimumCreditsAsImported": 10,
+      "requirementsSource": "US6481003:requirements",
+      "graduationTotalAsPrinted": 120,
+      "graduationSource": "US6481003:study-plan-64",
+      "fullGraduationAuditAvailable": false
+    },
+    "electiveWindowAsDiagrammed": {
+      "from": {
+        "year": 3,
+        "semester": 1
+      },
+      "through": {
+        "year": 4,
+        "semester": 2
+      },
+      "source": "US6481003:prerequisite-diagram",
+      "reviewStatus": "candidate-human-review-required",
+      "individualCourseAvailabilityEstablished": false
+    },
+    "studyDurationAsPrinted": {
+      "minimumSemesters": 8,
+      "maximumSemesters": 14,
+      "source": "US6481003:requirements"
+    },
+    "generalLoadAsPrinted": {
+      "rows": [
+        {
+          "status": "Active",
+          "PNGAsPrinted": "2.00 & Above",
+          "minUnits": 9,
+          "maxUnits": 20
+        },
+        {
+          "status": "P1",
+          "PNGAsPrinted": "1.99 & Below",
+          "minUnits": 9,
+          "maxUnits": 12
+        },
+        {
+          "status": "P2",
+          "PNGAsPrinted": null,
+          "minUnits": 9,
+          "maxUnits": 10
+        }
+      ],
+      "source": "US6481003:registration-load",
+      "conflict": "School guideline also discusses final-year registration above 25 units with approval; do not resolve rule precedence automatically."
+    },
+    "schoolExceptionsAsPrinted": {
+      "finalYearAboveUnits": 25,
+      "approval": "Deputy Dean (Academic, Career and International)",
+      "probationApprovalRequired": true,
+      "source": "US6481003:school-registration"
+    },
+    "universityCourseSemesterPatternsAsPrinted": {
+      "source": "US6481003:school-registration",
+      "patterns": {
+        "HFF226": [
+          "II"
+        ],
+        "SHE103E": [
+          "I"
+        ],
+        "SHE104E": [
+          "II"
+        ],
+        "WAR122": [
+          "II"
+        ],
+        "WAR123E": [
+          "II"
+        ],
+        "WUS101": [
+          "II"
+        ],
+        "LKM400": [
+          "I",
+          "II"
+        ],
+        "SHE102": [
+          "I"
+        ],
+        "English Language (no individual course code supplied)": [
+          "I",
+          "II"
+        ]
+      },
+      "interpretation": "handbook-pattern-only-not-a-confirmed-current-offering"
+    },
+    "workload": {
+      "totalSLTHoursPerUnit": 40,
+      "source": "US6481003:units",
+      "definitionSource": "US6481003:slt",
+      "contactHoursPerCourseKnown": false,
+      "independentStudyHoursPerCourseKnown": false
+    },
+    "passing": {
+      "courseworkAndFinalExamMustPass": true,
+      "source": "US6481003:passing"
+    },
+    "industrialTraining": {
+      "courseId": "CFC453",
+      "CGPAAsPrinted": 2.0,
+      "accumulatedCreditsAsPrinted": 108,
+      "academicStatusAsPrinted": "active",
+      "courseListAsPrinted": [
+        "CCA101",
+        "CCA102",
+        "CCA103",
+        "CCA202",
+        "CKC112",
+        "CKC211",
+        "CKC212"
+      ],
+      "courseGPAClauseAsPrinted": "Taken and passed all of the following core courses with a GPA of 2.0",
+      "courseListOutsideImportedProgramme": [],
+      "englishConditionAsPrinted": "MUET Band 4 OR passed LMT100 with at least C grade",
+      "durationWeeks": 24,
+      "semesterAsPrinted": "Year 4 Semester II",
+      "otherCoursesDuringTrainingAsPrinted": "not allowed during Semester II",
+      "source": "US6481003:industrial-training",
+      "admissionExcerpt": "To qualify for the industrial training programme students must completed the following pre-requisites: 1. Attained CGPA of 2.0. 2. Accumulated 108 credits. 3. An active academic status. 4. Taken and passed all of the following core courses with a GPA of 2.0: • CCA101/3 – Programming Fundamentals • CCA102/3 – Computer Organisation • CCA103/3 – System Analysis and Design • CCA202/3 – Database Fundamentals • CKC112/3 – Object-Oriented Programming • CKC211/3 – Foundations of Software Engineering • CKC212/3 – Data Structures 5. Attained Band 4 in MUET or passed at least with a C grade in LMT100 – Preparatory English. "
+    },
+    "currentSemesterOfferings": {
+      "status": "not-provided",
+      "weeklySessions": "not-provided",
+      "source": "US6481003:registration-load"
+    }
+  },
+  {
+    "programmeId": "US6481004",
+    "reviewStatus": "candidate-human-review-required",
+    "enforceable": false,
+    "credits": {
+      "asImportedCore": 77,
+      "importedCourseCount": 28,
+      "electivesToChoose": 0,
+      "freeModuleMinimumCreditsAsImported": 10,
+      "requirementsSource": "US6481004:requirements",
+      "graduationTotalAsPrinted": 120,
+      "graduationSource": "US6481004:study-plan-63",
+      "fullGraduationAuditAvailable": false
+    },
+    "electiveWindowAsDiagrammed": {
+      "from": {
+        "year": 3,
+        "semester": 1
+      },
+      "through": {
+        "year": 4,
+        "semester": 2
+      },
+      "source": "US6481004:prerequisite-diagram",
+      "reviewStatus": "blocked-code-scope-confirmation",
+      "individualCourseAvailabilityEstablished": false
+    },
+    "studyDurationAsPrinted": {
+      "minimumSemesters": 8,
+      "maximumSemesters": 14,
+      "source": "US6481004:requirements"
+    },
+    "generalLoadAsPrinted": {
+      "rows": [
+        {
+          "status": "Active",
+          "PNGAsPrinted": "2.00 & Above",
+          "minUnits": 9,
+          "maxUnits": 20
+        },
+        {
+          "status": "P1",
+          "PNGAsPrinted": "1.99 & Below",
+          "minUnits": 9,
+          "maxUnits": 12
+        },
+        {
+          "status": "P2",
+          "PNGAsPrinted": null,
+          "minUnits": 9,
+          "maxUnits": 10
+        }
+      ],
+      "source": "US6481004:registration-load",
+      "conflict": "School guideline also discusses final-year registration above 25 units with approval; do not resolve rule precedence automatically."
+    },
+    "schoolExceptionsAsPrinted": {
+      "finalYearAboveUnits": 25,
+      "approval": "Deputy Dean (Academic, Career and International)",
+      "probationApprovalRequired": true,
+      "source": "US6481004:school-registration"
+    },
+    "universityCourseSemesterPatternsAsPrinted": {
+      "source": "US6481004:school-registration",
+      "patterns": {
+        "HFF226": [
+          "II"
+        ],
+        "SHE103E": [
+          "I"
+        ],
+        "SHE104E": [
+          "II"
+        ],
+        "WAR122": [
+          "II"
+        ],
+        "WAR123E": [
+          "II"
+        ],
+        "WUS101": [
+          "II"
+        ],
+        "LKM400": [
+          "I",
+          "II"
+        ],
+        "SHE102": [
+          "I"
+        ],
+        "English Language (no individual course code supplied)": [
+          "I",
+          "II"
+        ]
+      },
+      "interpretation": "handbook-pattern-only-not-a-confirmed-current-offering"
+    },
+    "workload": {
+      "totalSLTHoursPerUnit": 40,
+      "source": "US6481004:units",
+      "definitionSource": "US6481004:slt",
+      "contactHoursPerCourseKnown": false,
+      "independentStudyHoursPerCourseKnown": false
+    },
+    "passing": {
+      "courseworkAndFinalExamMustPass": true,
+      "source": "US6481004:passing"
+    },
+    "industrialTraining": {
+      "courseId": "CFC453",
+      "CGPAAsPrinted": 2.0,
+      "accumulatedCreditsAsPrinted": 108,
+      "academicStatusAsPrinted": "active",
+      "courseListAsPrinted": [
+        "CCA101",
+        "CCA102",
+        "CCA103",
+        "CCA202",
+        "CKC112",
+        "CKC211",
+        "CKC212"
+      ],
+      "courseGPAClauseAsPrinted": "Taken and passed all of the following core courses with a GPA of 2.0",
+      "courseListOutsideImportedProgramme": [],
+      "englishConditionAsPrinted": "MUET Band 4 OR passed LMT100 with at least C grade",
+      "durationWeeks": 24,
+      "semesterAsPrinted": "Year 4 Semester II",
+      "otherCoursesDuringTrainingAsPrinted": "not allowed during Semester II",
+      "source": "US6481004:industrial-training",
+      "admissionExcerpt": "To qualify for the industrial training programme students must completed the following pre-requisites: 1. Attained CGPA of 2.0. 2. Accumulated 108 credits. 3. An active academic status. 4. Taken and passed all of the following core courses with a GPA of 2.0: • CCA101/3 – Programming Fundamentals • CCA102/3 – Computer Organisation • CCA103/3 – System Analysis and Design • CCA202/3 – Database Fundamentals • CKC112/3 – Object-Oriented Programming • CKC211/3 – Foundations of Software Engineering • CKC212/3 – Data Structures 5. Attained Band 4 in MUET or passed at least with a C grade in LMT100 – Preparatory English. "
+    },
+    "currentSemesterOfferings": {
+      "status": "not-provided",
+      "weeklySessions": "not-provided",
+      "source": "US6481004:registration-load"
+    }
+  }
+]

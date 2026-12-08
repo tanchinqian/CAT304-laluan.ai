@@ -1,0 +1,103 @@
+const { createHash }=require('node:crypto');
+const hash=x => createHash('sha256').update(JSON.stringify(x)).digest('hex');
+const weekdays=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+function check(ok,message) { if(!ok) throw Object.assign(Error(message),{ status: 400 }); }
+function validateRecords(rows,catalog,programme) {
+  check(Array.isArray(rows)&&rows.length<=100,'Use at most 100 academic results.');
+  const seen=new Set();
+  return rows.map(r => {
+    check(r&&catalog.courses.some(c => c.id===r.courseId)&&!seen.has(r.courseId),'Choose each recognised course once.'); seen.add(r.courseId);
+    check(!catalog.programmes?.length||catalog.programmes.find(p => p.id===programme)?.requirements.some(q => q.courseId===r.courseId),'Result must belong to your programme.');
+    check(['passed','failed','in-progress','unknown'].includes(r.result),'Choose a result state.');
+    check(r.grade==null||['A','A-','B+','B','B-','C+','C','C-','D+','D','F'].includes(r.grade),'Choose a supported grade or unknown.');
+    check(r.semester==null||/^[\w/-]{1,30}$/.test(r.semester),'Choose a valid result semester.');
+    check(!(r.result==='passed'&&r.grade==='F'),'A failed grade cannot be recorded as passed.');
+    return { courseId: r.courseId,result: r.result,grade: r.grade||null,semester: r.semester||null,provenance: 'student-reported' };
+  });
+}
+function validatePlanning(p) {
+  check(p&&Number.isInteger(p.weeks)&&p.weeks>=1&&p.weeks<=52,'Plan over 1–52 weeks.');
+  check(p.otherCredits===null||(Number.isFinite(p.otherCredits)&&p.otherCredits>=0&&p.otherCredits<=100),'Other registered credits must be 0–100 or unknown.');
+  check(Array.isArray(p.blocks)&&p.blocks.length<=100,'Use at most 100 study blocks.');
+  const blocks=p.blocks.map(b => {
+    check(b&&weekdays.includes(b.day)&&/^([01]\d|2[0-3]):[0-5]\d$/.test(b.start)&&/^([01]\d|2[0-3]):[0-5]\d$/.test(b.end)&&b.start<b.end,'Study blocks need valid times and an end after the start.');
+    return { day: b.day,start: b.start,end: b.end };
+  });
+  blocks.forEach((b,i) => check(!blocks.slice(0,i).some(a => overlap(a,b)),'Study blocks must not overlap.'));
+  check(p.estimates&&typeof p.estimates==='object'&&!Array.isArray(p.estimates)&&Object.keys(p.estimates).length<=100,'Provide bounded workload estimates.');
+  for(const [id,h] of Object.entries(p.estimates)) check(id.length<=100&&Number.isFinite(h)&&h>0&&h<=2000,'Estimated hours must be greater than zero and at most 2000.');
+  check(p.readyExternal===undefined||(Array.isArray(p.readyExternal)&&p.readyExternal.length<=100&&p.readyExternal.every(x => typeof x==='string'&&x.length<=100)),'Confirm prerequisites for recognised activities.');
+  return { weeks: p.weeks,otherCredits: p.otherCredits,blocks,estimates: p.estimates,timetableConfirmed: p.timetableConfirmed===true,readyExternal: [...new Set(p.readyExternal||[])],provenance: 'student-reported' };
+}
+const mins=t => Number(t.slice(0,2))*60+Number(t.slice(3));
+const overlap=(a,b) => a.day===b.day&&a.start<b.end&&b.start<a.end;
+function credits(s,catalog) {
+  const requirements=catalog.programmes?.find(p => p.id===s.profile.programme)?.requirements||[];
+  const records=s.academicRecords||[]; const passed=new Set(records.filter(r => r.result==='passed').map(r => r.courseId));
+  const selected=new Set(Object.keys(s.activities).filter(id => s.activities[id]!=='Completed'));
+  const categories={}; let earned=0,planned=0;
+  for(const r of requirements) {
+    if(passed.has(r.courseId)) { earned+=r.credits; (categories[r.category]||={ earned: 0 }).earned+=r.credits; }
+    if(selected.has(r.courseId)) planned+=r.credits;
+  }
+  return {
+earned,planned,categories,otherRegistered: s.planning?.otherCredits??null,totalPlanned: s.planning?.otherCredits==null? null:planned+s.planning.otherCredits,
+    unconfirmed: s.profile.courses.filter(id => !records.some(r => r.courseId===id&&r.result==='passed')).length,scope: 'Imported programme courses only; not a graduation audit',loadRuleStatus: 'unverified'
+};
+}
+function eligibility(item,s,catalog) {
+  if(item.kind==='external') { const reasons=[]; if(item.reviewStatus!=='source-checked') reasons.push('External source has not been checked.'); if(item.prerequisiteText!=='None listed.'&&!s.planning?.readyExternal?.includes(item.id)) reasons.push('Read the provider prerequisites and confirm your preparation.'); return { status: reasons.length? 'unverified':'eligible',reasons }; }
+  const reasons=[]; let blocked=false;
+  const p=catalog.programmes?.find(p => p.id===s.profile.programme);
+  if(p&&!p.requirements.some(r => r.courseId===item.id)) { reasons.push('Not listed for your programme.'); blocked=true; }
+  const rule=item.academicRules?.[s.profile.programme];
+  if(!rule||rule.reviewStatus!=='approved') reasons.push('Prerequisite and semester rules await verification.');
+  else {
+    if(rule.semesters?.length&&!rule.semesters.includes(s.semester)) { blocked=true; reasons.push('Not allowed in this semester.'); }
+    for(const r of rule.prerequisites||[]) {
+      const record=s.academicRecords?.find(x => x.courseId===r.courseId);
+      if(r.relation==='concurrent'&&s.activities[r.courseId]&&s.activities[r.courseId]!=='Completed'&&!r.minimumGrade) continue;
+      if(!record||record.result==='unknown') { reasons.push(`Confirm a passed result for ${r.courseId}.`); continue; }
+      if(record.semester&&/^\d{4}\/\d{2}-[12]$/.test(record.semester)&&/^\d{4}\/\d{2}-[12]$/.test(s.semester)&&record.semester>s.semester) { blocked=true; reasons.push(`${r.courseId} is recorded after the planned semester.`); continue; }
+      if(record.result!=='passed') { blocked=true; reasons.push(`${r.courseId} must be passed before registration.`); continue; }
+      if(r.minimumGrade) {
+        const grades=['F','D','D+','C-','C','C+','B-','B','B+','A-','A'];
+        if(!record.grade) reasons.push(`Grade for ${r.courseId} is unknown.`);
+        else if(grades.indexOf(record.grade)<grades.indexOf(r.minimumGrade)) { blocked=true; reasons.push(`${r.courseId} requires ${r.minimumGrade} or above.`); }
+      }
+    }
+  }
+  const offers=(item.offerings||[]).filter(o => o.semester===s.semester&&o.verificationStatus==='verified'&&o.sessions?.length);
+  if(!offers.length) reasons.push('No verified current-semester class group.');
+  else if(offers.every(o => o.sessions.some(a => (s.timetable||[]).some(b => b.semester===s.semester&&overlap(a,b))))) { blocked=true; reasons.push('All verified class groups clash with your timetable.'); }
+  // No approved load policy exists in the supplied contradictory handbook tables.
+  if(p?.loadPolicy?.reviewStatus!=='approved') reasons.push('Programme credit-load rule requires confirmation.');
+  else { const total=credits(s,catalog).totalPlanned; const load=total==null? null:total+(s.activities[item.id]&&s.activities[item.id]!=='Completed'? 0:item.credits||0); if(load==null) reasons.push('Other registered credits are unknown.'); else if(load>p.loadPolicy.maximumCredits) { blocked=true; reasons.push('Planned load exceeds the approved credit limit.'); } }
+  return { status: blocked? 'ineligible':reasons.length? 'unverified':'eligible',reasons };
+}
+function roadmap(s,items,catalog) {
+  const planning=s.planning; const reasons=[]; let hours=0; const milestones=[];
+  for(const row of s.plan||[]) {
+const item=items.find(x => x.id===row.id); if(!item) { reasons.push('An activity is no longer in the catalogue.'); continue; }
+    if(s.activities[item.id]==='Completed') continue;
+    const result=eligibility(item,s,catalog); if(result.status!=='eligible') reasons.push(...result.reasons.map(r => `${item.id}: ${r}`));
+    const total=planning?.estimates?.[item.id]??item.durationHours??(item.kind==='course'&&Number.isFinite(item.credits)? item.credits*40:null);
+    if(total==null) reasons.push(`${item.id}: record estimated learning hours.`); else hours+=total;
+    milestones.push({ id: item.id,order: row.order,hours: total,status: s.activities[item.id]||'Pending',workloadBasis: planning?.estimates?.[item.id]? 'student estimate':item.kind==='course'? 'total SLT (credits × 40)':'provider duration' });
+  }
+  if(!planning?.blocks?.length) reasons.push('Add available study blocks.');
+  if(!planning?.timetableConfirmed) reasons.push('Confirm your saved timetable includes all current commitments.');
+  const blocks=planning?.blocks||[];
+  if(blocks.some(a => (s.timetable||[]).some(b => b.semester===s.semester&&overlap(a,b)))) reasons.push('Study availability overlaps a saved class.');
+  const capacity=blocks.reduce((n,b) => n+(mins(b.end)-mins(b.start))/60,0)*(planning?.weeks||0);
+  if(hours>capacity) reasons.push(`Planned workload exceeds capacity by ${Math.ceil(hours-capacity)} hours.`);
+  const fingerprint=hash({ semester: s.semester,timetable: s.timetable,planning: s.planning,records: s.academicRecords,profile: s.profile,activities: s.activities,plan: s.plan,items: items.map(i => [i.id,i.version,i.academicRules,i.offerings]) });
+  const allocations=[]; let cursor=0,remaining=milestones[0]?.hours==null? 0:Math.ceil(milestones[0].hours*60);
+  const time=n => String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');
+  if(!reasons.length) for(let week=1;week<=planning.weeks;week++)for(const b of [...blocks].sort((a,b) => weekdays.indexOf(a.day)-weekdays.indexOf(b.day)||a.start.localeCompare(b.start))) {
+    let start=mins(b.start),end=mins(b.end);
+    while(cursor<milestones.length&&start<end) { if(remaining<=0) { cursor++; remaining=milestones[cursor]?.hours==null? 0:Math.ceil(milestones[cursor].hours*60); continue; } const duration=Math.min(remaining,end-start); allocations.push({ activityId: milestones[cursor].id,week,day: b.day,start: time(start),end: time(start+duration) }); start+=duration; remaining-=duration; }
+  }
+  return { allocations,status: !s.plan?.length? 'empty':reasons.length? 'draft':'schedule-checked',reasons: [...new Set(reasons)],hours,capacity,milestones,fingerprint };
+}
+module.exports={ validateRecords,validatePlanning,credits,eligibility,roadmap,hash };

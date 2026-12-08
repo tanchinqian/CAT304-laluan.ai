@@ -1970,3 +1970,19 @@ form > .academic-context-grid { align-items: start; }
 .comparison-context .metadata { flex: 1; margin: 0; }
 .comparison-context p { margin: 0; }
 @media (max-width: 600px) { .related-profile-detail > ul { columns: 1; } }
+.learning-planning details { margin-top: 1rem; }
+.learning-planning summary { cursor: pointer; padding-block: .65rem; }
+.planning-totals { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .75rem; }
+.planning-totals > div, .knowledge-check, .academic-results fieldset { border: 1px solid var(--line); border-radius: 10px; padding: 1rem; min-width: 0; }
+.planning-totals dd { font-size: 1.4rem; font-weight: 650; margin: .35rem 0 0; }
+.planning-fields, .academic-results fieldset { display: flex; flex-wrap: wrap; align-items: end; gap: 1rem; margin-block: .85rem; }
+.planning-fields label, .academic-results label { flex: 1 1 150px; min-width: 0; }
+.academic-results { max-height: 28rem; overflow: auto; }
+.roadmap-milestones { list-style: none; padding: 0; margin: 1rem 0; }
+.roadmap-milestones li { border-left: 3px solid var(--line); border-bottom: 1px solid var(--line); padding: 1rem; display: flex; flex-wrap: wrap; gap: 1rem; justify-content: space-between; }
+.roadmap-milestones p { margin: .3rem 0; }
+.knowledge-check { margin-block: .75rem; display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; }
+@media(max-width:600px) { .planning-totals { grid-template-columns: 1fr; } }
+
+.academic-results > fieldset { border-color: var(--line); }
+.learning-planning .button + .button { margin-inline-start: .5rem; }

@@ -5,18 +5,23 @@ export type RelatedResult = {
   profiles: {id: string; score: number}[];
 };
 
-export default function RelatedProfiles({ result, careers, skills, selected, busy, onSelect, onRetry }: {
+export default function RelatedProfiles({ result, careers, skills, selected, busy, noVerifiedSource, onSelect, onRetry }: {
   result: RelatedResult;
   careers: Career[];
   skills: {id: string; name: string}[];
   selected?: string;
   busy: boolean;
+  noVerifiedSource?: boolean;
   onSelect: (id: string) => void;
   onRetry: () => void;
 }) {
   return <div className="related-profiles">
     <h3>Related profiles</h3>
-    <p>Your target stays “{result.query}”. Review a profile before using its skills.</p>
+    {noVerifiedSource ? <p role="status">
+      No verified occupation profile was found for “{result.query}”{result.status === "ready" && result.profiles.length
+        ? ", but we found related profiles. Review one before using its skills."
+        : "."}
+    </p> : <p>Your target stays “{result.query}”. Review a profile before using its skills.</p>}
     {result.status === "unavailable" ? <div className="panel-note" role="status">
       <p>Related profiles could not be loaded. Try again when the NLP service is available.</p>
       <button type="button" className="button button-secondary" disabled={busy} onClick={onRetry}>Retry related profiles</button>
