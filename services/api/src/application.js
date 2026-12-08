@@ -118,7 +118,7 @@ async function candidates(s) {
     s.candidates = null;
     return;
   }
-  const outcomes = s.profile.courses.flatMap(
+  const outcomes = D.completedCourses(s).flatMap(
     (id) => D.itemById(id)?.outcomes || [],
   );
   if (!outcomes.length) {
@@ -339,7 +339,7 @@ async function reviewedWorkspace(s) {
 app.put(
   "/api/profile",
   mutation(async (s, b) => {
-    const next = D.validateProfile(b.profile);
+    const next = D.validateProfile(b.profile, s.profile);
     const sameGoal = normalizeCareerTitle(next.careerTitle) === normalizeCareerTitle(s.profile.careerTitle);
     // Comparison selection is server-owned; ordinary profile saves cannot forge it.
     if (!next.careerId && sameGoal && D.catalog.careers.some(role => role.id === s.profile.comparisonCareerId))
@@ -365,6 +365,16 @@ app.put(
     }
     if (changed || programmeChanged || titleChanged || (!s.analysis && D.careerIdFor(next)))
       await refresh(s, "Academic profile updated");
+    else if (s.analysis) {
+      // Editing a year updates evidence labels without creating a new score or plan.
+      for (const sources of Object.values(s.analysis.sources || {})) {
+        for (const source of sources) {
+          const year = next.courseYears?.[source.id];
+          if (year) source.completionYear = year;
+          else delete source.completionYear;
+        }
+      }
+    }
     if (!next.careerId && next.careerTitle?.length >= 3 && (titleChanged || !s.relatedProfiles))
       s.relatedProfiles = await relatedProfiles.suggest(next.careerTitle, D.catalog, nlpUrl);
   }),
@@ -375,7 +385,7 @@ app.post("/api/career/related", mutation(async (s, b) => {
   s.relatedProfiles = await relatedProfiles.suggest(title, D.catalog, nlpUrl);
 }));
 app.post("/api/career/comparison", mutation(async (s, b) => {
-  const next = D.validateProfile(b.profile);
+  const next = D.validateProfile(b.profile, s.profile);
   D.check(!next.careerId && !!next.careerTitle, "Related profiles are for a custom target career.");
   D.check(typeof b.careerId === "string", "Choose a related profile.");
   if (b.careerId) {
@@ -532,6 +542,7 @@ app.put('/api/academic-records', mutation(async (s,b) => {
   }
   s.academicRecords = records;
   s.profile.courses = [...selected];
+  if (s.profile.courseYears) s.profile.courseYears = Object.fromEntries(Object.entries(s.profile.courseYears).filter(([id]) => selected.has(id)));
   await refresh(s, 'Academic results updated');
 }));
 app.put('/api/planning', mutation(async (s,b) => {

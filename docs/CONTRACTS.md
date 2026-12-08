@@ -177,3 +177,20 @@ metadata is read from the immutable audit; reviewed prerequisites/load policies
 use the separate validated `reviewed-rules.json` overlay. The overlay is currently
 empty pending source clarification. Human-approved practice questions are enabled;
 API answers/explanations are withheld until submission, with feedback persisted.
+
+## Completion-year integration (8 December 2026)
+
+`profile.courseYears` maps selected course IDs to a year of study (strings 1–6,
+not greater than profile.year). It is optional metadata, not a pass, grade or
+academic semester. Older profile clients retain existing tags for kept courses;
+removing a selected course clears its tag. Result changes that remove a completed
+course also remove its completion-year tag. Passed result records do not invent a
+year. Coverage evidence may include `completionYear` without changing the score.
+
+One server `completedLearning` set combines profile selections and completed
+tracked activities, deduplicates their IDs and excludes explicitly failed/ongoing
+academic results. Analysis, pending-mapping checks, recommendations and plan
+completion checks share it. Credits still require reported passes; completion-year
+metadata and tracker checkboxes alone award no credits. The interface keeps one
+course picker; academic-result controls add grade/result/semester details rather
+than introducing a second completed-course picker.

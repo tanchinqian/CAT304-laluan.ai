@@ -13,6 +13,7 @@ import {
 } from "@firebase/auth";
 import { firebaseAuth } from "./firebase";
 import { Icon } from "./Icon";
+import { BackgroundSketch, type SketchVariant } from "./BackgroundSketches";
 
 type Session = {
   course: string;
@@ -68,6 +69,7 @@ type Profile = {
   careerTitle?: string;
   comparisonCareerId?: string;
   courses: string[];
+  courseYears?: Record<string, string>;
 };
 type Analysis = {
   careerId: string;
@@ -82,6 +84,7 @@ type Analysis = {
       id: string;
       name: string;
       kind: string;
+      completionYear?: string;
       evidence: string[];
       source: string;
       matches?: {method: string; score: number}[];
@@ -189,6 +192,14 @@ const icons = [
   "plan",
   "calendar",
 ] as const;
+const tabSketches: SketchVariant[] = [
+  "compass",
+  "notebook",
+  "magnifying",
+  "compass",
+  "roadmap",
+  "skilltree",
+];
 const weekdays = [
   "Monday",
   "Tuesday",
@@ -235,6 +246,20 @@ function normaliseProfile(p: Profile, c: Catalogue | null): Profile {
     careerTitle:
       p.careerTitle ?? c?.careers.find((r) => r.id === p.careerId)?.name ?? "",
     courses: p.courses,
+    ...(p.courseYears === undefined ? {} : { courseYears: p.courseYears }),
+  };
+}
+function profileInputs(profile: Profile) {
+  return {
+    programme: profile.programme,
+    year: profile.year,
+    careerId: profile.careerId,
+    comparisonCareerId: profile.comparisonCareerId ?? "",
+    careerTitle: profile.careerTitle ?? "",
+    courses: [...profile.courses].sort().map((id) => ({
+      id,
+      completionYear: profile.courseYears?.[id] ?? "",
+    })),
   };
 }
 export default function App() {
@@ -459,11 +484,15 @@ export default function App() {
       accept(next, catalog, path);
       const planFailed =
         path === "/api/plan" && next.planStatus.startsWith("Awaiting refresh");
-      setFailed(planFailed);
+      const analysisUnavailable = path === "/api/analyze" && !next.analysis;
+      setFailed(planFailed || analysisUnavailable);
       setMessage(
         planFailed
           ? "Your plan could not be updated. The previous plan has been retained. Try again or preview without AI."
-          : labels[path]?.[1] || "Changes saved.",
+          : analysisUnavailable
+            ? next.analysisStatus ||
+              "Skill coverage is not available for this career yet."
+            : labels[path]?.[1] || "Changes saved.",
       );
       return true;
     } catch (error) {
@@ -520,6 +549,16 @@ export default function App() {
   const savedProgramme = catalog?.programmes?.find(
     (p) => p.id === state?.profile.programme,
   );
+  const [pickerYear, setPickerYear] = useState("1");
+  const studyYears = ["1", "2", "3", "4", "5", "6"].slice(0, Number(profile.year));
+  const selectedYear = studyYears.includes(pickerYear) ? pickerYear : profile.year;
+  function changeCourses(courses: string[], years = profile.courseYears || {}) {
+    return {
+      ...profile,
+      courses,
+      courseYears: Object.fromEntries(Object.entries(years).filter(([id]) => courses.includes(id))),
+    };
+  }
   const courseOptions = (catalog?.courses || [])
     .filter(
       (x) =>
@@ -539,6 +578,8 @@ export default function App() {
     const goal = state?.profile.careerTitle?.trim() || role?.name;
     if (!goal)
       return profileAction("Set your target career", "Choose your programme, completed courses and target career on Academic Profile.");
+    if (role && !role.skills.length)
+      return profileAction("Career skills are not available yet", "This career has no sourced skill vocabulary yet. Choose a supported career or find an official profile.");
     if (role) {
       const completed = [...(state?.profile.courses || []), ...Object.keys(state?.activities || {}).filter(id => state?.activities[id] === "Completed")];
       if (completed.some(id => item(id)?.mappingStatus === "Pending review"))
@@ -588,8 +629,8 @@ export default function App() {
   );
   const profileDirty =
     !!state &&
-    JSON.stringify(normaliseProfile(profile, catalog)) !==
-    JSON.stringify(normaliseProfile(state.profile, catalog));
+    JSON.stringify(profileInputs(profile)) !==
+      JSON.stringify(profileInputs(normaliseProfile(state.profile, catalog)));
   const timetableDirty =
     !!state &&
     (semester !== state.semester ||
@@ -865,7 +906,9 @@ export default function App() {
           </section>
         )}
         {!state && !busy && authReady && (
-          <section className="panel auth-panel">
+          <section className="panel auth-panel sketch-host">
+            <BackgroundSketch variant="notebook" placement="top-left" />
+            <BackgroundSketch variant="graduation" placement="bottom-right" />
             <div className="page-heading">
               <Icon name="profile" />
               <h1>
@@ -948,7 +991,11 @@ export default function App() {
         )}
         {state && catalog && (
           <div className="content" aria-busy={busy}>
-            <header className="page-header">
+            <header className="page-header sketch-host">
+              <BackgroundSketch
+                variant={tabSketches[tabs.indexOf(tab)] || "compass"}
+                placement="header-right"
+              />
               <div>
                 <div className="page-heading">
                   <Icon name={icons[tabs.indexOf(tab)]} />
@@ -995,11 +1042,7 @@ export default function App() {
                 {tab === tabs[2] && (
                   <button
                     className="button button-primary"
-                    disabled={
-                      busy ||
-                      (!effectiveCareerId &&
-                        !(state.retrievedCareer?.reviewStatus === "approved" && state.retrievedCareer?.verificationStatus === "source-checked" && state.retrievedCareer?.skills?.length))
-                    }
+                    disabled={busy || !(role?.skills.length || (!effectiveCareerId && state.retrievedCareer?.reviewStatus === "approved" && state.retrievedCareer?.verificationStatus === "source-checked" && state.retrievedCareer?.skills?.length))}
                     onClick={() => void action("/api/analyze", "POST")}
                   >
                     Run Analysis <Icon name="analysis" />
@@ -1122,7 +1165,11 @@ export default function App() {
                 </section>
                 <div className="workspace-grid">
                   <div className="main-column">
-                    <section className="panel">
+                    <section className="panel sketch-host">
+                      <BackgroundSketch
+                        variant="roadmap"
+                        placement="bottom-right"
+                      />
                       <div className="panel-heading">
                         <h2>Continue learning</h2>
                         <span className="badge">{activeIds.length} active</span>
@@ -1201,7 +1248,12 @@ export default function App() {
                         </div>
                       )}
                     </section>
-                    <section className="panel">
+                    <section className="panel sketch-host">
+                      <BackgroundSketch
+                        variant="compass"
+                        placement="top-right"
+                        className="bg-sketch--soft"
+                      />
                       <div className="panel-heading">
                         <h2>Progress for {role?.name || target}</h2>
                         <span className="badge">
@@ -1224,6 +1276,26 @@ export default function App() {
                                 .map((x) => `${dateLabel(x.date)}: ${x.score}%`)
                                 .join("; ")}
                             </desc>
+                            <defs>
+                              <linearGradient
+                                id="progress-area-fill"
+                                x1="0"
+                                y1="0"
+                                x2="0"
+                                y2="1"
+                              >
+                                <stop
+                                  offset="0%"
+                                  stopColor="var(--purple)"
+                                  stopOpacity="0.14"
+                                />
+                                <stop
+                                  offset="100%"
+                                  stopColor="var(--purple)"
+                                  stopOpacity="0"
+                                />
+                              </linearGradient>
+                            </defs>
                             {[0, 25, 50, 75, 100].map((n) => (
                               <g key={n}>
                                 <line
@@ -1237,10 +1309,21 @@ export default function App() {
                                 </text>
                               </g>
                             ))}
+                            <polygon
+                              fill="url(#progress-area-fill)"
+                              points={`42,150 ${chartHistory
+                                .map(
+                                  (h, i) =>
+                                    `${42 + (i * 578) / (chartHistory.length - 1)},${150 - h.score * 1.2}`,
+                                )
+                                .join(" ")} 620,150`}
+                            />
                             <polyline
                               fill="none"
                               stroke="var(--purple)"
-                              strokeWidth="2.5"
+                              strokeWidth="2.25"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
                               points={chartHistory
                                 .map(
                                   (h, i) =>
@@ -1248,19 +1331,24 @@ export default function App() {
                                 )
                                 .join(" ")}
                             />
-                            {chartHistory.map((h, i) => (
-                              <circle
-                                key={i}
-                                cx={42 + (i * 578) / (chartHistory.length - 1)}
-                                cy={150 - h.score * 1.2}
-                                r="4"
-                                fill="var(--deep)"
-                              >
-                                <title>
-                                  {dateLabel(h.date)}: {h.score}%
-                                </title>
-                              </circle>
-                            ))}
+                            {chartHistory.map((h, i) => {
+                              const isLatest = i === chartHistory.length - 1;
+                              return (
+                                <circle
+                                  key={i}
+                                  cx={42 + (i * 578) / (chartHistory.length - 1)}
+                                  cy={150 - h.score * 1.2}
+                                  r={isLatest ? 5 : 4}
+                                  fill={isLatest ? "var(--gold)" : "var(--purple)"}
+                                  stroke={isLatest ? "var(--deep)" : "#ffffff"}
+                                  strokeWidth="2"
+                                >
+                                  <title>
+                                    {dateLabel(h.date)}: {h.score}%
+                                  </title>
+                                </circle>
+                              );
+                            })}
                             <text x="42" y="180">
                               {dateLabel(chartHistory[0].date)}
                             </text>
@@ -1306,7 +1394,11 @@ export default function App() {
                     </section>
                   </div>
                   <div className="side-column">
-                    <section className="panel readiness-panel">
+                    <section className="panel readiness-panel sketch-host">
+                      <BackgroundSketch
+                        variant="graduation"
+                        placement="bottom-right"
+                      />
                       <div className="panel-heading">
                         <h2>Career readiness</h2>
                         <Icon name="analysis" />
@@ -1324,7 +1416,9 @@ export default function App() {
                       </p>
                       {a && (
                         <div className="coverage-track">
-                          <span style={{ width: `${a.score}%` }} />
+                          <span
+                            style={{ transform: `scaleX(${a.score / 100})` }}
+                          />
                         </div>
                       )}
                       <button
@@ -1345,7 +1439,11 @@ export default function App() {
                         </p>
                       )}
                     </section>
-                    <section className="panel">
+                    <section className="panel sketch-host">
+                      <BackgroundSketch
+                        variant="deskclock"
+                        placement="bottom-right"
+                      />
                       <div className="panel-heading">
                         <h2>This week</h2>
                         <Icon name="check" />
@@ -1362,7 +1460,7 @@ export default function App() {
                           <div className="coverage-track">
                             <span
                               style={{
-                                width: `${Math.min(100, (weeklyCompleted / goal.target) * 100)}%`,
+                                transform: `scaleX(${Math.min(1, weeklyCompleted / goal.target)})`,
                               }}
                             />
                           </div>
@@ -1402,7 +1500,11 @@ export default function App() {
                         Counts activities you mark completed this week.
                       </p>
                     </section>
-                    <section className="panel">
+                    <section className="panel sketch-host">
+                      <BackgroundSketch
+                        variant="skilltree"
+                        placement="bottom-right"
+                      />
                       <div className="panel-heading">
                         <h2>Semester checks</h2>
                         <Icon name="calendar" />
@@ -1462,7 +1564,8 @@ export default function App() {
                   </div>
                 )}
                 <div className="equal-grid academic-context-grid">
-                  <section className="panel">
+                  <section className="panel sketch-host">
+                    <BackgroundSketch variant="books" placement="bottom-right" />
                     <div className="panel-heading">
                       <h2>Academic details</h2>
                       <Icon name="profile" />
@@ -1482,11 +1585,10 @@ export default function App() {
                                   (p) => p.id === programmeId,
                                 )?.requirements || [];
                               setProfile({
-                                ...profile,
-                                programme: programmeId,
-                                courses: profile.courses.filter((id) =>
+                                ...changeCourses(profile.courses.filter((id) =>
                                   allowed.some((r) => r.courseId === id),
-                                ),
+                                )),
+                                programme: programmeId,
                               });
                             }}
                           >
@@ -1543,21 +1645,30 @@ export default function App() {
                       }
                     />
                     {!profile.careerId && profile.careerTitle?.trim() && (
-                      <div style={{ marginTop: "0.75rem" }}>
-                        <button
-                          type="button"
-                          className="button button-secondary"
-                          disabled={busy}
-                          onClick={() =>
-                            void action("/api/career/retrieve", "POST", {
-                              careerTitle: profile.careerTitle?.trim(),
-                            })
-                          }
-                        >
-                          Find official career profile{" "}
-                          <Icon name="recommendations" />
-                        </button>
-                      </div>
+                      <>
+                        {!profile.comparisonCareerId && (
+                          <p className="panel-note">
+                            This career can be saved. Skill analysis will be
+                            available when its required skills are added to the
+                            catalogue.
+                          </p>
+                        )}
+                        <div className="career-action-row">
+                          <button
+                            type="button"
+                            className="button button-secondary"
+                            disabled={busy}
+                            onClick={() =>
+                              void action("/api/career/retrieve", "POST", {
+                                careerTitle: profile.careerTitle?.trim(),
+                              })
+                            }
+                          >
+                            Find official career profile{" "}
+                            <Icon name="recommendations" />
+                          </button>
+                        </div>
+                      </>
                     )}
                     {!profile.careerId && state.relatedProfiles &&
                       normalizeCareerTitle(state.relatedProfiles.query) === normalizeCareerTitle(profile.careerTitle) &&
@@ -1582,7 +1693,7 @@ export default function App() {
                           {!!state.careerSourceCandidates?.length && <>
                             <p>These are different occupations. Choose one only if it matches your goal.</p>
                             <div className="actions">{state.careerSourceCandidates.map(candidate => (
-                              <button key={candidate.code} className="button button-secondary" disabled={busy}
+                              <button key={candidate.code} type="button" className="button button-secondary" disabled={busy}
                                 onClick={() => void action("/api/career/retrieve", "POST", {
                                   careerTitle: profile.careerTitle?.trim(), sourceCode: candidate.code,
                                 })}>Use {candidate.title}</button>
@@ -1634,6 +1745,12 @@ export default function App() {
                           Select your programme to see its courses.
                         </p>
                       )}
+                      <label>
+                        Completed in
+                        <select value={selectedYear} onChange={(e) => setPickerYear(e.target.value)}>
+                          {studyYears.map(y => <option key={y} value={y}>Year {y}</option>)}
+                        </select>
+                      </label>
                       <details
                         className="course-picker"
                         ref={picker}
@@ -1683,14 +1800,10 @@ export default function App() {
                                   type="checkbox"
                                   checked={profile.courses.includes(x.id)}
                                   onChange={(e) =>
-                                    setProfile({
-                                      ...profile,
-                                      courses: e.target.checked
-                                        ? [...profile.courses, x.id]
-                                        : profile.courses.filter(
-                                          (id) => id !== x.id,
-                                        ),
-                                    })
+                                    setProfile(changeCourses(
+                                      e.target.checked ? [...profile.courses, x.id] : profile.courses.filter(id => id !== x.id),
+                                      e.target.checked ? {...profile.courseYears, [x.id]: selectedYear} : profile.courseYears,
+                                    ))
                                   }
                                 />
                                 <span>
@@ -1736,31 +1849,33 @@ export default function App() {
                       aria-label="Selected completed courses"
                     >
                       {profile.courses.length ? (
-                        profile.courses.map((id) => (
-                          <div className="selected-course" key={id}>
-                            <div>
-                              <strong>{id}</strong>
-                              <span>
-                                {item(id)?.name || "Course unavailable"}
-                              </span>
-                            </div>
-                            <button
-                              type="button"
-                              className="icon-button"
-                              aria-label={`Remove ${id}`}
-                              onClick={() =>
-                                setProfile({
-                                  ...profile,
-                                  courses: profile.courses.filter(
-                                    (x) => x !== id,
-                                  ),
-                                })
-                              }
-                            >
-                              <Icon name="close" />
-                            </button>
-                          </div>
-                        ))
+                        [...new Set([...Object.values(profile.courseYears || {}).sort(), ""])].map(year => {
+                          const ids = profile.courses.filter(id => (profile.courseYears?.[id] || "") === year);
+                          if (!ids.length) return null;
+                          return (
+                            <section key={year}>
+                              <h3>{year ? `Year ${year}` : "Year unspecified"}</h3>
+                              {ids.map(id => (
+                                <div className="selected-course" key={id}>
+                                  <div>
+                                    <strong>{id}</strong>
+                                    <span>{item(id)?.name || "Course unavailable"}</span>
+                                    <select aria-label={`Completion year for ${id}`} value={year}
+                                      onChange={e => setProfile(changeCourses(profile.courses, { ...profile.courseYears, [id]: e.target.value }))}>
+                                      {!year && <option value="">Year unspecified</option>}
+                                      {year && !studyYears.includes(year) && <option value={year}>Year {year} (choose an earlier year)</option>}
+                                      {studyYears.map(y => <option key={y} value={y}>Year {y}</option>)}
+                                    </select>
+                                  </div>
+                                  <button type="button" className="icon-button" aria-label={`Remove ${id}`}
+                                    onClick={() => setProfile(changeCourses(profile.courses.filter(x => x !== id)))}>
+                                    <Icon name="close" />
+                                  </button>
+                                </div>
+                              ))}
+                            </section>
+                          );
+                        })
                       ) : (
                         <div className="empty-state compact">
                           <Icon name="profile" />
@@ -1779,7 +1894,8 @@ export default function App() {
             )}
             {tab === tabs[2] && (
               <>
-                <section className="panel">
+                <section className="panel sketch-host">
+                  <BackgroundSketch variant="notebook" placement="top-right" />
                   <div className="panel-heading">
                     <h2>Analysis inputs</h2>
                     <span className={`badge ${a ? "badge-success" : ""}`}>
@@ -1896,7 +2012,12 @@ export default function App() {
                   </details>
                 </section>
                 {!a ? (
-                  <section className="panel empty-state">
+                  <section className="panel empty-state sketch-host">
+                    <BackgroundSketch variant="books" placement="bottom-left" />
+                    <BackgroundSketch
+                      variant="magnifying"
+                      placement="bottom-right"
+                    />
                     <Icon name="analysis" />
                     <h2>{analysisFeedback.title}</h2>
                     <p>{analysisFeedback.message}</p>
@@ -1932,7 +2053,11 @@ export default function App() {
                       </button>
                     </section>
                     <div className="equal-grid">
-                      <section className="panel">
+                      <section className="panel sketch-host">
+                        <BackgroundSketch
+                          variant="graduation"
+                          placement="bottom-right"
+                        />
                         <div className="panel-heading">
                           <h2>Matched Skills</h2>
                           <span className="badge badge-success">
@@ -1962,7 +2087,7 @@ export default function App() {
                             <div className="detail-body">
                               {a.sources[id].map((source, i) => (
                                 <div className="evidence-source" key={i}>
-                                  <h3>{source.kind === "course" ? `Course: ${source.id} — ${source.name}` : source.name}</h3>
+<h3>{source.kind === "course" ? `Course: ${source.id} — ${source.name}` : source.name}{source.completionYear && ` · Year ${source.completionYear}`}</h3>
                                   {source.matches && (
                                     <p className="source">
                                       {source.matches.map(match => match.method === "phrase"
@@ -1980,7 +2105,11 @@ export default function App() {
                           </details>
                         ))}
                       </section>
-                      <section className="panel">
+                      <section className="panel sketch-host">
+                        <BackgroundSketch
+                          variant="compass"
+                          placement="bottom-right"
+                        />
                         <div className="panel-heading">
                           <h2>Missing Skills</h2>
                           <span className="badge">{a.missing.length}</span>
@@ -2022,7 +2151,8 @@ export default function App() {
                   </>
                 )}
 
-                <section className="panel">
+                <section className="panel sketch-host">
+                  <BackgroundSketch variant="books" placement="top-right" />
                   <div className="panel-heading">
                     <h2>Course matching details</h2>
                   </div>
@@ -2132,7 +2262,11 @@ export default function App() {
                   </label>
                 </section>
                 {!a && (
-                  <section className="panel context-note">
+                  <section className="panel context-note sketch-host">
+                    <BackgroundSketch
+                      variant="compass"
+                      placement="bottom-right"
+                    />
                     <Icon name="analysis" />
                     <div>
                       <h2>Run skill-gap analysis first</h2>
@@ -2149,7 +2283,11 @@ export default function App() {
                   </section>
                 )}
                 {a && !recommendations.length && (
-                  <section className="panel empty-state">
+                  <section className="panel empty-state sketch-host">
+                    <BackgroundSketch
+                      variant="magnifying"
+                      placement="bottom-right"
+                    />
                     <Icon name="search" />
                     <h2>No matching learning</h2>
                     <p>
@@ -2175,7 +2313,8 @@ export default function App() {
                   </section>
                 )}
                 {recommendations.length > 0 && (
-                  <section className="panel">
+                  <section className="panel sketch-host">
+                    <BackgroundSketch variant="compass" placement="top-right" />
                     <div className="panel-heading">
                       <h2>Learning opportunities</h2>
                       <span className="badge">
@@ -2306,7 +2445,11 @@ export default function App() {
                     </section>
                   )}
                 {!a && (
-                  <section className="panel context-note">
+                  <section className="panel context-note sketch-host">
+                    <BackgroundSketch
+                      variant="compass"
+                      placement="bottom-right"
+                    />
                     <Icon name="analysis" />
                     <p>
                       {analysisFeedback.message}
@@ -2314,7 +2457,15 @@ export default function App() {
                   </section>
                 )}
                 {!planIds.length ? (
-                  <section className="panel empty-state">
+                  <section className="panel empty-state sketch-host">
+                    <BackgroundSketch
+                      variant="notebook"
+                      placement="bottom-left"
+                    />
+                    <BackgroundSketch
+                      variant="roadmap"
+                      placement="bottom-right"
+                    />
                     <Icon name="plan" />
                     <h2>Build your learning plan</h2>
                     <p>
@@ -2330,7 +2481,8 @@ export default function App() {
                     </button>
                   </section>
                 ) : (
-                  <section className="panel">
+                  <section className="panel sketch-host">
+                    <BackgroundSketch variant="roadmap" placement="top-right" />
                     <div className="panel-heading">
                       <h2>Learning activities</h2>
                       <label className="inline-label">
@@ -2646,7 +2798,11 @@ export default function App() {
                   </section>
                 )}
                 <div className="timetable-layout">
-                  <section className="panel">
+                  <section className="panel sketch-host">
+                    <BackgroundSketch
+                      variant="skilltree"
+                      placement="top-right"
+                    />
                     <div className="panel-heading">
                       <h2>Weekly schedule</h2>
                       <span className="badge">
@@ -2705,7 +2861,11 @@ export default function App() {
                       </ul>
                     )}
                   </section>
-                  <section className="panel">
+                  <section className="panel sketch-host">
+                    <BackgroundSketch
+                      variant="deskclock"
+                      placement="bottom-right"
+                    />
                     <div className="panel-heading">
                       <h2>Recommendation checks</h2>
                       <span className="badge">

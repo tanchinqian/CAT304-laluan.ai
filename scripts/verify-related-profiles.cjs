@@ -89,7 +89,8 @@ global.fetch=(url,options)=>{
       await expect(page.locator(".comparison-context")).toContainText("AI Security Engineer");
       await expect(page.locator(".comparison-context")).toContainText("Cybersecurity specialist");
       await expect(page.getByRole("heading",{name:"Ready to run analysis",exact:true})).toBeVisible();
-      await page.locator(".empty-state").getByRole("button",{name:"Run Analysis",exact:true}).click();
+      await expect(page.locator(".page-header").getByRole("button",{name:"Run Analysis",exact:true})).toBeEnabled();
+      await page.locator(".page-header").getByRole("button",{name:"Run Analysis",exact:true}).click();
       await expect(page.getByText("Calculated",{exact:true})).toBeVisible();
       const matchedSkill=page.locator(".skill-row").filter({hasText:"Software programming — View Evidence"});
       await matchedSkill.locator("summary").focus();await page.keyboard.press("Enter");

@@ -16,6 +16,12 @@ let server,web,browser; const sessions=[]; try {
       await context.addInitScript(id => localStorage.setItem('laluan-session',id),session); await page.route('**/api/**',route => route.continue({ url: base+new URL(route.request().url()).pathname }));
       async function nav(name) { const button=page.getByRole('button',{ name,exact: true,includeHidden: true }); await button.waitFor({ state: 'attached' }); if(!await button.isVisible()) await page.getByRole('button',{ name: 'Menu',exact: true }).click(); await button.click(); }
       await page.goto('http://127.0.0.1:15206'); await nav('Academic Profile');
+      await page.getByLabel('Completed in',{exact:false}).selectOption('2');
+      await page.locator('.course-picker > summary').click();
+      const toggle=page.locator('.course-list label').filter({hasText:'CCA102'}).getByRole('checkbox');
+      await toggle.check();await expect(page.getByLabel('Completion year for CCA102',{exact:true})).toHaveValue('2');
+      await toggle.uncheck();await expect(page.getByLabel('Completion year for CCA102',{exact:true})).toHaveCount(0);
+      await page.locator('.course-picker > summary').click();
       await page.getByText('Record passed, failed or ongoing courses',{ exact: true }).click(); await page.getByLabel('Result for CCA101',{ exact: true }).selectOption('passed'); await page.getByLabel('Grade for CCA101',{ exact: true }).selectOption('C'); await page.getByRole('button',{ name: 'Save academic results',exact: true }).click();
       await expect(page.locator('.planning-totals').first()).toContainText('3'); await page.reload(); await nav('Academic Profile'); await page.getByText('Record passed, failed or ongoing courses',{ exact: true }).click(); await expect(page.getByLabel('Result for CCA101',{ exact: true })).toHaveValue('passed');
       const persisted=await store.read('dev:'+session); await store.update('dev:'+session,persisted.revision,async s => { s.activities['MS-RELATIONAL-CONCEPTS']='Pending'; s.plan=[{ id: 'MS-RELATIONAL-CONCEPTS',order: 1,explanation: 'Fixture: relational learning roadmap' }]; }); await page.reload();

@@ -86,6 +86,7 @@ function reconcileCatalogue(state) {
     activityCompletedAt: next.activityCompletedAt,
   };
   next.profile = { ...next.profile, programme: "", courses: [] };
+  delete next.profile.courseYears;
   next.activities = {};
   next.activityCompletedAt = {};
   next.analysis = null;
@@ -117,17 +118,17 @@ function initial() {
   };
 }
 function mappingsPending(state) {
-  const completed = state.profile.courses.concat(
-    Object.keys(state.activities).filter(
-      (id) => state.activities[id] === "Completed",
-    ),
-  );
+  const completed = completedLearning(state);
   return completed.some(
     (id) => itemById(id)?.mappingStatus === "Pending review",
   );
 }
+function completedLearning(state) {
+  return unique([...state.profile.courses, ...Object.keys(state.activities).filter(id => state.activities[id] === "Completed")])
+    .filter(id => !state.academicRecords?.some(r => r.courseId === id && ['failed','in-progress'].includes(r.result)));
+}
 function completedCourses(state) {
-  return state.profile.courses.filter(id => !state.academicRecords?.some(r => r.courseId === id && ['failed','in-progress'].includes(r.result)));
+  return completedLearning(state).filter(id => catalog.courses.some(course => course.id === id));
 }
 function coverage(state) {
   const role = catalog.careers.find((x) => x.id === careerIdFor(state.profile));
@@ -135,21 +136,17 @@ function coverage(state) {
   if (!role?.skills.length || mappingsPending(state)) return null;
   const required = unique(role.skills),
     sources = {};
-  const completed = unique([
-    ...completedCourses(state),
-    ...Object.entries(state.activities)
-      .filter(([, status]) => status === "Completed")
-      .map(([id]) => id),
-  ]);
+  const completed = completedLearning(state);
   for (const id of completed) {
     const item = itemById(id);
-    if (!item || (item.kind === "course" && state.academicRecords?.some(r => r.courseId === id && ["failed","in-progress"].includes(r.result)))) continue;
+    if (!item) continue;
     for (const skill of mappedSkills(item, state)) {
       if (!required.includes(skill)) continue;
       (sources[skill] ||= []).push({
         id,
         name: item.name,
         kind: item.kind,
+        ...(state.profile.courseYears?.[id] ? { completionYear: state.profile.courseYears[id] } : {}),
         evidence: role.source
           ? state.nlpMappings.courses[id].filter(m => m.skillId === skill).map(m => m.evidence)
           : item.kind === "course"
@@ -211,12 +208,7 @@ function conflicts(item, state) {
 function recommendations(state) {
   const a = state.analysis;
   if (!a || a.careerId !== careerIdFor(state.profile)) return [];
-  const completed = unique([
-    ...completedCourses(state),
-    ...Object.keys(state.activities).filter(
-      (id) => state.activities[id] === "Completed",
-    ),
-  ]);
+  const completed = completedLearning(state);
   return items
     .filter((x) => !x.archived && !completed.includes(x.id))
     .filter(
@@ -242,7 +234,7 @@ function recommendations(state) {
     .filter((x) => x.addressed.length)
     .sort((a, b) => (a.kind === 'course' ? 0 : 1) - (b.kind === 'course' ? 0 : 1) || (a.kind === 'external' ? (a.cost === 'free' ? 0 : 1) - (b.cost === 'free' ? 0 : 1) : 0) || b.rank - a.rank || a.id.localeCompare(b.id));
 }
-function validateProfile(p) {
+function validateProfile(p, previousProfile) {
   check(
     p && typeof p.programme === "string" && p.programme.trim().length <= 120,
     "Programme must be at most 120 characters.",
@@ -277,9 +269,23 @@ function validateProfile(p) {
       p.courses.every((id) => catalog.courses.some((x) => x.id === id)),
     "Choose courses from the catalogue.",
   );
+  // Older clients send only course IDs. Retain known years for courses they keep.
+  const courseYears = p.courseYears === undefined && previousProfile?.courseYears
+    ? Object.fromEntries(Object.entries(previousProfile.courseYears).filter(([id]) => p.courses.includes(id)))
+    : p.courseYears;
+  if (courseYears !== undefined) {
+    check(courseYears && typeof courseYears === "object" && !Array.isArray(courseYears),
+      "Choose a completion year for each dated course.");
+    for (const [id, year] of Object.entries(courseYears)) {
+      check(p.courses.includes(id), "Completion years must belong to selected courses.");
+      check(typeof year === "string" && /^[1-6]$/.test(year) && Number(year) <= Number(p.year),
+        "A course completion year must be within your years of study.");
+    }
+  }
   const titleSupplied = p.careerTitle !== undefined;
   const career = titleSupplied ? findCatalogueCareer(p.careerTitle, catalog.careers) : null;
   return {
+    ...(courseYears === undefined ? {} : { courseYears }),
     programme: p.programme.trim(),
     year: p.year,
     careerId: titleSupplied ? career?.id || "" : p.careerId,
@@ -356,11 +362,7 @@ function validatePlan(plan, state) {
   );
   const eligible = recommendations(state),
     seen = new Set(
-      state.profile.courses.concat(
-        Object.keys(state.activities).filter(
-          (id) => state.activities[id] === "Completed",
-        ),
-      ),
+      completedLearning(state),
     );
   const ordered = new Set();
   for (const [i, p] of plan.entries()) {
@@ -422,11 +424,7 @@ function localPlan(state) {
   chosen.forEach((id) => includePrerequisites(id));
   const left = eligible.filter((x) => !chosen.length || wanted.has(x.id)),
     done = new Set(
-      state.profile.courses.concat(
-        Object.keys(state.activities).filter(
-          (id) => state.activities[id] === "Completed",
-        ),
-      ),
+      completedLearning(state),
     ),
     plan = [];
   while (left.length) {
@@ -447,6 +445,7 @@ function localPlan(state) {
 module.exports = {
   catalog,
   completedCourses,
+  completedLearning,
   items,
   itemById,
   courseAllowed,
