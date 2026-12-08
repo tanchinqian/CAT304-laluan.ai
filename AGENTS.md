@@ -13,6 +13,7 @@ Delivery: **four human teammates**, **1 January 2027** deadline. Firebase Authen
 - [agent.md](agent.md): detailed modules, minimum coverage and constraints.
 - Data work: [docs/career-data.md](docs/career-data.md) and [data/usm/2026-27/README.md](data/usm/2026-27/README.md). Installation: [docs/team-setup.md](docs/team-setup.md).
 - Career titles/retrieval: [docs/CAREER_RETRIEVAL.md](docs/CAREER_RETRIEVAL.md) covers implemented normalisation, eMASCO source checks, shared profile caching and required human review; custom aggregate scoring remains separate.
+- Recommendations/roadmap work: [docs/LEARNING_ROADMAP_PLAN.md](docs/LEARNING_ROADMAP_PLAN.md) is the sequential plan for the seven requested extensions. Its future stages are not implemented contracts.
 
 `plan.md`, `docs/interface-plan.md` and older validation entries contain historical designs. Confirm their claims against current code and contracts.
 

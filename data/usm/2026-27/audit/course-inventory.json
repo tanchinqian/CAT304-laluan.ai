@@ -1,0 +1,3982 @@
+[
+  {
+    "programmeId": "US6481002",
+    "courseId": "CCA101",
+    "courseName": "Programming Fundamentals",
+    "categoryAsImported": "core",
+    "creditsAsImported": 3,
+    "requirementsSource": "US6481002:requirements",
+    "courseDescriptionSources": [
+      {
+        "programmeId": "US6481002",
+        "sourceFile": "US6481002 SARJANA MUDA KEJURUTERAAN PERISIAN DENGAN KEPUJIAN SA2627.pdf",
+        "pdfPages": [
+          83
+        ],
+        "printedPages": [
+          77
+        ]
+      }
+    ],
+    "derivedTotalSLTHours": 120,
+    "workloadSource": "US6481002:units",
+    "workloadType": "derived-total-SLT-not-contact-hours",
+    "studyPlanEntries": [
+      {
+        "programmeId": "US6481002",
+        "listedCode": "CCA101",
+        "suggestedYear": 1,
+        "suggestedSemester": 1,
+        "rawRow": "CCA101 Principles of Programming Core T 3 3",
+        "source": "US6481002:study-plan-61",
+        "inImportedProgramme": true,
+        "reviewStatus": "candidate-human-review-required",
+        "enforceable": false,
+        "interpretation": "ideal-sequence-only-not-confirmed-offering"
+      }
+    ],
+    "prerequisiteCandidateIds": [],
+    "prerequisiteStatus": "not-established",
+    "prerequisiteDiagramSource": "US6481002:prerequisite-diagram",
+    "prerequisiteDiagramStatus": "visual-candidates-only",
+    "industrialTrainingConditionsSource": null,
+    "contactHoursStatus": "not-established",
+    "offeringStatus": "not-provided",
+    "reviewStatus": "candidate-human-review-required",
+    "enforceable": false
+  },
+  {
+    "programmeId": "US6481002",
+    "courseId": "CCA102",
+    "courseName": "Computer Organisation",
+    "categoryAsImported": "core",
+    "creditsAsImported": 3,
+    "requirementsSource": "US6481002:requirements",
+    "courseDescriptionSources": [
+      {
+        "programmeId": "US6481002",
+        "sourceFile": "US6481002 SARJANA MUDA KEJURUTERAAN PERISIAN DENGAN KEPUJIAN SA2627.pdf",
+        "pdfPages": [
+          84
+        ],
+        "printedPages": [
+          78
+        ]
+      }
+    ],
+    "derivedTotalSLTHours": 120,
+    "workloadSource": "US6481002:units",
+    "workloadType": "derived-total-SLT-not-contact-hours",
+    "studyPlanEntries": [
+      {
+        "programmeId": "US6481002",
+        "listedCode": "CCA102",
+        "suggestedYear": 1,
+        "suggestedSemester": 1,
+        "rawRow": "CCA102 Computer Organisations Core T 3 3",
+        "source": "US6481002:study-plan-61",
+        "inImportedProgramme": true,
+        "reviewStatus": "candidate-human-review-required",
+        "enforceable": false,
+        "interpretation": "ideal-sequence-only-not-confirmed-offering"
+      }
+    ],
+    "prerequisiteCandidateIds": [],
+    "prerequisiteStatus": "not-established",
+    "prerequisiteDiagramSource": "US6481002:prerequisite-diagram",
+    "prerequisiteDiagramStatus": "visual-candidates-only",
+    "industrialTrainingConditionsSource": null,
+    "contactHoursStatus": "not-established",
+    "offeringStatus": "not-provided",
+    "reviewStatus": "candidate-human-review-required",
+    "enforceable": false
+  },
+  {
+    "programmeId": "US6481002",
+    "courseId": "CCA103",
+    "courseName": "Systems Analysis and Design",
+    "categoryAsImported": "core",
+    "creditsAsImported": 3,
+    "requirementsSource": "US6481002:requirements",
+    "courseDescriptionSources": [
+      {
+        "programmeId": "US6481002",
+        "sourceFile": "US6481002 SARJANA MUDA KEJURUTERAAN PERISIAN DENGAN KEPUJIAN SA2627.pdf",
+        "pdfPages": [
+          84
+        ],
+        "printedPages": [
+          78
+        ]
+      }
+    ],
+    "derivedTotalSLTHours": 120,
+    "workloadSource": "US6481002:units",
+    "workloadType": "derived-total-SLT-not-contact-hours",
+    "studyPlanEntries": [
+      {
+        "programmeId": "US6481002",
+        "listedCode": "CCA103",
+        "suggestedYear": 1,
+        "suggestedSemester": 2,
+        "rawRow": "CCA103 System Analysis and Design Core T 3 3",
+        "source": "US6481002:study-plan-61",
+        "inImportedProgramme": true,
+        "reviewStatus": "candidate-human-review-required",
+        "enforceable": false,
+        "interpretation": "ideal-sequence-only-not-confirmed-offering"
+      }
+    ],
+    "prerequisiteCandidateIds": [],
+    "prerequisiteStatus": "not-established",
+    "prerequisiteDiagramSource": "US6481002:prerequisite-diagram",
+    "prerequisiteDiagramStatus": "visual-candidates-only",
+    "industrialTrainingConditionsSource": null,
+    "contactHoursStatus": "not-established",
+    "offeringStatus": "not-provided",
+    "reviewStatus": "candidate-human-review-required",
+    "enforceable": false
+  },
+  {
+    "programmeId": "US6481002",
+    "courseId": "CKC111",
+    "courseName": "Discrete Structures",
+    "categoryAsImported": "core",
+    "creditsAsImported": 3,
+    "requirementsSource": "US6481002:requirements",
+    "courseDescriptionSources": [
+      {
+        "programmeId": "US6481002",
+        "sourceFile": "US6481002 SARJANA MUDA KEJURUTERAAN PERISIAN DENGAN KEPUJIAN SA2627.pdf",
+        "pdfPages": [
+          84
+        ],
+        "printedPages": [
+          78
+        ]
+      }
+    ],
+    "derivedTotalSLTHours": 120,
+    "workloadSource": "US6481002:units",
+    "workloadType": "derived-total-SLT-not-contact-hours",
+    "studyPlanEntries": [
+      {
+        "programmeId": "US6481002",
+        "listedCode": "CKC111",
+        "suggestedYear": 1,
+        "suggestedSemester": 1,
+        "rawRow": "CKC111 Discrete Structures Core T 3 3",
+        "source": "US6481002:study-plan-61",
+        "inImportedProgramme": true,
+        "reviewStatus": "candidate-human-review-required",
+        "enforceable": false,
+        "interpretation": "ideal-sequence-only-not-confirmed-offering"
+      }
+    ],
+    "prerequisiteCandidateIds": [],
+    "prerequisiteStatus": "not-established",
+    "prerequisiteDiagramSource": "US6481002:prerequisite-diagram",
+    "prerequisiteDiagramStatus": "visual-candidates-only",
+    "industrialTrainingConditionsSource": null,
+    "contactHoursStatus": "not-established",
+    "offeringStatus": "not-provided",
+    "reviewStatus": "candidate-human-review-required",
+    "enforceable": false
+  },
+  {
+    "programmeId": "US6481002",
+    "courseId": "CKC112",
+    "courseName": "Object-Oriented Programming",
+    "categoryAsImported": "core",
+    "creditsAsImported": 3,
+    "requirementsSource": "US6481002:requirements",
+    "courseDescriptionSources": [
+      {
+        "programmeId": "US6481002",
+        "sourceFile": "US6481002 SARJANA MUDA KEJURUTERAAN PERISIAN DENGAN KEPUJIAN SA2627.pdf",
+        "pdfPages": [
+          85
+        ],
+        "printedPages": [
+          79
+        ]
+      }
+    ],
+    "derivedTotalSLTHours": 120,
+    "workloadSource": "US6481002:units",
+    "workloadType": "derived-total-SLT-not-contact-hours",
+    "studyPlanEntries": [
+      {
+        "programmeId": "US6481002",
+        "listedCode": "CKC112",
+        "suggestedYear": 1,
+        "suggestedSemester": 2,
+        "rawRow": "CKC112 Object-Oriented Programming Core T 3 3",
+        "source": "US6481002:study-plan-61",
+        "inImportedProgramme": true,
+        "reviewStatus": "candidate-human-review-required",
+        "enforceable": false,
+        "interpretation": "ideal-sequence-only-not-confirmed-offering"
+      }
+    ],
+    "prerequisiteCandidateIds": [
+      "US6481002:CCA101>CKC112"
+    ],
+    "prerequisiteStatus": "candidate-human-review-required",
+    "prerequisiteDiagramSource": "US6481002:prerequisite-diagram",
+    "prerequisiteDiagramStatus": "visual-candidates-only",
+    "industrialTrainingConditionsSource": null,
+    "contactHoursStatus": "not-established",
+    "offeringStatus": "not-provided",
+    "reviewStatus": "candidate-human-review-required",
+    "enforceable": false
+  },
+  {
+    "programmeId": "US6481002",
+    "courseId": "CKS121",
+    "courseName": "Software Requirement",
+    "categoryAsImported": "core",
+    "creditsAsImported": 3,
+    "requirementsSource": "US6481002:requirements",
+    "courseDescriptionSources": [
+      {
+        "programmeId": "US6481002",
+        "sourceFile": "US6481002 SARJANA MUDA KEJURUTERAAN PERISIAN DENGAN KEPUJIAN SA2627.pdf",
+        "pdfPages": [
+          85
+        ],
+        "printedPages": [
+          79
+        ]
+      }
+    ],
+    "derivedTotalSLTHours": 120,
+    "workloadSource": "US6481002:units",
+    "workloadType": "derived-total-SLT-not-contact-hours",
+    "studyPlanEntries": [],
+    "prerequisiteCandidateIds": [],
+    "prerequisiteStatus": "not-established",
+    "prerequisiteDiagramSource": "US6481002:prerequisite-diagram",
+    "prerequisiteDiagramStatus": "visual-candidates-only",
+    "industrialTrainingConditionsSource": null,
+    "contactHoursStatus": "not-established",
+    "offeringStatus": "not-provided",
+    "reviewStatus": "candidate-human-review-required",
+    "enforceable": false
+  },
+  {
+    "programmeId": "US6481002",
+    "courseId": "CCA201",
+    "courseName": "Operating Systems",
+    "categoryAsImported": "core",
+    "creditsAsImported": 3,
+    "requirementsSource": "US6481002:requirements",
+    "courseDescriptionSources": [
+      {
+        "programmeId": "US6481002",
+        "sourceFile": "US6481002 SARJANA MUDA KEJURUTERAAN PERISIAN DENGAN KEPUJIAN SA2627.pdf",
+        "pdfPages": [
+          85
+        ],
+        "printedPages": [
+          79
+        ]
+      }
+    ],
+    "derivedTotalSLTHours": 120,
+    "workloadSource": "US6481002:units",
+    "workloadType": "derived-total-SLT-not-contact-hours",
+    "studyPlanEntries": [
+      {
+        "programmeId": "US6481002",
+        "listedCode": "CCA201",
+        "suggestedYear": 2,
+        "suggestedSemester": 1,
+        "rawRow": "CCA201 Operating Systems Core T 3 3",
+        "source": "US6481002:study-plan-61",
+        "inImportedProgramme": true,
+        "reviewStatus": "candidate-human-review-required",
+        "enforceable": false,
+        "interpretation": "ideal-sequence-only-not-confirmed-offering"
+      }
+    ],
+    "prerequisiteCandidateIds": [],
+    "prerequisiteStatus": "not-established",
+    "prerequisiteDiagramSource": "US6481002:prerequisite-diagram",
+    "prerequisiteDiagramStatus": "visual-candidates-only",
+    "industrialTrainingConditionsSource": null,
+    "contactHoursStatus": "not-established",
+    "offeringStatus": "not-provided",
+    "reviewStatus": "candidate-human-review-required",
+    "enforceable": false
+  },
+  {
+    "programmeId": "US6481002",
+    "courseId": "CCA202",
+    "courseName": "Database Fundamentals",
+    "categoryAsImported": "core",
+    "creditsAsImported": 3,
+    "requirementsSource": "US6481002:requirements",
+    "courseDescriptionSources": [
+      {
+        "programmeId": "US6481002",
+        "sourceFile": "US6481002 SARJANA MUDA KEJURUTERAAN PERISIAN DENGAN KEPUJIAN SA2627.pdf",
+        "pdfPages": [
+          86
+        ],
+        "printedPages": [
+          80
+        ]
+      }
+    ],
+    "derivedTotalSLTHours": 120,
+    "workloadSource": "US6481002:units",
+    "workloadType": "derived-total-SLT-not-contact-hours",
+    "studyPlanEntries": [
+      {
+        "programmeId": "US6481002",
+        "listedCode": "CCA202",
+        "suggestedYear": 2,
+        "suggestedSemester": 1,
+        "rawRow": "CCA202 Database Fundamentals Core T 3 3",
+        "source": "US6481002:study-plan-61",
+        "inImportedProgramme": true,
+        "reviewStatus": "candidate-human-review-required",
+        "enforceable": false,
+        "interpretation": "ideal-sequence-only-not-confirmed-offering"
+      }
+    ],
+    "prerequisiteCandidateIds": [
+      "US6481002:CCA101>CCA202",
+      "US6481002:CCA102>CCA202"
+    ],
+    "prerequisiteStatus": "candidate-human-review-required",
+    "prerequisiteDiagramSource": "US6481002:prerequisite-diagram",
+    "prerequisiteDiagramStatus": "visual-candidates-only",
+    "industrialTrainingConditionsSource": null,
+    "contactHoursStatus": "not-established",
+    "offeringStatus": "not-provided",
+    "reviewStatus": "candidate-human-review-required",
+    "enforceable": false
+  },
+  {
+    "programmeId": "US6481002",
+    "courseId": "CKS221",
+    "courseName": "Software Architecture and Design",
+    "categoryAsImported": "core",
+    "creditsAsImported": 3,
+    "requirementsSource": "US6481002:requirements",
+    "courseDescriptionSources": [
+      {
+        "programmeId": "US6481002",
+        "sourceFile": "US6481002 SARJANA MUDA KEJURUTERAAN PERISIAN DENGAN KEPUJIAN SA2627.pdf",
+        "pdfPages": [
+          86,
+          87
+        ],
+        "printedPages": [
+          80,
+          81
+        ]
+      }
+    ],
+    "derivedTotalSLTHours": 120,
+    "workloadSource": "US6481002:units",
+    "workloadType": "derived-total-SLT-not-contact-hours",
+    "studyPlanEntries": [
+      {
+        "programmeId": "US6481002",
+        "listedCode": "CKS221",
+        "suggestedYear": 2,
+        "suggestedSemester": 1,
+        "rawRow": "CKS221 Software Architecture and Design Core T 3 3",
+        "source": "US6481002:study-plan-61",
+        "inImportedProgramme": true,
+        "reviewStatus": "candidate-human-review-required",
+        "enforceable": false,
+        "interpretation": "ideal-sequence-only-not-confirmed-offering"
+      }
+    ],
+    "prerequisiteCandidateIds": [],
+    "prerequisiteStatus": "not-established",
+    "prerequisiteDiagramSource": "US6481002:prerequisite-diagram",
+    "prerequisiteDiagramStatus": "visual-candidates-only",
+    "industrialTrainingConditionsSource": null,
+    "contactHoursStatus": "not-established",
+    "offeringStatus": "not-provided",
+    "reviewStatus": "candidate-human-review-required",
+    "enforceable": false
+  },
+  {
+    "programmeId": "US6481002",
+    "courseId": "CKS222",
+    "courseName": "Software Process and Life Cycle",
+    "categoryAsImported": "core",
+    "creditsAsImported": 3,
+    "requirementsSource": "US6481002:requirements",
+    "courseDescriptionSources": [
+      {
+        "programmeId": "US6481002",
+        "sourceFile": "US6481002 SARJANA MUDA KEJURUTERAAN PERISIAN DENGAN KEPUJIAN SA2627.pdf",
+        "pdfPages": [
+          87
+        ],
+        "printedPages": [
+          81
+        ]
+      }
+    ],
+    "derivedTotalSLTHours": 120,
+    "workloadSource": "US6481002:units",
+    "workloadType": "derived-total-SLT-not-contact-hours",
+    "studyPlanEntries": [
+      {
+        "programmeId": "US6481002",
+        "listedCode": "CKS222",
+        "suggestedYear": 2,
+        "suggestedSemester": 1,
+        "rawRow": "CKS222 Software Process and Life Cycle Core T 3 3",
+        "source": "US6481002:study-plan-61",
+        "inImportedProgramme": true,
+        "reviewStatus": "candidate-human-review-required",
+        "enforceable": false,
+        "interpretation": "ideal-sequence-only-not-confirmed-offering"
+      }
+    ],
+    "prerequisiteCandidateIds": [],
+    "prerequisiteStatus": "not-established",
+    "prerequisiteDiagramSource": "US6481002:prerequisite-diagram",
+    "prerequisiteDiagramStatus": "visual-candidates-only",
+    "industrialTrainingConditionsSource": null,
+    "contactHoursStatus": "not-established",
+    "offeringStatus": "not-provided",
+    "reviewStatus": "candidate-human-review-required",
+    "enforceable": false
+  },
+  {
+    "programmeId": "US6481002",
+    "courseId": "CCA203",
+    "courseName": "Data Communication and Networking",
+    "categoryAsImported": "core",
+    "creditsAsImported": 3,
+    "requirementsSource": "US6481002:requirements",
+    "courseDescriptionSources": [
+      {
+        "programmeId": "US6481002",
+        "sourceFile": "US6481002 SARJANA MUDA KEJURUTERAAN PERISIAN DENGAN KEPUJIAN SA2627.pdf",
+        "pdfPages": [
+          86
+        ],
+        "printedPages": [
+          80
+        ]
+      }
+    ],
+    "derivedTotalSLTHours": 120,
+    "workloadSource": "US6481002:units",
+    "workloadType": "derived-total-SLT-not-contact-hours",
+    "studyPlanEntries": [
+      {
+        "programmeId": "US6481002",
+        "listedCode": "CCA203",
+        "suggestedYear": 2,
+        "suggestedSemester": 2,
+        "rawRow": "CCA203 Data Communications and Core T 3 3",
+        "source": "US6481002:study-plan-62",
+        "inImportedProgramme": true,
+        "reviewStatus": "candidate-human-review-required",
+        "enforceable": false,
+        "interpretation": "ideal-sequence-only-not-confirmed-offering"
+      }
+    ],
+    "prerequisiteCandidateIds": [],
+    "prerequisiteStatus": "not-established",
+    "prerequisiteDiagramSource": "US6481002:prerequisite-diagram",
+    "prerequisiteDiagramStatus": "visual-candidates-only",
+    "industrialTrainingConditionsSource": null,
+    "contactHoursStatus": "not-established",
+    "offeringStatus": "not-provided",
+    "reviewStatus": "candidate-human-review-required",
+    "enforceable": false
+  },
+  {
+    "programmeId": "US6481002",
+    "courseId": "CKS223",
+    "courseName": "Software Construction Design",
+    "categoryAsImported": "core",
+    "creditsAsImported": 3,
+    "requirementsSource": "US6481002:requirements",
+    "courseDescriptionSources": [
+      {
+        "programmeId": "US6481002",
+        "sourceFile": "US6481002 SARJANA MUDA KEJURUTERAAN PERISIAN DENGAN KEPUJIAN SA2627.pdf",
+        "pdfPages": [
+          87
+        ],
+        "printedPages": [
+          81
+        ]
+      }
+    ],
+    "derivedTotalSLTHours": 120,
+    "workloadSource": "US6481002:units",
+    "workloadType": "derived-total-SLT-not-contact-hours",
+    "studyPlanEntries": [
+      {
+        "programmeId": "US6481002",
+        "listedCode": "CKS223",
+        "suggestedYear": 2,
+        "suggestedSemester": 2,
+        "rawRow": "CKS223 Software Construction Design Core T 3 3",
+        "source": "US6481002:study-plan-62",
+        "inImportedProgramme": true,
+        "reviewStatus": "candidate-human-review-required",
+        "enforceable": false,
+        "interpretation": "ideal-sequence-only-not-confirmed-offering"
+      }
+    ],
+    "prerequisiteCandidateIds": [
+      "US6481002:CCA103>CKS223"
+    ],
+    "prerequisiteStatus": "candidate-human-review-required",
+    "prerequisiteDiagramSource": "US6481002:prerequisite-diagram",
+    "prerequisiteDiagramStatus": "visual-candidates-only",
+    "industrialTrainingConditionsSource": null,
+    "contactHoursStatus": "not-established",
+    "offeringStatus": "not-provided",
+    "reviewStatus": "candidate-human-review-required",
+    "enforceable": false
+  },
+  {
+    "programmeId": "US6481002",
+    "courseId": "CKS224",
+    "courseName": "Behavioural Software Engineering",
+    "categoryAsImported": "core",
+    "creditsAsImported": 3,
+    "requirementsSource": "US6481002:requirements",
+    "courseDescriptionSources": [
+      {
+        "programmeId": "US6481002",
+        "sourceFile": "US6481002 SARJANA MUDA KEJURUTERAAN PERISIAN DENGAN KEPUJIAN SA2627.pdf",
+        "pdfPages": [
+          87,
+          88
+        ],
+        "printedPages": [
+          81,
+          82
+        ]
+      }
+    ],
+    "derivedTotalSLTHours": 120,
+    "workloadSource": "US6481002:units",
+    "workloadType": "derived-total-SLT-not-contact-hours",
+    "studyPlanEntries": [
+      {
+        "programmeId": "US6481002",
+        "listedCode": "CKS224",
+        "suggestedYear": 2,
+        "suggestedSemester": 2,
+        "rawRow": "CKS224 Behavioural Software Engineering Core T 3 3",
+        "source": "US6481002:study-plan-62",
+        "inImportedProgramme": true,
+        "reviewStatus": "candidate-human-review-required",
+        "enforceable": false,
+        "interpretation": "ideal-sequence-only-not-confirmed-offering"
+      }
+    ],
+    "prerequisiteCandidateIds": [],
+    "prerequisiteStatus": "not-established",
+    "prerequisiteDiagramSource": "US6481002:prerequisite-diagram",
+    "prerequisiteDiagramStatus": "visual-candidates-only",
+    "industrialTrainingConditionsSource": null,
+    "contactHoursStatus": "not-established",
+    "offeringStatus": "not-provided",
+    "reviewStatus": "candidate-human-review-required",
+    "enforceable": false
+  },
+  {
+    "programmeId": "US6481002",
+    "courseId": "CKS321",
+    "courseName": "Software Construction Evaluation",
+    "categoryAsImported": "core",
+    "creditsAsImported": 3,
+    "requirementsSource": "US6481002:requirements",
+    "courseDescriptionSources": [
+      {
+        "programmeId": "US6481002",
+        "sourceFile": "US6481002 SARJANA MUDA KEJURUTERAAN PERISIAN DENGAN KEPUJIAN SA2627.pdf",
+        "pdfPages": [
+          88
+        ],
+        "printedPages": [
+          82
+        ]
+      }
+    ],
+    "derivedTotalSLTHours": 120,
+    "workloadSource": "US6481002:units",
+    "workloadType": "derived-total-SLT-not-contact-hours",
+    "studyPlanEntries": [
+      {
+        "programmeId": "US6481002",
+        "listedCode": "CKS321",
+        "suggestedYear": 3,
+        "suggestedSemester": 1,
+        "rawRow": "CKS321 Software Construction Evaluation Core T 3 3",
+        "source": "US6481002:study-plan-62",
+        "inImportedProgramme": true,
+        "reviewStatus": "candidate-human-review-required",
+        "enforceable": false,
+        "interpretation": "ideal-sequence-only-not-confirmed-offering"
+      }
+    ],
+    "prerequisiteCandidateIds": [
+      "US6481002:CKS223>CKS321"
+    ],
+    "prerequisiteStatus": "candidate-human-review-required",
+    "prerequisiteDiagramSource": "US6481002:prerequisite-diagram",
+    "prerequisiteDiagramStatus": "visual-candidates-only",
+    "industrialTrainingConditionsSource": null,
+    "contactHoursStatus": "not-established",
+    "offeringStatus": "not-provided",
+    "reviewStatus": "candidate-human-review-required",
+    "enforceable": false
+  },
+  {
+    "programmeId": "US6481002",
+    "courseId": "CKS322",
+    "courseName": "Software Testing",
+    "categoryAsImported": "core",
+    "creditsAsImported": 3,
+    "requirementsSource": "US6481002:requirements",
+    "courseDescriptionSources": [
+      {
+        "programmeId": "US6481002",
+        "sourceFile": "US6481002 SARJANA MUDA KEJURUTERAAN PERISIAN DENGAN KEPUJIAN SA2627.pdf",
+        "pdfPages": [
+          88
+        ],
+        "printedPages": [
+          82
+        ]
+      }
+    ],
+    "derivedTotalSLTHours": 120,
+    "workloadSource": "US6481002:units",
+    "workloadType": "derived-total-SLT-not-contact-hours",
+    "studyPlanEntries": [
+      {
+        "programmeId": "US6481002",
+        "listedCode": "CKS322",
+        "suggestedYear": 3,
+        "suggestedSemester": 1,
+        "rawRow": "CKS322 Software Testing Core T 3 3",
+        "source": "US6481002:study-plan-62",
+        "inImportedProgramme": true,
+        "reviewStatus": "candidate-human-review-required",
+        "enforceable": false,
+        "interpretation": "ideal-sequence-only-not-confirmed-offering"
+      }
+    ],
+    "prerequisiteCandidateIds": [],
+    "prerequisiteStatus": "not-established",
+    "prerequisiteDiagramSource": "US6481002:prerequisite-diagram",
+    "prerequisiteDiagramStatus": "visual-candidates-only",
+    "industrialTrainingConditionsSource": null,
+    "contactHoursStatus": "not-established",
+    "offeringStatus": "not-provided",
+    "reviewStatus": "candidate-human-review-required",
+    "enforceable": false
+  },
+  {
+    "programmeId": "US6481002",
+    "courseId": "CKS323",
+    "courseName": "Software Quality Assurance",
+    "categoryAsImported": "core",
+    "creditsAsImported": 3,
+    "requirementsSource": "US6481002:requirements",
+    "courseDescriptionSources": [
+      {
+        "programmeId": "US6481002",
+        "sourceFile": "US6481002 SARJANA MUDA KEJURUTERAAN PERISIAN DENGAN KEPUJIAN SA2627.pdf",
+        "pdfPages": [
+          88,
+          89
+        ],
+        "printedPages": [
+          82,
+          83
+        ]
+      }
+    ],
+    "derivedTotalSLTHours": 120,
+    "workloadSource": "US6481002:units",
+    "workloadType": "derived-total-SLT-not-contact-hours",
+    "studyPlanEntries": [
+      {
+        "programmeId": "US6481002",
+        "listedCode": "CKS323",
+        "suggestedYear": 3,
+        "suggestedSemester": 1,
+        "rawRow": "CKS323 Software Quality Assurance Core T 3 3",
+        "source": "US6481002:study-plan-62",
+        "inImportedProgramme": true,
+        "reviewStatus": "candidate-human-review-required",
+        "enforceable": false,
+        "interpretation": "ideal-sequence-only-not-confirmed-offering"
+      }
+    ],
+    "prerequisiteCandidateIds": [],
+    "prerequisiteStatus": "not-established",
+    "prerequisiteDiagramSource": "US6481002:prerequisite-diagram",
+    "prerequisiteDiagramStatus": "visual-candidates-only",
+    "industrialTrainingConditionsSource": null,
+    "contactHoursStatus": "not-established",
+    "offeringStatus": "not-provided",
+    "reviewStatus": "candidate-human-review-required",
+    "enforceable": false
+  },
+  {
+    "programmeId": "US6481002",
+    "courseId": "CKS324",
+    "courseName": "Software System Engineering",
+    "categoryAsImported": "core",
+    "creditsAsImported": 3,
+    "requirementsSource": "US6481002:requirements",
+    "courseDescriptionSources": [
+      {
+        "programmeId": "US6481002",
+        "sourceFile": "US6481002 SARJANA MUDA KEJURUTERAAN PERISIAN DENGAN KEPUJIAN SA2627.pdf",
+        "pdfPages": [
+          89
+        ],
+        "printedPages": [
+          83
+        ]
+      }
+    ],
+    "derivedTotalSLTHours": 120,
+    "workloadSource": "US6481002:units",
+    "workloadType": "derived-total-SLT-not-contact-hours",
+    "studyPlanEntries": [
+      {
+        "programmeId": "US6481002",
+        "listedCode": "CKS324",
+        "suggestedYear": 3,
+        "suggestedSemester": 1,
+        "rawRow": "CKS324 Software System Engineering Core T 3 3",
+        "source": "US6481002:study-plan-62",
+        "inImportedProgramme": true,
+        "reviewStatus": "candidate-human-review-required",
+        "enforceable": false,
+        "interpretation": "ideal-sequence-only-not-confirmed-offering"
+      }
+    ],
+    "prerequisiteCandidateIds": [],
+    "prerequisiteStatus": "not-established",
+    "prerequisiteDiagramSource": "US6481002:prerequisite-diagram",
+    "prerequisiteDiagramStatus": "visual-candidates-only",
+    "industrialTrainingConditionsSource": null,
+    "contactHoursStatus": "not-established",
+    "offeringStatus": "not-provided",
+    "reviewStatus": "candidate-human-review-required",
+    "enforceable": false
+  },
+  {
+    "programmeId": "US6481002",
+    "courseId": "CKS325",
+    "courseName": "Project Management",
+    "categoryAsImported": "core",
+    "creditsAsImported": 3,
+    "requirementsSource": "US6481002:requirements",
+    "courseDescriptionSources": [
+      {
+        "programmeId": "US6481002",
+        "sourceFile": "US6481002 SARJANA MUDA KEJURUTERAAN PERISIAN DENGAN KEPUJIAN SA2627.pdf",
+        "pdfPages": [
+          89
+        ],
+        "printedPages": [
+          83
+        ]
+      }
+    ],
+    "derivedTotalSLTHours": 120,
+    "workloadSource": "US6481002:units",
+    "workloadType": "derived-total-SLT-not-contact-hours",
+    "studyPlanEntries": [],
+    "prerequisiteCandidateIds": [],
+    "prerequisiteStatus": "not-established",
+    "prerequisiteDiagramSource": "US6481002:prerequisite-diagram",
+    "prerequisiteDiagramStatus": "visual-candidates-only",
+    "industrialTrainingConditionsSource": null,
+    "contactHoursStatus": "not-established",
+    "offeringStatus": "not-provided",
+    "reviewStatus": "candidate-human-review-required",
+    "enforceable": false
+  },
+  {
+    "programmeId": "US6481002",
+    "courseId": "CKS421",
+    "courseName": "Software Safety and Security",
+    "categoryAsImported": "core",
+    "creditsAsImported": 3,
+    "requirementsSource": "US6481002:requirements",
+    "courseDescriptionSources": [
+      {
+        "programmeId": "US6481002",
+        "sourceFile": "US6481002 SARJANA MUDA KEJURUTERAAN PERISIAN DENGAN KEPUJIAN SA2627.pdf",
+        "pdfPages": [
+          92,
+          93
+        ],
+        "printedPages": [
+          86,
+          87
+        ]
+      }
+    ],
+    "derivedTotalSLTHours": 120,
+    "workloadSource": "US6481002:units",
+    "workloadType": "derived-total-SLT-not-contact-hours",
+    "studyPlanEntries": [
+      {
+        "programmeId": "US6481002",
+        "listedCode": "CKS421",
+        "suggestedYear": 4,
+        "suggestedSemester": 1,
+        "rawRow": "CKS421 Software Safety and Security Core T 3 3",
+        "source": "US6481002:study-plan-62",
+        "inImportedProgramme": true,
+        "reviewStatus": "candidate-human-review-required",
+        "enforceable": false,
+        "interpretation": "ideal-sequence-only-not-confirmed-offering"
+      }
+    ],
+    "prerequisiteCandidateIds": [],
+    "prerequisiteStatus": "not-established",
+    "prerequisiteDiagramSource": "US6481002:prerequisite-diagram",
+    "prerequisiteDiagramStatus": "visual-candidates-only",
+    "industrialTrainingConditionsSource": null,
+    "contactHoursStatus": "not-established",
+    "offeringStatus": "not-provided",
+    "reviewStatus": "candidate-human-review-required",
+    "enforceable": false
+  },
+  {
+    "programmeId": "US6481002",
+    "courseId": "CFS451",
+    "courseName": "Final Year Project: Proposal and Analysis",
+    "categoryAsImported": "core",
+    "creditsAsImported": 3,
+    "requirementsSource": "US6481002:requirements",
+    "courseDescriptionSources": [
+      {
+        "programmeId": "US6481002",
+        "sourceFile": "US6481002 SARJANA MUDA KEJURUTERAAN PERISIAN DENGAN KEPUJIAN SA2627.pdf",
+        "pdfPages": [
+          93
+        ],
+        "printedPages": [
+          87
+        ]
+      }
+    ],
+    "derivedTotalSLTHours": 120,
+    "workloadSource": "US6481002:units",
+    "workloadType": "derived-total-SLT-not-contact-hours",
+    "studyPlanEntries": [
+      {
+        "programmeId": "US6481002",
+        "listedCode": "CFS451",
+        "suggestedYear": 3,
+        "suggestedSemester": 2,
+        "rawRow": "CFS451 Final Year Project: Proposal and Core T 3 3",
+        "source": "US6481002:study-plan-62",
+        "inImportedProgramme": true,
+        "reviewStatus": "candidate-human-review-required",
+        "enforceable": false,
+        "interpretation": "ideal-sequence-only-not-confirmed-offering"
+      }
+    ],
+    "prerequisiteCandidateIds": [
+      "US6481002:CCA202>CFS451"
+    ],
+    "prerequisiteStatus": "candidate-human-review-required",
+    "prerequisiteDiagramSource": "US6481002:prerequisite-diagram",
+    "prerequisiteDiagramStatus": "visual-candidates-only",
+    "industrialTrainingConditionsSource": null,
+    "contactHoursStatus": "not-established",
+    "offeringStatus": "not-provided",
+    "reviewStatus": "candidate-human-review-required",
+    "enforceable": false
+  },
+  {
+    "programmeId": "US6481002",
+    "courseId": "CFS452",
+    "courseName": "Final Year Project: Implementation",
+    "categoryAsImported": "core",
+    "creditsAsImported": 5,
+    "requirementsSource": "US6481002:requirements",
+    "courseDescriptionSources": [
+      {
+        "programmeId": "US6481002",
+        "sourceFile": "US6481002 SARJANA MUDA KEJURUTERAAN PERISIAN DENGAN KEPUJIAN SA2627.pdf",
+        "pdfPages": [
+          93
+        ],
+        "printedPages": [
+          87
+        ]
+      }
+    ],
+    "derivedTotalSLTHours": 200,
+    "workloadSource": "US6481002:units",
+    "workloadType": "derived-total-SLT-not-contact-hours",
+    "studyPlanEntries": [
+      {
+        "programmeId": "US6481002",
+        "listedCode": "CFS452",
+        "suggestedYear": 4,
+        "suggestedSemester": 1,
+        "rawRow": "CFS452 Final Year Project: Implementation Core T 5 5",
+        "source": "US6481002:study-plan-62",
+        "inImportedProgramme": true,
+        "reviewStatus": "candidate-human-review-required",
+        "enforceable": false,
+        "interpretation": "ideal-sequence-only-not-confirmed-offering"
+      }
+    ],
+    "prerequisiteCandidateIds": [
+      "US6481002:CFS451>CFS452"
+    ],
+    "prerequisiteStatus": "candidate-human-review-required",
+    "prerequisiteDiagramSource": "US6481002:prerequisite-diagram",
+    "prerequisiteDiagramStatus": "visual-candidates-only",
+    "industrialTrainingConditionsSource": null,
+    "contactHoursStatus": "not-established",
+    "offeringStatus": "not-provided",
+    "reviewStatus": "candidate-human-review-required",
+    "enforceable": false
+  },
+  {
+    "programmeId": "US6481002",
+    "courseId": "CFS453",
+    "courseName": "Industrial Training",
+    "categoryAsImported": "core",
+    "creditsAsImported": 12,
+    "requirementsSource": "US6481002:requirements",
+    "courseDescriptionSources": [
+      {
+        "programmeId": "US6481002",
+        "sourceFile": "US6481002 SARJANA MUDA KEJURUTERAAN PERISIAN DENGAN KEPUJIAN SA2627.pdf",
+        "pdfPages": [
+          93,
+          94
+        ],
+        "printedPages": [
+          87,
+          88
+        ]
+      }
+    ],
+    "derivedTotalSLTHours": 480,
+    "workloadSource": "US6481002:units",
+    "workloadType": "derived-total-SLT-not-contact-hours",
+    "studyPlanEntries": [
+      {
+        "programmeId": "US6481002",
+        "listedCode": "CFS453",
+        "suggestedYear": 4,
+        "suggestedSemester": 2,
+        "rawRow": "CFS453 Industrial Training Core T 12 12",
+        "source": "US6481002:study-plan-63",
+        "inImportedProgramme": true,
+        "reviewStatus": "candidate-human-review-required",
+        "enforceable": false,
+        "interpretation": "ideal-sequence-only-not-confirmed-offering"
+      }
+    ],
+    "prerequisiteCandidateIds": [],
+    "prerequisiteStatus": "not-established",
+    "prerequisiteDiagramSource": "US6481002:prerequisite-diagram",
+    "prerequisiteDiagramStatus": "visual-candidates-only",
+    "industrialTrainingConditionsSource": "US6481002:industrial-training",
+    "contactHoursStatus": "not-established",
+    "offeringStatus": "not-provided",
+    "reviewStatus": "candidate-human-review-required",
+    "enforceable": false
+  },
+  {
+    "programmeId": "US6481002",
+    "courseId": "CIC331",
+    "courseName": "Machine Learning",
+    "categoryAsImported": "field-elective",
+    "creditsAsImported": 3,
+    "requirementsSource": "US6481002:requirements",
+    "courseDescriptionSources": [
+      {
+        "programmeId": "US6481002",
+        "sourceFile": "US6481002 SARJANA MUDA KEJURUTERAAN PERISIAN DENGAN KEPUJIAN SA2627.pdf",
+        "pdfPages": [
+          89,
+          90
+        ],
+        "printedPages": [
+          83,
+          84
+        ]
+      }
+    ],
+    "derivedTotalSLTHours": 120,
+    "workloadSource": "US6481002:units",
+    "workloadType": "derived-total-SLT-not-contact-hours",
+    "studyPlanEntries": [],
+    "prerequisiteCandidateIds": [],
+    "prerequisiteStatus": "not-established",
+    "prerequisiteDiagramSource": "US6481002:prerequisite-diagram",
+    "prerequisiteDiagramStatus": "visual-candidates-only",
+    "industrialTrainingConditionsSource": null,
+    "contactHoursStatus": "not-established",
+    "offeringStatus": "not-provided",
+    "reviewStatus": "candidate-human-review-required",
+    "enforceable": false
+  },
+  {
+    "programmeId": "US6481002",
+    "courseId": "CIC332",
+    "courseName": "Natural Language Processing",
+    "categoryAsImported": "field-elective",
+    "creditsAsImported": 3,
+    "requirementsSource": "US6481002:requirements",
+    "courseDescriptionSources": [
+      {
+        "programmeId": "US6481002",
+        "sourceFile": "US6481002 SARJANA MUDA KEJURUTERAAN PERISIAN DENGAN KEPUJIAN SA2627.pdf",
+        "pdfPages": [
+          90
+        ],
+        "printedPages": [
+          84
+        ]
+      }
+    ],
+    "derivedTotalSLTHours": 120,
+    "workloadSource": "US6481002:units",
+    "workloadType": "derived-total-SLT-not-contact-hours",
+    "studyPlanEntries": [],
+    "prerequisiteCandidateIds": [],
+    "prerequisiteStatus": "not-established",
+    "prerequisiteDiagramSource": "US6481002:prerequisite-diagram",
+    "prerequisiteDiagramStatus": "visual-candidates-only",
+    "industrialTrainingConditionsSource": null,
+    "contactHoursStatus": "not-established",
+    "offeringStatus": "not-provided",
+    "reviewStatus": "candidate-human-review-required",
+    "enforceable": false
+  },
+  {
+    "programmeId": "US6481002",
+    "courseId": "CIC333",
+    "courseName": "Computational Intelligence",
+    "categoryAsImported": "field-elective",
+    "creditsAsImported": 3,
+    "requirementsSource": "US6481002:requirements",
+    "courseDescriptionSources": [
+      {
+        "programmeId": "US6481002",
+        "sourceFile": "US6481002 SARJANA MUDA KEJURUTERAAN PERISIAN DENGAN KEPUJIAN SA2627.pdf",
+        "pdfPages": [
+          90
+        ],
+        "printedPages": [
+          84
+        ]
+      }
+    ],
+    "derivedTotalSLTHours": 120,
+    "workloadSource": "US6481002:units",
+    "workloadType": "derived-total-SLT-not-contact-hours",
+    "studyPlanEntries": [],
+    "prerequisiteCandidateIds": [],
+    "prerequisiteStatus": "not-established",
+    "prerequisiteDiagramSource": "US6481002:prerequisite-diagram",
+    "prerequisiteDiagramStatus": "visual-candidates-only",
+    "industrialTrainingConditionsSource": null,
+    "contactHoursStatus": "not-established",
+    "offeringStatus": "not-provided",
+    "reviewStatus": "candidate-human-review-required",
+    "enforceable": false
+  },
+  {
+    "programmeId": "US6481002",
+    "courseId": "CIC334",
+    "courseName": "Business Analytics",
+    "categoryAsImported": "field-elective",
+    "creditsAsImported": 3,
+    "requirementsSource": "US6481002:requirements",
+    "courseDescriptionSources": [
+      {
+        "programmeId": "US6481002",
+        "sourceFile": "US6481002 SARJANA MUDA KEJURUTERAAN PERISIAN DENGAN KEPUJIAN SA2627.pdf",
+        "pdfPages": [
+          91
+        ],
+        "printedPages": [
+          85
+        ]
+      }
+    ],
+    "derivedTotalSLTHours": 120,
+    "workloadSource": "US6481002:units",
+    "workloadType": "derived-total-SLT-not-contact-hours",
+    "studyPlanEntries": [],
+    "prerequisiteCandidateIds": [],
+    "prerequisiteStatus": "not-established",
+    "prerequisiteDiagramSource": "US6481002:prerequisite-diagram",
+    "prerequisiteDiagramStatus": "visual-candidates-only",
+    "industrialTrainingConditionsSource": null,
+    "contactHoursStatus": "not-established",
+    "offeringStatus": "not-provided",
+    "reviewStatus": "candidate-human-review-required",
+    "enforceable": false
+  },
+  {
+    "programmeId": "US6481002",
+    "courseId": "CIC431",
+    "courseName": "Internet of Things",
+    "categoryAsImported": "field-elective",
+    "creditsAsImported": 3,
+    "requirementsSource": "US6481002:requirements",
+    "courseDescriptionSources": [
+      {
+        "programmeId": "US6481002",
+        "sourceFile": "US6481002 SARJANA MUDA KEJURUTERAAN PERISIAN DENGAN KEPUJIAN SA2627.pdf",
+        "pdfPages": [
+          94
+        ],
+        "printedPages": [
+          88
+        ]
+      }
+    ],
+    "derivedTotalSLTHours": 120,
+    "workloadSource": "US6481002:units",
+    "workloadType": "derived-total-SLT-not-contact-hours",
+    "studyPlanEntries": [],
+    "prerequisiteCandidateIds": [],
+    "prerequisiteStatus": "not-established",
+    "prerequisiteDiagramSource": "US6481002:prerequisite-diagram",
+    "prerequisiteDiagramStatus": "visual-candidates-only",
+    "industrialTrainingConditionsSource": null,
+    "contactHoursStatus": "not-established",
+    "offeringStatus": "not-provided",
+    "reviewStatus": "candidate-human-review-required",
+    "enforceable": false
+  },
+  {
+    "programmeId": "US6481002",
+    "courseId": "CIC432",
+    "courseName": "Computer Vision",
+    "categoryAsImported": "field-elective",
+    "creditsAsImported": 3,
+    "requirementsSource": "US6481002:requirements",
+    "courseDescriptionSources": [
+      {
+        "programmeId": "US6481002",
+        "sourceFile": "US6481002 SARJANA MUDA KEJURUTERAAN PERISIAN DENGAN KEPUJIAN SA2627.pdf",
+        "pdfPages": [
+          94
+        ],
+        "printedPages": [
+          88
+        ]
+      }
+    ],
+    "derivedTotalSLTHours": 120,
+    "workloadSource": "US6481002:units",
+    "workloadType": "derived-total-SLT-not-contact-hours",
+    "studyPlanEntries": [],
+    "prerequisiteCandidateIds": [],
+    "prerequisiteStatus": "not-established",
+    "prerequisiteDiagramSource": "US6481002:prerequisite-diagram",
+    "prerequisiteDiagramStatus": "visual-candidates-only",
+    "industrialTrainingConditionsSource": null,
+    "contactHoursStatus": "not-established",
+    "offeringStatus": "not-provided",
+    "reviewStatus": "candidate-human-review-required",
+    "enforceable": false
+  },
+  {
+    "programmeId": "US6481002",
+    "courseId": "CNS341",
+    "courseName": "Network and Communication Security",
+    "categoryAsImported": "field-elective",
+    "creditsAsImported": 3,
+    "requirementsSource": "US6481002:requirements",
+    "courseDescriptionSources": [
+      {
+        "programmeId": "US6481002",
+        "sourceFile": "US6481002 SARJANA MUDA KEJURUTERAAN PERISIAN DENGAN KEPUJIAN SA2627.pdf",
+        "pdfPages": [
+          91
+        ],
+        "printedPages": [
+          85
+        ]
+      }
+    ],
+    "derivedTotalSLTHours": 120,
+    "workloadSource": "US6481002:units",
+    "workloadType": "derived-total-SLT-not-contact-hours",
+    "studyPlanEntries": [],
+    "prerequisiteCandidateIds": [],
+    "prerequisiteStatus": "not-established",
+    "prerequisiteDiagramSource": "US6481002:prerequisite-diagram",
+    "prerequisiteDiagramStatus": "visual-candidates-only",
+    "industrialTrainingConditionsSource": null,
+    "contactHoursStatus": "not-established",
+    "offeringStatus": "not-provided",
+    "reviewStatus": "candidate-human-review-required",
+    "enforceable": false
+  },
+  {
+    "programmeId": "US6481002",
+    "courseId": "CNS342",
+    "courseName": "Network Programming",
+    "categoryAsImported": "field-elective",
+    "creditsAsImported": 3,
+    "requirementsSource": "US6481002:requirements",
+    "courseDescriptionSources": [
+      {
+        "programmeId": "US6481002",
+        "sourceFile": "US6481002 SARJANA MUDA KEJURUTERAAN PERISIAN DENGAN KEPUJIAN SA2627.pdf",
+        "pdfPages": [
+          91
+        ],
+        "printedPages": [
+          85
+        ]
+      }
+    ],
+    "derivedTotalSLTHours": 120,
+    "workloadSource": "US6481002:units",
+    "workloadType": "derived-total-SLT-not-contact-hours",
+    "studyPlanEntries": [],
+    "prerequisiteCandidateIds": [],
+    "prerequisiteStatus": "not-established",
+    "prerequisiteDiagramSource": "US6481002:prerequisite-diagram",
+    "prerequisiteDiagramStatus": "visual-candidates-only",
+    "industrialTrainingConditionsSource": null,
+    "contactHoursStatus": "not-established",
+    "offeringStatus": "not-provided",
+    "reviewStatus": "candidate-human-review-required",
+    "enforceable": false
+  },
+  {
+    "programmeId": "US6481002",
+    "courseId": "CNS343",
+    "courseName": "Systems Security and Protection",
+    "categoryAsImported": "field-elective",
+    "creditsAsImported": 3,
+    "requirementsSource": "US6481002:requirements",
+    "courseDescriptionSources": [
+      {
+        "programmeId": "US6481002",
+        "sourceFile": "US6481002 SARJANA MUDA KEJURUTERAAN PERISIAN DENGAN KEPUJIAN SA2627.pdf",
+        "pdfPages": [
+          92
+        ],
+        "printedPages": [
+          86
+        ]
+      }
+    ],
+    "derivedTotalSLTHours": 120,
+    "workloadSource": "US6481002:units",
+    "workloadType": "derived-total-SLT-not-contact-hours",
+    "studyPlanEntries": [],
+    "prerequisiteCandidateIds": [],
+    "prerequisiteStatus": "not-established",
+    "prerequisiteDiagramSource": "US6481002:prerequisite-diagram",
+    "prerequisiteDiagramStatus": "visual-candidates-only",
+    "industrialTrainingConditionsSource": null,
+    "contactHoursStatus": "not-established",
+    "offeringStatus": "not-provided",
+    "reviewStatus": "candidate-human-review-required",
+    "enforceable": false
+  },
+  {
+    "programmeId": "US6481002",
+    "courseId": "CNS344",
+    "courseName": "Routing and Switching",
+    "categoryAsImported": "field-elective",
+    "creditsAsImported": 3,
+    "requirementsSource": "US6481002:requirements",
+    "courseDescriptionSources": [
+      {
+        "programmeId": "US6481002",
+        "sourceFile": "US6481002 SARJANA MUDA KEJURUTERAAN PERISIAN DENGAN KEPUJIAN SA2627.pdf",
+        "pdfPages": [
+          92
+        ],
+        "printedPages": [
+          86
+        ]
+      }
+    ],
+    "derivedTotalSLTHours": 120,
+    "workloadSource": "US6481002:units",
+    "workloadType": "derived-total-SLT-not-contact-hours",
+    "studyPlanEntries": [],
+    "prerequisiteCandidateIds": [],
+    "prerequisiteStatus": "not-established",
+    "prerequisiteDiagramSource": "US6481002:prerequisite-diagram",
+    "prerequisiteDiagramStatus": "visual-candidates-only",
+    "industrialTrainingConditionsSource": null,
+    "contactHoursStatus": "not-established",
+    "offeringStatus": "not-provided",
+    "reviewStatus": "candidate-human-review-required",
+    "enforceable": false
+  },
+  {
+    "programmeId": "US6481002",
+    "courseId": "CNS441",
+    "courseName": "Digital Forensics",
+    "categoryAsImported": "field-elective",
+    "creditsAsImported": 3,
+    "requirementsSource": "US6481002:requirements",
+    "courseDescriptionSources": [
+      {
+        "programmeId": "US6481002",
+        "sourceFile": "US6481002 SARJANA MUDA KEJURUTERAAN PERISIAN DENGAN KEPUJIAN SA2627.pdf",
+        "pdfPages": [
+          94,
+          95
+        ],
+        "printedPages": [
+          88,
+          89
+        ]
+      }
+    ],
+    "derivedTotalSLTHours": 120,
+    "workloadSource": "US6481002:units",
+    "workloadType": "derived-total-SLT-not-contact-hours",
+    "studyPlanEntries": [],
+    "prerequisiteCandidateIds": [],
+    "prerequisiteStatus": "not-established",
+    "prerequisiteDiagramSource": "US6481002:prerequisite-diagram",
+    "prerequisiteDiagramStatus": "visual-candidates-only",
+    "industrialTrainingConditionsSource": null,
+    "contactHoursStatus": "not-established",
+    "offeringStatus": "not-provided",
+    "reviewStatus": "candidate-human-review-required",
+    "enforceable": false
+  },
+  {
+    "programmeId": "US6481002",
+    "courseId": "CNS442",
+    "courseName": "Computing and Communication Networks",
+    "categoryAsImported": "field-elective",
+    "creditsAsImported": 3,
+    "requirementsSource": "US6481002:requirements",
+    "courseDescriptionSources": [
+      {
+        "programmeId": "US6481002",
+        "sourceFile": "US6481002 SARJANA MUDA KEJURUTERAAN PERISIAN DENGAN KEPUJIAN SA2627.pdf",
+        "pdfPages": [
+          95
+        ],
+        "printedPages": [
+          89
+        ]
+      }
+    ],
+    "derivedTotalSLTHours": 120,
+    "workloadSource": "US6481002:units",
+    "workloadType": "derived-total-SLT-not-contact-hours",
+    "studyPlanEntries": [],
+    "prerequisiteCandidateIds": [],
+    "prerequisiteStatus": "not-established",
+    "prerequisiteDiagramSource": "US6481002:prerequisite-diagram",
+    "prerequisiteDiagramStatus": "visual-candidates-only",
+    "industrialTrainingConditionsSource": null,
+    "contactHoursStatus": "not-established",
+    "offeringStatus": "not-provided",
+    "reviewStatus": "candidate-human-review-required",
+    "enforceable": false
+  },
+  {
+    "programmeId": "US6481003",
+    "courseId": "CCA101",
+    "courseName": "Programming Fundamentals",
+    "categoryAsImported": "core",
+    "creditsAsImported": 3,
+    "requirementsSource": "US6481003:requirements",
+    "courseDescriptionSources": [
+      {
+        "programmeId": "US6481003",
+        "sourceFile": "US6481003 SARJANA MUDA SAINS KOMPUTER PERKOMPUTERAN CERDAS DENGAN KEPUJIAN SA2627.pdf",
+        "pdfPages": [
+          84
+        ],
+        "printedPages": [
+          77
+        ]
+      }
+    ],
+    "derivedTotalSLTHours": 120,
+    "workloadSource": "US6481003:units",
+    "workloadType": "derived-total-SLT-not-contact-hours",
+    "studyPlanEntries": [
+      {
+        "programmeId": "US6481003",
+        "listedCode": "CCA101",
+        "suggestedYear": 1,
+        "suggestedSemester": 1,
+        "rawRow": "CCA101 Programming Fundamentals Core T 3 3",
+        "source": "US6481003:study-plan-62",
+        "inImportedProgramme": true,
+        "reviewStatus": "candidate-human-review-required",
+        "enforceable": false,
+        "interpretation": "ideal-sequence-only-not-confirmed-offering"
+      }
+    ],
+    "prerequisiteCandidateIds": [],
+    "prerequisiteStatus": "not-established",
+    "prerequisiteDiagramSource": "US6481003:prerequisite-diagram",
+    "prerequisiteDiagramStatus": "visual-candidates-only",
+    "industrialTrainingConditionsSource": null,
+    "contactHoursStatus": "not-established",
+    "offeringStatus": "not-provided",
+    "reviewStatus": "candidate-human-review-required",
+    "enforceable": false
+  },
+  {
+    "programmeId": "US6481003",
+    "courseId": "CKC111",
+    "courseName": "Discrete Structures",
+    "categoryAsImported": "core",
+    "creditsAsImported": 3,
+    "requirementsSource": "US6481003:requirements",
+    "courseDescriptionSources": [
+      {
+        "programmeId": "US6481003",
+        "sourceFile": "US6481003 SARJANA MUDA SAINS KOMPUTER PERKOMPUTERAN CERDAS DENGAN KEPUJIAN SA2627.pdf",
+        "pdfPages": [
+          85
+        ],
+        "printedPages": [
+          78
+        ]
+      }
+    ],
+    "derivedTotalSLTHours": 120,
+    "workloadSource": "US6481003:units",
+    "workloadType": "derived-total-SLT-not-contact-hours",
+    "studyPlanEntries": [
+      {
+        "programmeId": "US6481003",
+        "listedCode": "CKC111",
+        "suggestedYear": 1,
+        "suggestedSemester": 1,
+        "rawRow": "CKC111 Discrete Structures Core T 3 3",
+        "source": "US6481003:study-plan-62",
+        "inImportedProgramme": true,
+        "reviewStatus": "candidate-human-review-required",
+        "enforceable": false,
+        "interpretation": "ideal-sequence-only-not-confirmed-offering"
+      }
+    ],
+    "prerequisiteCandidateIds": [],
+    "prerequisiteStatus": "not-established",
+    "prerequisiteDiagramSource": "US6481003:prerequisite-diagram",
+    "prerequisiteDiagramStatus": "visual-candidates-only",
+    "industrialTrainingConditionsSource": null,
+    "contactHoursStatus": "not-established",
+    "offeringStatus": "not-provided",
+    "reviewStatus": "candidate-human-review-required",
+    "enforceable": false
+  },
+  {
+    "programmeId": "US6481003",
+    "courseId": "CKC112",
+    "courseName": "Object-Oriented Programming",
+    "categoryAsImported": "core",
+    "creditsAsImported": 3,
+    "requirementsSource": "US6481003:requirements",
+    "courseDescriptionSources": [],
+    "derivedTotalSLTHours": 120,
+    "workloadSource": "US6481003:units",
+    "workloadType": "derived-total-SLT-not-contact-hours",
+    "studyPlanEntries": [
+      {
+        "programmeId": "US6481003",
+        "listedCode": "CKC112",
+        "suggestedYear": 1,
+        "suggestedSemester": 2,
+        "rawRow": "CKC112 Object-Oriented Programming Core T 3 3",
+        "source": "US6481003:study-plan-62",
+        "inImportedProgramme": true,
+        "reviewStatus": "candidate-human-review-required",
+        "enforceable": false,
+        "interpretation": "ideal-sequence-only-not-confirmed-offering"
+      }
+    ],
+    "prerequisiteCandidateIds": [
+      "US6481003:CCA101>CKC112"
+    ],
+    "prerequisiteStatus": "candidate-human-review-required",
+    "prerequisiteDiagramSource": "US6481003:prerequisite-diagram",
+    "prerequisiteDiagramStatus": "visual-candidates-only",
+    "industrialTrainingConditionsSource": null,
+    "contactHoursStatus": "not-established",
+    "offeringStatus": "not-provided",
+    "reviewStatus": "candidate-human-review-required",
+    "enforceable": false
+  },
+  {
+    "programmeId": "US6481003",
+    "courseId": "CCA102",
+    "courseName": "Computer Organisation",
+    "categoryAsImported": "core",
+    "creditsAsImported": 3,
+    "requirementsSource": "US6481003:requirements",
+    "courseDescriptionSources": [
+      {
+        "programmeId": "US6481003",
+        "sourceFile": "US6481003 SARJANA MUDA SAINS KOMPUTER PERKOMPUTERAN CERDAS DENGAN KEPUJIAN SA2627.pdf",
+        "pdfPages": [
+          84
+        ],
+        "printedPages": [
+          77
+        ]
+      }
+    ],
+    "derivedTotalSLTHours": 120,
+    "workloadSource": "US6481003:units",
+    "workloadType": "derived-total-SLT-not-contact-hours",
+    "studyPlanEntries": [
+      {
+        "programmeId": "US6481003",
+        "listedCode": "CCA102",
+        "suggestedYear": 1,
+        "suggestedSemester": 1,
+        "rawRow": "CCA102 Computer Organisation Core T 3 3",
+        "source": "US6481003:study-plan-62",
+        "inImportedProgramme": true,
+        "reviewStatus": "candidate-human-review-required",
+        "enforceable": false,
+        "interpretation": "ideal-sequence-only-not-confirmed-offering"
+      }
+    ],
+    "prerequisiteCandidateIds": [],
+    "prerequisiteStatus": "not-established",
+    "prerequisiteDiagramSource": "US6481003:prerequisite-diagram",
+    "prerequisiteDiagramStatus": "visual-candidates-only",
+    "industrialTrainingConditionsSource": null,
+    "contactHoursStatus": "not-established",
+    "offeringStatus": "not-provided",
+    "reviewStatus": "candidate-human-review-required",
+    "enforceable": false
+  },
+  {
+    "programmeId": "US6481003",
+    "courseId": "CKC113",
+    "courseName": "Fundamental of Artificial Intelligence",
+    "categoryAsImported": "core",
+    "creditsAsImported": 3,
+    "requirementsSource": "US6481003:requirements",
+    "courseDescriptionSources": [
+      {
+        "programmeId": "US6481003",
+        "sourceFile": "US6481003 SARJANA MUDA SAINS KOMPUTER PERKOMPUTERAN CERDAS DENGAN KEPUJIAN SA2627.pdf",
+        "pdfPages": [
+          85
+        ],
+        "printedPages": [
+          78
+        ]
+      }
+    ],
+    "derivedTotalSLTHours": 120,
+    "workloadSource": "US6481003:units",
+    "workloadType": "derived-total-SLT-not-contact-hours",
+    "studyPlanEntries": [
+      {
+        "programmeId": "US6481003",
+        "listedCode": "CKC113",
+        "suggestedYear": 1,
+        "suggestedSemester": 2,
+        "rawRow": "CKC113 Fundamental of Artificial Intelligence Core T 3 3",
+        "source": "US6481003:study-plan-62",
+        "inImportedProgramme": true,
+        "reviewStatus": "candidate-human-review-required",
+        "enforceable": false,
+        "interpretation": "ideal-sequence-only-not-confirmed-offering"
+      }
+    ],
+    "prerequisiteCandidateIds": [],
+    "prerequisiteStatus": "not-established",
+    "prerequisiteDiagramSource": "US6481003:prerequisite-diagram",
+    "prerequisiteDiagramStatus": "visual-candidates-only",
+    "industrialTrainingConditionsSource": null,
+    "contactHoursStatus": "not-established",
+    "offeringStatus": "not-provided",
+    "reviewStatus": "candidate-human-review-required",
+    "enforceable": false
+  },
+  {
+    "programmeId": "US6481003",
+    "courseId": "CCA202",
+    "courseName": "Database Fundamentals",
+    "categoryAsImported": "core",
+    "creditsAsImported": 3,
+    "requirementsSource": "US6481003:requirements",
+    "courseDescriptionSources": [
+      {
+        "programmeId": "US6481003",
+        "sourceFile": "US6481003 SARJANA MUDA SAINS KOMPUTER PERKOMPUTERAN CERDAS DENGAN KEPUJIAN SA2627.pdf",
+        "pdfPages": [
+          86
+        ],
+        "printedPages": [
+          79
+        ]
+      }
+    ],
+    "derivedTotalSLTHours": 120,
+    "workloadSource": "US6481003:units",
+    "workloadType": "derived-total-SLT-not-contact-hours",
+    "studyPlanEntries": [
+      {
+        "programmeId": "US6481003",
+        "listedCode": "CCA202",
+        "suggestedYear": 2,
+        "suggestedSemester": 1,
+        "rawRow": "CCA202 Database Fundamentals Core T 3 3",
+        "source": "US6481003:study-plan-62",
+        "inImportedProgramme": true,
+        "reviewStatus": "candidate-human-review-required",
+        "enforceable": false,
+        "interpretation": "ideal-sequence-only-not-confirmed-offering"
+      }
+    ],
+    "prerequisiteCandidateIds": [
+      "US6481003:CCA101>CCA202",
+      "US6481003:CCA102>CCA202",
+      "US6481003:CCA103>CCA202"
+    ],
+    "prerequisiteStatus": "candidate-human-review-required",
+    "prerequisiteDiagramSource": "US6481003:prerequisite-diagram",
+    "prerequisiteDiagramStatus": "visual-candidates-only",
+    "industrialTrainingConditionsSource": null,
+    "contactHoursStatus": "not-established",
+    "offeringStatus": "not-provided",
+    "reviewStatus": "candidate-human-review-required",
+    "enforceable": false
+  },
+  {
+    "programmeId": "US6481003",
+    "courseId": "CKC211",
+    "courseName": "Foundations of Software Engineering",
+    "categoryAsImported": "core",
+    "creditsAsImported": 3,
+    "requirementsSource": "US6481003:requirements",
+    "courseDescriptionSources": [
+      {
+        "programmeId": "US6481003",
+        "sourceFile": "US6481003 SARJANA MUDA SAINS KOMPUTER PERKOMPUTERAN CERDAS DENGAN KEPUJIAN SA2627.pdf",
+        "pdfPages": [
+          87
+        ],
+        "printedPages": [
+          80
+        ]
+      }
+    ],
+    "derivedTotalSLTHours": 120,
+    "workloadSource": "US6481003:units",
+    "workloadType": "derived-total-SLT-not-contact-hours",
+    "studyPlanEntries": [
+      {
+        "programmeId": "US6481003",
+        "listedCode": "CKC211",
+        "suggestedYear": 2,
+        "suggestedSemester": 1,
+        "rawRow": "CKC211 Foundations of Software Engineering Core T 3 3",
+        "source": "US6481003:study-plan-62",
+        "inImportedProgramme": true,
+        "reviewStatus": "candidate-human-review-required",
+        "enforceable": false,
+        "interpretation": "ideal-sequence-only-not-confirmed-offering"
+      }
+    ],
+    "prerequisiteCandidateIds": [
+      "US6481003:CCA103>CKC211"
+    ],
+    "prerequisiteStatus": "candidate-human-review-required",
+    "prerequisiteDiagramSource": "US6481003:prerequisite-diagram",
+    "prerequisiteDiagramStatus": "visual-candidates-only",
+    "industrialTrainingConditionsSource": null,
+    "contactHoursStatus": "not-established",
+    "offeringStatus": "not-provided",
+    "reviewStatus": "candidate-human-review-required",
+    "enforceable": false
+  },
+  {
+    "programmeId": "US6481003",
+    "courseId": "CCA201",
+    "courseName": "Operating Systems",
+    "categoryAsImported": "core",
+    "creditsAsImported": 3,
+    "requirementsSource": "US6481003:requirements",
+    "courseDescriptionSources": [
+      {
+        "programmeId": "US6481003",
+        "sourceFile": "US6481003 SARJANA MUDA SAINS KOMPUTER PERKOMPUTERAN CERDAS DENGAN KEPUJIAN SA2627.pdf",
+        "pdfPages": [
+          86
+        ],
+        "printedPages": [
+          79
+        ]
+      }
+    ],
+    "derivedTotalSLTHours": 120,
+    "workloadSource": "US6481003:units",
+    "workloadType": "derived-total-SLT-not-contact-hours",
+    "studyPlanEntries": [
+      {
+        "programmeId": "US6481003",
+        "listedCode": "CCA201",
+        "suggestedYear": 2,
+        "suggestedSemester": 1,
+        "rawRow": "CCA201 Operating Systems Core T 3 3",
+        "source": "US6481003:study-plan-62",
+        "inImportedProgramme": true,
+        "reviewStatus": "candidate-human-review-required",
+        "enforceable": false,
+        "interpretation": "ideal-sequence-only-not-confirmed-offering"
+      }
+    ],
+    "prerequisiteCandidateIds": [],
+    "prerequisiteStatus": "not-established",
+    "prerequisiteDiagramSource": "US6481003:prerequisite-diagram",
+    "prerequisiteDiagramStatus": "visual-candidates-only",
+    "industrialTrainingConditionsSource": null,
+    "contactHoursStatus": "not-established",
+    "offeringStatus": "not-provided",
+    "reviewStatus": "candidate-human-review-required",
+    "enforceable": false
+  },
+  {
+    "programmeId": "US6481003",
+    "courseId": "CKC213",
+    "courseName": "Algorithms and Complexity",
+    "categoryAsImported": "core",
+    "creditsAsImported": 3,
+    "requirementsSource": "US6481003:requirements",
+    "courseDescriptionSources": [
+      {
+        "programmeId": "US6481003",
+        "sourceFile": "US6481003 SARJANA MUDA SAINS KOMPUTER PERKOMPUTERAN CERDAS DENGAN KEPUJIAN SA2627.pdf",
+        "pdfPages": [
+          87,
+          88
+        ],
+        "printedPages": [
+          80,
+          81
+        ]
+      }
+    ],
+    "derivedTotalSLTHours": 120,
+    "workloadSource": "US6481003:units",
+    "workloadType": "derived-total-SLT-not-contact-hours",
+    "studyPlanEntries": [
+      {
+        "programmeId": "US6481003",
+        "listedCode": "CKC213",
+        "suggestedYear": 2,
+        "suggestedSemester": 2,
+        "rawRow": "CKC213 Algorithm and Complexity Core T 3 3",
+        "source": "US6481003:study-plan-63",
+        "inImportedProgramme": true,
+        "reviewStatus": "candidate-human-review-required",
+        "enforceable": false,
+        "interpretation": "ideal-sequence-only-not-confirmed-offering"
+      }
+    ],
+    "prerequisiteCandidateIds": [],
+    "prerequisiteStatus": "not-established",
+    "prerequisiteDiagramSource": "US6481003:prerequisite-diagram",
+    "prerequisiteDiagramStatus": "visual-candidates-only",
+    "industrialTrainingConditionsSource": null,
+    "contactHoursStatus": "not-established",
+    "offeringStatus": "not-provided",
+    "reviewStatus": "candidate-human-review-required",
+    "enforceable": false
+  },
+  {
+    "programmeId": "US6481003",
+    "courseId": "CFC453",
+    "courseName": "Industrial Training",
+    "categoryAsImported": "core",
+    "creditsAsImported": 12,
+    "requirementsSource": "US6481003:requirements",
+    "courseDescriptionSources": [
+      {
+        "programmeId": "US6481003",
+        "sourceFile": "US6481003 SARJANA MUDA SAINS KOMPUTER PERKOMPUTERAN CERDAS DENGAN KEPUJIAN SA2627.pdf",
+        "pdfPages": [
+          93
+        ],
+        "printedPages": [
+          86
+        ]
+      }
+    ],
+    "derivedTotalSLTHours": 480,
+    "workloadSource": "US6481003:units",
+    "workloadType": "derived-total-SLT-not-contact-hours",
+    "studyPlanEntries": [
+      {
+        "programmeId": "US6481003",
+        "listedCode": "CFC453",
+        "suggestedYear": 4,
+        "suggestedSemester": 2,
+        "rawRow": "CFC453 Industrial Training Core T 12 12",
+        "source": "US6481003:study-plan-64",
+        "inImportedProgramme": true,
+        "reviewStatus": "candidate-human-review-required",
+        "enforceable": false,
+        "interpretation": "ideal-sequence-only-not-confirmed-offering"
+      }
+    ],
+    "prerequisiteCandidateIds": [],
+    "prerequisiteStatus": "not-established",
+    "prerequisiteDiagramSource": "US6481003:prerequisite-diagram",
+    "prerequisiteDiagramStatus": "visual-candidates-only",
+    "industrialTrainingConditionsSource": "US6481003:industrial-training",
+    "contactHoursStatus": "not-established",
+    "offeringStatus": "not-provided",
+    "reviewStatus": "candidate-human-review-required",
+    "enforceable": false
+  },
+  {
+    "programmeId": "US6481003",
+    "courseId": "CKC411",
+    "courseName": "Social Issues and Professional Practice",
+    "categoryAsImported": "core",
+    "creditsAsImported": 3,
+    "requirementsSource": "US6481003:requirements",
+    "courseDescriptionSources": [
+      {
+        "programmeId": "US6481003",
+        "sourceFile": "US6481003 SARJANA MUDA SAINS KOMPUTER PERKOMPUTERAN CERDAS DENGAN KEPUJIAN SA2627.pdf",
+        "pdfPages": [
+          92
+        ],
+        "printedPages": [
+          85
+        ]
+      }
+    ],
+    "derivedTotalSLTHours": 120,
+    "workloadSource": "US6481003:units",
+    "workloadType": "derived-total-SLT-not-contact-hours",
+    "studyPlanEntries": [
+      {
+        "programmeId": "US6481003",
+        "listedCode": "CKC411",
+        "suggestedYear": 4,
+        "suggestedSemester": 1,
+        "rawRow": "CKC411 Social Issues and Professional Practice Core T 3 3",
+        "source": "US6481003:study-plan-63",
+        "inImportedProgramme": true,
+        "reviewStatus": "candidate-human-review-required",
+        "enforceable": false,
+        "interpretation": "ideal-sequence-only-not-confirmed-offering"
+      }
+    ],
+    "prerequisiteCandidateIds": [],
+    "prerequisiteStatus": "not-established",
+    "prerequisiteDiagramSource": "US6481003:prerequisite-diagram",
+    "prerequisiteDiagramStatus": "visual-candidates-only",
+    "industrialTrainingConditionsSource": null,
+    "contactHoursStatus": "not-established",
+    "offeringStatus": "not-provided",
+    "reviewStatus": "candidate-human-review-required",
+    "enforceable": false
+  },
+  {
+    "programmeId": "US6481003",
+    "courseId": "CKC314",
+    "courseName": "Parallel and Cloud Computing",
+    "categoryAsImported": "core",
+    "creditsAsImported": 3,
+    "requirementsSource": "US6481003:requirements",
+    "courseDescriptionSources": [
+      {
+        "programmeId": "US6481003",
+        "sourceFile": "US6481003 SARJANA MUDA SAINS KOMPUTER PERKOMPUTERAN CERDAS DENGAN KEPUJIAN SA2627.pdf",
+        "pdfPages": [
+          89,
+          90
+        ],
+        "printedPages": [
+          82,
+          83
+        ]
+      }
+    ],
+    "derivedTotalSLTHours": 120,
+    "workloadSource": "US6481003:units",
+    "workloadType": "derived-total-SLT-not-contact-hours",
+    "studyPlanEntries": [
+      {
+        "programmeId": "US6481003",
+        "listedCode": "CKC314",
+        "suggestedYear": 3,
+        "suggestedSemester": 1,
+        "rawRow": "CKC314 Parallel and Cloud Computing Core T 3 3",
+        "source": "US6481003:study-plan-63",
+        "inImportedProgramme": true,
+        "reviewStatus": "candidate-human-review-required",
+        "enforceable": false,
+        "interpretation": "ideal-sequence-only-not-confirmed-offering"
+      }
+    ],
+    "prerequisiteCandidateIds": [],
+    "prerequisiteStatus": "not-established",
+    "prerequisiteDiagramSource": "US6481003:prerequisite-diagram",
+    "prerequisiteDiagramStatus": "visual-candidates-only",
+    "industrialTrainingConditionsSource": null,
+    "contactHoursStatus": "not-established",
+    "offeringStatus": "not-provided",
+    "reviewStatus": "candidate-human-review-required",
+    "enforceable": false
+  },
+  {
+    "programmeId": "US6481003",
+    "courseId": "CCA103",
+    "courseName": "Systems Analysis and Design",
+    "categoryAsImported": "core",
+    "creditsAsImported": 3,
+    "requirementsSource": "US6481003:requirements",
+    "courseDescriptionSources": [
+      {
+        "programmeId": "US6481003",
+        "sourceFile": "US6481003 SARJANA MUDA SAINS KOMPUTER PERKOMPUTERAN CERDAS DENGAN KEPUJIAN SA2627.pdf",
+        "pdfPages": [
+          85
+        ],
+        "printedPages": [
+          78
+        ]
+      }
+    ],
+    "derivedTotalSLTHours": 120,
+    "workloadSource": "US6481003:units",
+    "workloadType": "derived-total-SLT-not-contact-hours",
+    "studyPlanEntries": [
+      {
+        "programmeId": "US6481003",
+        "listedCode": "CCA103",
+        "suggestedYear": 1,
+        "suggestedSemester": 2,
+        "rawRow": "CCA103 System Analysis and Design Core T 3 3",
+        "source": "US6481003:study-plan-62",
+        "inImportedProgramme": true,
+        "reviewStatus": "candidate-human-review-required",
+        "enforceable": false,
+        "interpretation": "ideal-sequence-only-not-confirmed-offering"
+      }
+    ],
+    "prerequisiteCandidateIds": [],
+    "prerequisiteStatus": "not-established",
+    "prerequisiteDiagramSource": "US6481003:prerequisite-diagram",
+    "prerequisiteDiagramStatus": "visual-candidates-only",
+    "industrialTrainingConditionsSource": null,
+    "contactHoursStatus": "not-established",
+    "offeringStatus": "not-provided",
+    "reviewStatus": "candidate-human-review-required",
+    "enforceable": false
+  },
+  {
+    "programmeId": "US6481003",
+    "courseId": "CCA203",
+    "courseName": "Data Communication and Networking",
+    "categoryAsImported": "core",
+    "creditsAsImported": 3,
+    "requirementsSource": "US6481003:requirements",
+    "courseDescriptionSources": [
+      {
+        "programmeId": "US6481003",
+        "sourceFile": "US6481003 SARJANA MUDA SAINS KOMPUTER PERKOMPUTERAN CERDAS DENGAN KEPUJIAN SA2627.pdf",
+        "pdfPages": [
+          86
+        ],
+        "printedPages": [
+          79
+        ]
+      }
+    ],
+    "derivedTotalSLTHours": 120,
+    "workloadSource": "US6481003:units",
+    "workloadType": "derived-total-SLT-not-contact-hours",
+    "studyPlanEntries": [
+      {
+        "programmeId": "US6481003",
+        "listedCode": "CCA203",
+        "suggestedYear": 2,
+        "suggestedSemester": 2,
+        "rawRow": "CCA203 Network and Data Communications Core T 3 3",
+        "source": "US6481003:study-plan-63",
+        "inImportedProgramme": true,
+        "reviewStatus": "candidate-human-review-required",
+        "enforceable": false,
+        "interpretation": "ideal-sequence-only-not-confirmed-offering"
+      }
+    ],
+    "prerequisiteCandidateIds": [],
+    "prerequisiteStatus": "not-established",
+    "prerequisiteDiagramSource": "US6481003:prerequisite-diagram",
+    "prerequisiteDiagramStatus": "visual-candidates-only",
+    "industrialTrainingConditionsSource": null,
+    "contactHoursStatus": "not-established",
+    "offeringStatus": "not-provided",
+    "reviewStatus": "candidate-human-review-required",
+    "enforceable": false
+  },
+  {
+    "programmeId": "US6481003",
+    "courseId": "CKC212",
+    "courseName": "Data Structures",
+    "categoryAsImported": "core",
+    "creditsAsImported": 3,
+    "requirementsSource": "US6481003:requirements",
+    "courseDescriptionSources": [
+      {
+        "programmeId": "US6481003",
+        "sourceFile": "US6481003 SARJANA MUDA SAINS KOMPUTER PERKOMPUTERAN CERDAS DENGAN KEPUJIAN SA2627.pdf",
+        "pdfPages": [
+          87
+        ],
+        "printedPages": [
+          80
+        ]
+      }
+    ],
+    "derivedTotalSLTHours": 120,
+    "workloadSource": "US6481003:units",
+    "workloadType": "derived-total-SLT-not-contact-hours",
+    "studyPlanEntries": [
+      {
+        "programmeId": "US6481003",
+        "listedCode": "CKC212",
+        "suggestedYear": 2,
+        "suggestedSemester": 1,
+        "rawRow": "CKC212 Data Structures Core T 3 3",
+        "source": "US6481003:study-plan-62",
+        "inImportedProgramme": true,
+        "reviewStatus": "candidate-human-review-required",
+        "enforceable": false,
+        "interpretation": "ideal-sequence-only-not-confirmed-offering"
+      }
+    ],
+    "prerequisiteCandidateIds": [],
+    "prerequisiteStatus": "not-established",
+    "prerequisiteDiagramSource": "US6481003:prerequisite-diagram",
+    "prerequisiteDiagramStatus": "visual-candidates-only",
+    "industrialTrainingConditionsSource": null,
+    "contactHoursStatus": "not-established",
+    "offeringStatus": "not-provided",
+    "reviewStatus": "candidate-human-review-required",
+    "enforceable": false
+  },
+  {
+    "programmeId": "US6481003",
+    "courseId": "CKC214",
+    "courseName": "Introduction to Security",
+    "categoryAsImported": "core",
+    "creditsAsImported": 3,
+    "requirementsSource": "US6481003:requirements",
+    "courseDescriptionSources": [
+      {
+        "programmeId": "US6481003",
+        "sourceFile": "US6481003 SARJANA MUDA SAINS KOMPUTER PERKOMPUTERAN CERDAS DENGAN KEPUJIAN SA2627.pdf",
+        "pdfPages": [
+          88
+        ],
+        "printedPages": [
+          81
+        ]
+      }
+    ],
+    "derivedTotalSLTHours": 120,
+    "workloadSource": "US6481003:units",
+    "workloadType": "derived-total-SLT-not-contact-hours",
+    "studyPlanEntries": [
+      {
+        "programmeId": "US6481003",
+        "listedCode": "CKC214",
+        "suggestedYear": 2,
+        "suggestedSemester": 2,
+        "rawRow": "CKC214 Introduction to Security Core T 3 3",
+        "source": "US6481003:study-plan-63",
+        "inImportedProgramme": true,
+        "reviewStatus": "candidate-human-review-required",
+        "enforceable": false,
+        "interpretation": "ideal-sequence-only-not-confirmed-offering"
+      }
+    ],
+    "prerequisiteCandidateIds": [],
+    "prerequisiteStatus": "not-established",
+    "prerequisiteDiagramSource": "US6481003:prerequisite-diagram",
+    "prerequisiteDiagramStatus": "visual-candidates-only",
+    "industrialTrainingConditionsSource": null,
+    "contactHoursStatus": "not-established",
+    "offeringStatus": "not-provided",
+    "reviewStatus": "candidate-human-review-required",
+    "enforceable": false
+  },
+  {
+    "programmeId": "US6481003",
+    "courseId": "CKC311",
+    "courseName": "Specialised Platform Development",
+    "categoryAsImported": "core",
+    "creditsAsImported": 3,
+    "requirementsSource": "US6481003:requirements",
+    "courseDescriptionSources": [
+      {
+        "programmeId": "US6481003",
+        "sourceFile": "US6481003 SARJANA MUDA SAINS KOMPUTER PERKOMPUTERAN CERDAS DENGAN KEPUJIAN SA2627.pdf",
+        "pdfPages": [
+          88
+        ],
+        "printedPages": [
+          81
+        ]
+      }
+    ],
+    "derivedTotalSLTHours": 120,
+    "workloadSource": "US6481003:units",
+    "workloadType": "derived-total-SLT-not-contact-hours",
+    "studyPlanEntries": [
+      {
+        "programmeId": "US6481003",
+        "listedCode": "CKC311",
+        "suggestedYear": 3,
+        "suggestedSemester": 1,
+        "rawRow": "CKC311 Specialized Platform Development Core T 3 3",
+        "source": "US6481003:study-plan-63",
+        "inImportedProgramme": true,
+        "reviewStatus": "candidate-human-review-required",
+        "enforceable": false,
+        "interpretation": "ideal-sequence-only-not-confirmed-offering"
+      }
+    ],
+    "prerequisiteCandidateIds": [],
+    "prerequisiteStatus": "not-established",
+    "prerequisiteDiagramSource": "US6481003:prerequisite-diagram",
+    "prerequisiteDiagramStatus": "visual-candidates-only",
+    "industrialTrainingConditionsSource": null,
+    "contactHoursStatus": "not-established",
+    "offeringStatus": "not-provided",
+    "reviewStatus": "candidate-human-review-required",
+    "enforceable": false
+  },
+  {
+    "programmeId": "US6481003",
+    "courseId": "CKC312",
+    "courseName": "Human-Computer Interaction",
+    "categoryAsImported": "core",
+    "creditsAsImported": 3,
+    "requirementsSource": "US6481003:requirements",
+    "courseDescriptionSources": [
+      {
+        "programmeId": "US6481003",
+        "sourceFile": "US6481003 SARJANA MUDA SAINS KOMPUTER PERKOMPUTERAN CERDAS DENGAN KEPUJIAN SA2627.pdf",
+        "pdfPages": [
+          88,
+          89
+        ],
+        "printedPages": [
+          81,
+          82
+        ]
+      }
+    ],
+    "derivedTotalSLTHours": 120,
+    "workloadSource": "US6481003:units",
+    "workloadType": "derived-total-SLT-not-contact-hours",
+    "studyPlanEntries": [
+      {
+        "programmeId": "US6481003",
+        "listedCode": "CKC312",
+        "suggestedYear": 3,
+        "suggestedSemester": 1,
+        "rawRow": "CKC312 Human-Computer Interaction Core T 3 3",
+        "source": "US6481003:study-plan-63",
+        "inImportedProgramme": true,
+        "reviewStatus": "candidate-human-review-required",
+        "enforceable": false,
+        "interpretation": "ideal-sequence-only-not-confirmed-offering"
+      }
+    ],
+    "prerequisiteCandidateIds": [],
+    "prerequisiteStatus": "not-established",
+    "prerequisiteDiagramSource": "US6481003:prerequisite-diagram",
+    "prerequisiteDiagramStatus": "visual-candidates-only",
+    "industrialTrainingConditionsSource": null,
+    "contactHoursStatus": "not-established",
+    "offeringStatus": "not-provided",
+    "reviewStatus": "candidate-human-review-required",
+    "enforceable": false
+  },
+  {
+    "programmeId": "US6481003",
+    "courseId": "CKC313",
+    "courseName": "Computer Graphic and Visualisation",
+    "categoryAsImported": "core",
+    "creditsAsImported": 3,
+    "requirementsSource": "US6481003:requirements",
+    "courseDescriptionSources": [
+      {
+        "programmeId": "US6481003",
+        "sourceFile": "US6481003 SARJANA MUDA SAINS KOMPUTER PERKOMPUTERAN CERDAS DENGAN KEPUJIAN SA2627.pdf",
+        "pdfPages": [
+          89
+        ],
+        "printedPages": [
+          82
+        ]
+      }
+    ],
+    "derivedTotalSLTHours": 120,
+    "workloadSource": "US6481003:units",
+    "workloadType": "derived-total-SLT-not-contact-hours",
+    "studyPlanEntries": [
+      {
+        "programmeId": "US6481003",
+        "listedCode": "CKC313",
+        "suggestedYear": 3,
+        "suggestedSemester": 1,
+        "rawRow": "CKC313 Computer Graphics and Visualization Core T 3 3",
+        "source": "US6481003:study-plan-63",
+        "inImportedProgramme": true,
+        "reviewStatus": "candidate-human-review-required",
+        "enforceable": false,
+        "interpretation": "ideal-sequence-only-not-confirmed-offering"
+      }
+    ],
+    "prerequisiteCandidateIds": [],
+    "prerequisiteStatus": "not-established",
+    "prerequisiteDiagramSource": "US6481003:prerequisite-diagram",
+    "prerequisiteDiagramStatus": "visual-candidates-only",
+    "industrialTrainingConditionsSource": null,
+    "contactHoursStatus": "not-established",
+    "offeringStatus": "not-provided",
+    "reviewStatus": "candidate-human-review-required",
+    "enforceable": false
+  },
+  {
+    "programmeId": "US6481003",
+    "courseId": "CKS325",
+    "courseName": "Project Management",
+    "categoryAsImported": "core",
+    "creditsAsImported": 3,
+    "requirementsSource": "US6481003:requirements",
+    "courseDescriptionSources": [
+      {
+        "programmeId": "US6481003",
+        "sourceFile": "US6481003 SARJANA MUDA SAINS KOMPUTER PERKOMPUTERAN CERDAS DENGAN KEPUJIAN SA2627.pdf",
+        "pdfPages": [
+          90
+        ],
+        "printedPages": [
+          83
+        ]
+      }
+    ],
+    "derivedTotalSLTHours": 120,
+    "workloadSource": "US6481003:units",
+    "workloadType": "derived-total-SLT-not-contact-hours",
+    "studyPlanEntries": [],
+    "prerequisiteCandidateIds": [],
+    "prerequisiteStatus": "not-established",
+    "prerequisiteDiagramSource": "US6481003:prerequisite-diagram",
+    "prerequisiteDiagramStatus": "visual-candidates-only",
+    "industrialTrainingConditionsSource": null,
+    "contactHoursStatus": "not-established",
+    "offeringStatus": "not-provided",
+    "reviewStatus": "candidate-human-review-required",
+    "enforceable": false
+  },
+  {
+    "programmeId": "US6481003",
+    "courseId": "CFC451",
+    "courseName": "Final Year Project: Proposal and Analysis",
+    "categoryAsImported": "core",
+    "creditsAsImported": 3,
+    "requirementsSource": "US6481003:requirements",
+    "courseDescriptionSources": [
+      {
+        "programmeId": "US6481003",
+        "sourceFile": "US6481003 SARJANA MUDA SAINS KOMPUTER PERKOMPUTERAN CERDAS DENGAN KEPUJIAN SA2627.pdf",
+        "pdfPages": [
+          92
+        ],
+        "printedPages": [
+          85
+        ]
+      }
+    ],
+    "derivedTotalSLTHours": 120,
+    "workloadSource": "US6481003:units",
+    "workloadType": "derived-total-SLT-not-contact-hours",
+    "studyPlanEntries": [
+      {
+        "programmeId": "US6481003",
+        "listedCode": "CFC451",
+        "suggestedYear": 3,
+        "suggestedSemester": 2,
+        "rawRow": "CFC451 Final Year Project: Proposal and Core T 3 3",
+        "source": "US6481003:study-plan-63",
+        "inImportedProgramme": true,
+        "reviewStatus": "candidate-human-review-required",
+        "enforceable": false,
+        "interpretation": "ideal-sequence-only-not-confirmed-offering"
+      }
+    ],
+    "prerequisiteCandidateIds": [
+      "US6481003:CCA202>CFC451"
+    ],
+    "prerequisiteStatus": "candidate-human-review-required",
+    "prerequisiteDiagramSource": "US6481003:prerequisite-diagram",
+    "prerequisiteDiagramStatus": "visual-candidates-only",
+    "industrialTrainingConditionsSource": null,
+    "contactHoursStatus": "not-established",
+    "offeringStatus": "not-provided",
+    "reviewStatus": "candidate-human-review-required",
+    "enforceable": false
+  },
+  {
+    "programmeId": "US6481003",
+    "courseId": "CFC452",
+    "courseName": "Final Year Project: Implementation",
+    "categoryAsImported": "core",
+    "creditsAsImported": 5,
+    "requirementsSource": "US6481003:requirements",
+    "courseDescriptionSources": [
+      {
+        "programmeId": "US6481003",
+        "sourceFile": "US6481003 SARJANA MUDA SAINS KOMPUTER PERKOMPUTERAN CERDAS DENGAN KEPUJIAN SA2627.pdf",
+        "pdfPages": [
+          92
+        ],
+        "printedPages": [
+          85
+        ]
+      }
+    ],
+    "derivedTotalSLTHours": 200,
+    "workloadSource": "US6481003:units",
+    "workloadType": "derived-total-SLT-not-contact-hours",
+    "studyPlanEntries": [
+      {
+        "programmeId": "US6481003",
+        "listedCode": "CFC452",
+        "suggestedYear": 4,
+        "suggestedSemester": 1,
+        "rawRow": "CFC452 Final Year Project: Implementation Core T 5 5",
+        "source": "US6481003:study-plan-63",
+        "inImportedProgramme": true,
+        "reviewStatus": "candidate-human-review-required",
+        "enforceable": false,
+        "interpretation": "ideal-sequence-only-not-confirmed-offering"
+      }
+    ],
+    "prerequisiteCandidateIds": [
+      "US6481003:CFC451>CFC452"
+    ],
+    "prerequisiteStatus": "candidate-human-review-required",
+    "prerequisiteDiagramSource": "US6481003:prerequisite-diagram",
+    "prerequisiteDiagramStatus": "visual-candidates-only",
+    "industrialTrainingConditionsSource": null,
+    "contactHoursStatus": "not-established",
+    "offeringStatus": "not-provided",
+    "reviewStatus": "candidate-human-review-required",
+    "enforceable": false
+  },
+  {
+    "programmeId": "US6481003",
+    "courseId": "CIC333",
+    "courseName": "Computational Intelligence",
+    "categoryAsImported": "specialisation",
+    "creditsAsImported": 3,
+    "requirementsSource": "US6481003:requirements",
+    "courseDescriptionSources": [
+      {
+        "programmeId": "US6481003",
+        "sourceFile": "US6481003 SARJANA MUDA SAINS KOMPUTER PERKOMPUTERAN CERDAS DENGAN KEPUJIAN SA2627.pdf",
+        "pdfPages": [
+          91
+        ],
+        "printedPages": [
+          84
+        ]
+      }
+    ],
+    "derivedTotalSLTHours": 120,
+    "workloadSource": "US6481003:units",
+    "workloadType": "derived-total-SLT-not-contact-hours",
+    "studyPlanEntries": [
+      {
+        "programmeId": "US6481003",
+        "listedCode": "CIC333",
+        "suggestedYear": 3,
+        "suggestedSemester": 2,
+        "rawRow": "CIC333 Computational Intelligence Core T 3 3",
+        "source": "US6481003:study-plan-63",
+        "inImportedProgramme": true,
+        "reviewStatus": "candidate-human-review-required",
+        "enforceable": false,
+        "interpretation": "ideal-sequence-only-not-confirmed-offering"
+      }
+    ],
+    "prerequisiteCandidateIds": [],
+    "prerequisiteStatus": "not-established",
+    "prerequisiteDiagramSource": "US6481003:prerequisite-diagram",
+    "prerequisiteDiagramStatus": "visual-candidates-only",
+    "industrialTrainingConditionsSource": null,
+    "contactHoursStatus": "not-established",
+    "offeringStatus": "not-provided",
+    "reviewStatus": "candidate-human-review-required",
+    "enforceable": false
+  },
+  {
+    "programmeId": "US6481003",
+    "courseId": "CIC331",
+    "courseName": "Machine Learning",
+    "categoryAsImported": "specialisation",
+    "creditsAsImported": 3,
+    "requirementsSource": "US6481003:requirements",
+    "courseDescriptionSources": [
+      {
+        "programmeId": "US6481003",
+        "sourceFile": "US6481003 SARJANA MUDA SAINS KOMPUTER PERKOMPUTERAN CERDAS DENGAN KEPUJIAN SA2627.pdf",
+        "pdfPages": [
+          90
+        ],
+        "printedPages": [
+          83
+        ]
+      }
+    ],
+    "derivedTotalSLTHours": 120,
+    "workloadSource": "US6481003:units",
+    "workloadType": "derived-total-SLT-not-contact-hours",
+    "studyPlanEntries": [
+      {
+        "programmeId": "US6481003",
+        "listedCode": "CIC331",
+        "suggestedYear": 3,
+        "suggestedSemester": 1,
+        "rawRow": "CIC331 Machine Learning Core T 3 3",
+        "source": "US6481003:study-plan-63",
+        "inImportedProgramme": true,
+        "reviewStatus": "candidate-human-review-required",
+        "enforceable": false,
+        "interpretation": "ideal-sequence-only-not-confirmed-offering"
+      }
+    ],
+    "prerequisiteCandidateIds": [],
+    "prerequisiteStatus": "not-established",
+    "prerequisiteDiagramSource": "US6481003:prerequisite-diagram",
+    "prerequisiteDiagramStatus": "visual-candidates-only",
+    "industrialTrainingConditionsSource": null,
+    "contactHoursStatus": "not-established",
+    "offeringStatus": "not-provided",
+    "reviewStatus": "candidate-human-review-required",
+    "enforceable": false
+  },
+  {
+    "programmeId": "US6481003",
+    "courseId": "CIC332",
+    "courseName": "Natural Language Processing",
+    "categoryAsImported": "specialisation",
+    "creditsAsImported": 3,
+    "requirementsSource": "US6481003:requirements",
+    "courseDescriptionSources": [
+      {
+        "programmeId": "US6481003",
+        "sourceFile": "US6481003 SARJANA MUDA SAINS KOMPUTER PERKOMPUTERAN CERDAS DENGAN KEPUJIAN SA2627.pdf",
+        "pdfPages": [
+          90,
+          91
+        ],
+        "printedPages": [
+          83,
+          84
+        ]
+      }
+    ],
+    "derivedTotalSLTHours": 120,
+    "workloadSource": "US6481003:units",
+    "workloadType": "derived-total-SLT-not-contact-hours",
+    "studyPlanEntries": [
+      {
+        "programmeId": "US6481003",
+        "listedCode": "CIC332",
+        "suggestedYear": 3,
+        "suggestedSemester": 2,
+        "rawRow": "CIC332 Natural Language Processing Core T 3 3",
+        "source": "US6481003:study-plan-63",
+        "inImportedProgramme": true,
+        "reviewStatus": "candidate-human-review-required",
+        "enforceable": false,
+        "interpretation": "ideal-sequence-only-not-confirmed-offering"
+      }
+    ],
+    "prerequisiteCandidateIds": [],
+    "prerequisiteStatus": "not-established",
+    "prerequisiteDiagramSource": "US6481003:prerequisite-diagram",
+    "prerequisiteDiagramStatus": "visual-candidates-only",
+    "industrialTrainingConditionsSource": null,
+    "contactHoursStatus": "not-established",
+    "offeringStatus": "not-provided",
+    "reviewStatus": "candidate-human-review-required",
+    "enforceable": false
+  },
+  {
+    "programmeId": "US6481003",
+    "courseId": "CIC334",
+    "courseName": "Business Analytics",
+    "categoryAsImported": "specialisation",
+    "creditsAsImported": 3,
+    "requirementsSource": "US6481003:requirements",
+    "courseDescriptionSources": [
+      {
+        "programmeId": "US6481003",
+        "sourceFile": "US6481003 SARJANA MUDA SAINS KOMPUTER PERKOMPUTERAN CERDAS DENGAN KEPUJIAN SA2627.pdf",
+        "pdfPages": [
+          91
+        ],
+        "printedPages": [
+          84
+        ]
+      }
+    ],
+    "derivedTotalSLTHours": 120,
+    "workloadSource": "US6481003:units",
+    "workloadType": "derived-total-SLT-not-contact-hours",
+    "studyPlanEntries": [
+      {
+        "programmeId": "US6481003",
+        "listedCode": "CIC334",
+        "suggestedYear": 3,
+        "suggestedSemester": 2,
+        "rawRow": "CIC334 Business Analytics Core T 3 3",
+        "source": "US6481003:study-plan-63",
+        "inImportedProgramme": true,
+        "reviewStatus": "candidate-human-review-required",
+        "enforceable": false,
+        "interpretation": "ideal-sequence-only-not-confirmed-offering"
+      }
+    ],
+    "prerequisiteCandidateIds": [],
+    "prerequisiteStatus": "not-established",
+    "prerequisiteDiagramSource": "US6481003:prerequisite-diagram",
+    "prerequisiteDiagramStatus": "visual-candidates-only",
+    "industrialTrainingConditionsSource": null,
+    "contactHoursStatus": "not-established",
+    "offeringStatus": "not-provided",
+    "reviewStatus": "candidate-human-review-required",
+    "enforceable": false
+  },
+  {
+    "programmeId": "US6481003",
+    "courseId": "CIC431",
+    "courseName": "Internet of Things",
+    "categoryAsImported": "specialisation",
+    "creditsAsImported": 3,
+    "requirementsSource": "US6481003:requirements",
+    "courseDescriptionSources": [
+      {
+        "programmeId": "US6481003",
+        "sourceFile": "US6481003 SARJANA MUDA SAINS KOMPUTER PERKOMPUTERAN CERDAS DENGAN KEPUJIAN SA2627.pdf",
+        "pdfPages": [
+          93
+        ],
+        "printedPages": [
+          86
+        ]
+      }
+    ],
+    "derivedTotalSLTHours": 120,
+    "workloadSource": "US6481003:units",
+    "workloadType": "derived-total-SLT-not-contact-hours",
+    "studyPlanEntries": [
+      {
+        "programmeId": "US6481003",
+        "listedCode": "CIC431",
+        "suggestedYear": 4,
+        "suggestedSemester": 1,
+        "rawRow": "CIC431 Internet of Things Core T 3 3",
+        "source": "US6481003:study-plan-63",
+        "inImportedProgramme": true,
+        "reviewStatus": "candidate-human-review-required",
+        "enforceable": false,
+        "interpretation": "ideal-sequence-only-not-confirmed-offering"
+      }
+    ],
+    "prerequisiteCandidateIds": [],
+    "prerequisiteStatus": "not-established",
+    "prerequisiteDiagramSource": "US6481003:prerequisite-diagram",
+    "prerequisiteDiagramStatus": "visual-candidates-only",
+    "industrialTrainingConditionsSource": null,
+    "contactHoursStatus": "not-established",
+    "offeringStatus": "not-provided",
+    "reviewStatus": "candidate-human-review-required",
+    "enforceable": false
+  },
+  {
+    "programmeId": "US6481003",
+    "courseId": "CIC432",
+    "courseName": "Computer Vision",
+    "categoryAsImported": "specialisation",
+    "creditsAsImported": 3,
+    "requirementsSource": "US6481003:requirements",
+    "courseDescriptionSources": [
+      {
+        "programmeId": "US6481003",
+        "sourceFile": "US6481003 SARJANA MUDA SAINS KOMPUTER PERKOMPUTERAN CERDAS DENGAN KEPUJIAN SA2627.pdf",
+        "pdfPages": [
+          93
+        ],
+        "printedPages": [
+          86
+        ]
+      }
+    ],
+    "derivedTotalSLTHours": 120,
+    "workloadSource": "US6481003:units",
+    "workloadType": "derived-total-SLT-not-contact-hours",
+    "studyPlanEntries": [
+      {
+        "programmeId": "US6481003",
+        "listedCode": "CIC432",
+        "suggestedYear": 4,
+        "suggestedSemester": 1,
+        "rawRow": "CIC432 Computer Vision Core T 3 3",
+        "source": "US6481003:study-plan-63",
+        "inImportedProgramme": true,
+        "reviewStatus": "candidate-human-review-required",
+        "enforceable": false,
+        "interpretation": "ideal-sequence-only-not-confirmed-offering"
+      }
+    ],
+    "prerequisiteCandidateIds": [],
+    "prerequisiteStatus": "not-established",
+    "prerequisiteDiagramSource": "US6481003:prerequisite-diagram",
+    "prerequisiteDiagramStatus": "visual-candidates-only",
+    "industrialTrainingConditionsSource": null,
+    "contactHoursStatus": "not-established",
+    "offeringStatus": "not-provided",
+    "reviewStatus": "candidate-human-review-required",
+    "enforceable": false
+  },
+  {
+    "programmeId": "US6481004",
+    "courseId": "CCA101",
+    "courseName": "Programming Fundamentals",
+    "categoryAsImported": "core",
+    "creditsAsImported": 3,
+    "requirementsSource": "US6481004:requirements",
+    "courseDescriptionSources": [
+      {
+        "programmeId": "US6481004",
+        "sourceFile": "US6481004 SARJANA MUDA SAINS KOMPUTER INFRASTRUKTUR KOMPUTERAN DENGAN KEPUJIAN SA2627.pdf",
+        "pdfPages": [
+          83
+        ],
+        "printedPages": [
+          76
+        ]
+      }
+    ],
+    "derivedTotalSLTHours": 120,
+    "workloadSource": "US6481004:units",
+    "workloadType": "derived-total-SLT-not-contact-hours",
+    "studyPlanEntries": [
+      {
+        "programmeId": "US6481004",
+        "listedCode": "CCA101",
+        "suggestedYear": 1,
+        "suggestedSemester": 1,
+        "rawRow": "CCA101 Programming Fundamentals Core T 3 3",
+        "source": "US6481004:study-plan-61",
+        "inImportedProgramme": true,
+        "reviewStatus": "candidate-human-review-required",
+        "enforceable": false,
+        "interpretation": "ideal-sequence-only-not-confirmed-offering"
+      }
+    ],
+    "prerequisiteCandidateIds": [],
+    "prerequisiteStatus": "not-established",
+    "prerequisiteDiagramSource": "US6481004:prerequisite-diagram",
+    "prerequisiteDiagramStatus": "blocked-code-scope-confirmation",
+    "industrialTrainingConditionsSource": null,
+    "contactHoursStatus": "not-established",
+    "offeringStatus": "not-provided",
+    "reviewStatus": "candidate-human-review-required",
+    "enforceable": false
+  },
+  {
+    "programmeId": "US6481004",
+    "courseId": "CCA102",
+    "courseName": "Computer Organisation",
+    "categoryAsImported": "core",
+    "creditsAsImported": 3,
+    "requirementsSource": "US6481004:requirements",
+    "courseDescriptionSources": [
+      {
+        "programmeId": "US6481004",
+        "sourceFile": "US6481004 SARJANA MUDA SAINS KOMPUTER INFRASTRUKTUR KOMPUTERAN DENGAN KEPUJIAN SA2627.pdf",
+        "pdfPages": [
+          83,
+          84
+        ],
+        "printedPages": [
+          76,
+          77
+        ]
+      }
+    ],
+    "derivedTotalSLTHours": 120,
+    "workloadSource": "US6481004:units",
+    "workloadType": "derived-total-SLT-not-contact-hours",
+    "studyPlanEntries": [
+      {
+        "programmeId": "US6481004",
+        "listedCode": "CCA102",
+        "suggestedYear": 1,
+        "suggestedSemester": 1,
+        "rawRow": "CCA102 Computer Organisation Core T 3 3",
+        "source": "US6481004:study-plan-61",
+        "inImportedProgramme": true,
+        "reviewStatus": "candidate-human-review-required",
+        "enforceable": false,
+        "interpretation": "ideal-sequence-only-not-confirmed-offering"
+      }
+    ],
+    "prerequisiteCandidateIds": [],
+    "prerequisiteStatus": "not-established",
+    "prerequisiteDiagramSource": "US6481004:prerequisite-diagram",
+    "prerequisiteDiagramStatus": "blocked-code-scope-confirmation",
+    "industrialTrainingConditionsSource": null,
+    "contactHoursStatus": "not-established",
+    "offeringStatus": "not-provided",
+    "reviewStatus": "candidate-human-review-required",
+    "enforceable": false
+  },
+  {
+    "programmeId": "US6481004",
+    "courseId": "CCA103",
+    "courseName": "Systems Analysis and Design",
+    "categoryAsImported": "core",
+    "creditsAsImported": 3,
+    "requirementsSource": "US6481004:requirements",
+    "courseDescriptionSources": [
+      {
+        "programmeId": "US6481004",
+        "sourceFile": "US6481004 SARJANA MUDA SAINS KOMPUTER INFRASTRUKTUR KOMPUTERAN DENGAN KEPUJIAN SA2627.pdf",
+        "pdfPages": [
+          84
+        ],
+        "printedPages": [
+          77
+        ]
+      }
+    ],
+    "derivedTotalSLTHours": 120,
+    "workloadSource": "US6481004:units",
+    "workloadType": "derived-total-SLT-not-contact-hours",
+    "studyPlanEntries": [
+      {
+        "programmeId": "US6481004",
+        "listedCode": "CCA103",
+        "suggestedYear": 1,
+        "suggestedSemester": 2,
+        "rawRow": "CCA103 System Analysis and Design Core T 3 3",
+        "source": "US6481004:study-plan-61",
+        "inImportedProgramme": true,
+        "reviewStatus": "candidate-human-review-required",
+        "enforceable": false,
+        "interpretation": "ideal-sequence-only-not-confirmed-offering"
+      }
+    ],
+    "prerequisiteCandidateIds": [],
+    "prerequisiteStatus": "not-established",
+    "prerequisiteDiagramSource": "US6481004:prerequisite-diagram",
+    "prerequisiteDiagramStatus": "blocked-code-scope-confirmation",
+    "industrialTrainingConditionsSource": null,
+    "contactHoursStatus": "not-established",
+    "offeringStatus": "not-provided",
+    "reviewStatus": "candidate-human-review-required",
+    "enforceable": false
+  },
+  {
+    "programmeId": "US6481004",
+    "courseId": "CKC111",
+    "courseName": "Discrete Structures",
+    "categoryAsImported": "core",
+    "creditsAsImported": 3,
+    "requirementsSource": "US6481004:requirements",
+    "courseDescriptionSources": [
+      {
+        "programmeId": "US6481004",
+        "sourceFile": "US6481004 SARJANA MUDA SAINS KOMPUTER INFRASTRUKTUR KOMPUTERAN DENGAN KEPUJIAN SA2627.pdf",
+        "pdfPages": [
+          84
+        ],
+        "printedPages": [
+          77
+        ]
+      }
+    ],
+    "derivedTotalSLTHours": 120,
+    "workloadSource": "US6481004:units",
+    "workloadType": "derived-total-SLT-not-contact-hours",
+    "studyPlanEntries": [
+      {
+        "programmeId": "US6481004",
+        "listedCode": "CKC111",
+        "suggestedYear": 1,
+        "suggestedSemester": 1,
+        "rawRow": "CKC111 Discrete Structures Core T 3 3",
+        "source": "US6481004:study-plan-61",
+        "inImportedProgramme": true,
+        "reviewStatus": "candidate-human-review-required",
+        "enforceable": false,
+        "interpretation": "ideal-sequence-only-not-confirmed-offering"
+      }
+    ],
+    "prerequisiteCandidateIds": [],
+    "prerequisiteStatus": "not-established",
+    "prerequisiteDiagramSource": "US6481004:prerequisite-diagram",
+    "prerequisiteDiagramStatus": "blocked-code-scope-confirmation",
+    "industrialTrainingConditionsSource": null,
+    "contactHoursStatus": "not-established",
+    "offeringStatus": "not-provided",
+    "reviewStatus": "candidate-human-review-required",
+    "enforceable": false
+  },
+  {
+    "programmeId": "US6481004",
+    "courseId": "CKC112",
+    "courseName": "Object-Oriented Programming",
+    "categoryAsImported": "core",
+    "creditsAsImported": 3,
+    "requirementsSource": "US6481004:requirements",
+    "courseDescriptionSources": [
+      {
+        "programmeId": "US6481004",
+        "sourceFile": "US6481004 SARJANA MUDA SAINS KOMPUTER INFRASTRUKTUR KOMPUTERAN DENGAN KEPUJIAN SA2627.pdf",
+        "pdfPages": [
+          84,
+          85
+        ],
+        "printedPages": [
+          77,
+          78
+        ]
+      }
+    ],
+    "derivedTotalSLTHours": 120,
+    "workloadSource": "US6481004:units",
+    "workloadType": "derived-total-SLT-not-contact-hours",
+    "studyPlanEntries": [
+      {
+        "programmeId": "US6481004",
+        "listedCode": "CKC112",
+        "suggestedYear": 1,
+        "suggestedSemester": 2,
+        "rawRow": "CKC112 Object-Oriented Programming Core T 3 3",
+        "source": "US6481004:study-plan-61",
+        "inImportedProgramme": true,
+        "reviewStatus": "candidate-human-review-required",
+        "enforceable": false,
+        "interpretation": "ideal-sequence-only-not-confirmed-offering"
+      }
+    ],
+    "prerequisiteCandidateIds": [],
+    "prerequisiteStatus": "not-established",
+    "prerequisiteDiagramSource": "US6481004:prerequisite-diagram",
+    "prerequisiteDiagramStatus": "blocked-code-scope-confirmation",
+    "industrialTrainingConditionsSource": null,
+    "contactHoursStatus": "not-established",
+    "offeringStatus": "not-provided",
+    "reviewStatus": "candidate-human-review-required",
+    "enforceable": false
+  },
+  {
+    "programmeId": "US6481004",
+    "courseId": "CKC113",
+    "courseName": "Fundamental of Artificial Intelligence",
+    "categoryAsImported": "core",
+    "creditsAsImported": 3,
+    "requirementsSource": "US6481004:requirements",
+    "courseDescriptionSources": [
+      {
+        "programmeId": "US6481004",
+        "sourceFile": "US6481004 SARJANA MUDA SAINS KOMPUTER INFRASTRUKTUR KOMPUTERAN DENGAN KEPUJIAN SA2627.pdf",
+        "pdfPages": [
+          85
+        ],
+        "printedPages": [
+          78
+        ]
+      }
+    ],
+    "derivedTotalSLTHours": 120,
+    "workloadSource": "US6481004:units",
+    "workloadType": "derived-total-SLT-not-contact-hours",
+    "studyPlanEntries": [
+      {
+        "programmeId": "US6481004",
+        "listedCode": "CKC113",
+        "suggestedYear": 1,
+        "suggestedSemester": 2,
+        "rawRow": "CKC113 Fundamental of Artificial Intelligence Core T 3 3",
+        "source": "US6481004:study-plan-61",
+        "inImportedProgramme": true,
+        "reviewStatus": "candidate-human-review-required",
+        "enforceable": false,
+        "interpretation": "ideal-sequence-only-not-confirmed-offering"
+      }
+    ],
+    "prerequisiteCandidateIds": [],
+    "prerequisiteStatus": "not-established",
+    "prerequisiteDiagramSource": "US6481004:prerequisite-diagram",
+    "prerequisiteDiagramStatus": "blocked-code-scope-confirmation",
+    "industrialTrainingConditionsSource": null,
+    "contactHoursStatus": "not-established",
+    "offeringStatus": "not-provided",
+    "reviewStatus": "candidate-human-review-required",
+    "enforceable": false
+  },
+  {
+    "programmeId": "US6481004",
+    "courseId": "CCA201",
+    "courseName": "Operating Systems",
+    "categoryAsImported": "core",
+    "creditsAsImported": 3,
+    "requirementsSource": "US6481004:requirements",
+    "courseDescriptionSources": [
+      {
+        "programmeId": "US6481004",
+        "sourceFile": "US6481004 SARJANA MUDA SAINS KOMPUTER INFRASTRUKTUR KOMPUTERAN DENGAN KEPUJIAN SA2627.pdf",
+        "pdfPages": [
+          85
+        ],
+        "printedPages": [
+          78
+        ]
+      }
+    ],
+    "derivedTotalSLTHours": 120,
+    "workloadSource": "US6481004:units",
+    "workloadType": "derived-total-SLT-not-contact-hours",
+    "studyPlanEntries": [
+      {
+        "programmeId": "US6481004",
+        "listedCode": "CCA201",
+        "suggestedYear": 2,
+        "suggestedSemester": 1,
+        "rawRow": "CCA201 Operating Systems Core T 3 3",
+        "source": "US6481004:study-plan-61",
+        "inImportedProgramme": true,
+        "reviewStatus": "candidate-human-review-required",
+        "enforceable": false,
+        "interpretation": "ideal-sequence-only-not-confirmed-offering"
+      }
+    ],
+    "prerequisiteCandidateIds": [],
+    "prerequisiteStatus": "not-established",
+    "prerequisiteDiagramSource": "US6481004:prerequisite-diagram",
+    "prerequisiteDiagramStatus": "blocked-code-scope-confirmation",
+    "industrialTrainingConditionsSource": null,
+    "contactHoursStatus": "not-established",
+    "offeringStatus": "not-provided",
+    "reviewStatus": "candidate-human-review-required",
+    "enforceable": false
+  },
+  {
+    "programmeId": "US6481004",
+    "courseId": "CCA202",
+    "courseName": "Database Fundamentals",
+    "categoryAsImported": "core",
+    "creditsAsImported": 3,
+    "requirementsSource": "US6481004:requirements",
+    "courseDescriptionSources": [
+      {
+        "programmeId": "US6481004",
+        "sourceFile": "US6481004 SARJANA MUDA SAINS KOMPUTER INFRASTRUKTUR KOMPUTERAN DENGAN KEPUJIAN SA2627.pdf",
+        "pdfPages": [
+          85,
+          86
+        ],
+        "printedPages": [
+          78,
+          79
+        ]
+      }
+    ],
+    "derivedTotalSLTHours": 120,
+    "workloadSource": "US6481004:units",
+    "workloadType": "derived-total-SLT-not-contact-hours",
+    "studyPlanEntries": [
+      {
+        "programmeId": "US6481004",
+        "listedCode": "CCA202",
+        "suggestedYear": 2,
+        "suggestedSemester": 1,
+        "rawRow": "CCA202 Database Fundamentals Core T 3 3",
+        "source": "US6481004:study-plan-61",
+        "inImportedProgramme": true,
+        "reviewStatus": "candidate-human-review-required",
+        "enforceable": false,
+        "interpretation": "ideal-sequence-only-not-confirmed-offering"
+      }
+    ],
+    "prerequisiteCandidateIds": [],
+    "prerequisiteStatus": "not-established",
+    "prerequisiteDiagramSource": "US6481004:prerequisite-diagram",
+    "prerequisiteDiagramStatus": "blocked-code-scope-confirmation",
+    "industrialTrainingConditionsSource": null,
+    "contactHoursStatus": "not-established",
+    "offeringStatus": "not-provided",
+    "reviewStatus": "candidate-human-review-required",
+    "enforceable": false
+  },
+  {
+    "programmeId": "US6481004",
+    "courseId": "CCA203",
+    "courseName": "Data Communication and Networking",
+    "categoryAsImported": "core",
+    "creditsAsImported": 3,
+    "requirementsSource": "US6481004:requirements",
+    "courseDescriptionSources": [
+      {
+        "programmeId": "US6481004",
+        "sourceFile": "US6481004 SARJANA MUDA SAINS KOMPUTER INFRASTRUKTUR KOMPUTERAN DENGAN KEPUJIAN SA2627.pdf",
+        "pdfPages": [
+          86
+        ],
+        "printedPages": [
+          79
+        ]
+      }
+    ],
+    "derivedTotalSLTHours": 120,
+    "workloadSource": "US6481004:units",
+    "workloadType": "derived-total-SLT-not-contact-hours",
+    "studyPlanEntries": [
+      {
+        "programmeId": "US6481004",
+        "listedCode": "CCA203",
+        "suggestedYear": 2,
+        "suggestedSemester": 2,
+        "rawRow": "CCA203 Network and Data Communications Core T 3 3",
+        "source": "US6481004:study-plan-62",
+        "inImportedProgramme": true,
+        "reviewStatus": "candidate-human-review-required",
+        "enforceable": false,
+        "interpretation": "ideal-sequence-only-not-confirmed-offering"
+      }
+    ],
+    "prerequisiteCandidateIds": [],
+    "prerequisiteStatus": "not-established",
+    "prerequisiteDiagramSource": "US6481004:prerequisite-diagram",
+    "prerequisiteDiagramStatus": "blocked-code-scope-confirmation",
+    "industrialTrainingConditionsSource": null,
+    "contactHoursStatus": "not-established",
+    "offeringStatus": "not-provided",
+    "reviewStatus": "candidate-human-review-required",
+    "enforceable": false
+  },
+  {
+    "programmeId": "US6481004",
+    "courseId": "CKC211",
+    "courseName": "Foundations of Software Engineering",
+    "categoryAsImported": "core",
+    "creditsAsImported": 3,
+    "requirementsSource": "US6481004:requirements",
+    "courseDescriptionSources": [
+      {
+        "programmeId": "US6481004",
+        "sourceFile": "US6481004 SARJANA MUDA SAINS KOMPUTER INFRASTRUKTUR KOMPUTERAN DENGAN KEPUJIAN SA2627.pdf",
+        "pdfPages": [
+          86
+        ],
+        "printedPages": [
+          79
+        ]
+      }
+    ],
+    "derivedTotalSLTHours": 120,
+    "workloadSource": "US6481004:units",
+    "workloadType": "derived-total-SLT-not-contact-hours",
+    "studyPlanEntries": [
+      {
+        "programmeId": "US6481004",
+        "listedCode": "CKC211",
+        "suggestedYear": 2,
+        "suggestedSemester": 1,
+        "rawRow": "CKC211 Foundations of Software Engineering Core T 3 3",
+        "source": "US6481004:study-plan-61",
+        "inImportedProgramme": true,
+        "reviewStatus": "candidate-human-review-required",
+        "enforceable": false,
+        "interpretation": "ideal-sequence-only-not-confirmed-offering"
+      }
+    ],
+    "prerequisiteCandidateIds": [],
+    "prerequisiteStatus": "not-established",
+    "prerequisiteDiagramSource": "US6481004:prerequisite-diagram",
+    "prerequisiteDiagramStatus": "blocked-code-scope-confirmation",
+    "industrialTrainingConditionsSource": null,
+    "contactHoursStatus": "not-established",
+    "offeringStatus": "not-provided",
+    "reviewStatus": "candidate-human-review-required",
+    "enforceable": false
+  },
+  {
+    "programmeId": "US6481004",
+    "courseId": "CKC212",
+    "courseName": "Data Structures",
+    "categoryAsImported": "core",
+    "creditsAsImported": 3,
+    "requirementsSource": "US6481004:requirements",
+    "courseDescriptionSources": [
+      {
+        "programmeId": "US6481004",
+        "sourceFile": "US6481004 SARJANA MUDA SAINS KOMPUTER INFRASTRUKTUR KOMPUTERAN DENGAN KEPUJIAN SA2627.pdf",
+        "pdfPages": [
+          87
+        ],
+        "printedPages": [
+          80
+        ]
+      }
+    ],
+    "derivedTotalSLTHours": 120,
+    "workloadSource": "US6481004:units",
+    "workloadType": "derived-total-SLT-not-contact-hours",
+    "studyPlanEntries": [
+      {
+        "programmeId": "US6481004",
+        "listedCode": "CKC212",
+        "suggestedYear": 2,
+        "suggestedSemester": 1,
+        "rawRow": "CKC212 Data Structures Core T 3 3",
+        "source": "US6481004:study-plan-61",
+        "inImportedProgramme": true,
+        "reviewStatus": "candidate-human-review-required",
+        "enforceable": false,
+        "interpretation": "ideal-sequence-only-not-confirmed-offering"
+      }
+    ],
+    "prerequisiteCandidateIds": [],
+    "prerequisiteStatus": "not-established",
+    "prerequisiteDiagramSource": "US6481004:prerequisite-diagram",
+    "prerequisiteDiagramStatus": "blocked-code-scope-confirmation",
+    "industrialTrainingConditionsSource": null,
+    "contactHoursStatus": "not-established",
+    "offeringStatus": "not-provided",
+    "reviewStatus": "candidate-human-review-required",
+    "enforceable": false
+  },
+  {
+    "programmeId": "US6481004",
+    "courseId": "CKC213",
+    "courseName": "Algorithms and Complexity",
+    "categoryAsImported": "core",
+    "creditsAsImported": 3,
+    "requirementsSource": "US6481004:requirements",
+    "courseDescriptionSources": [
+      {
+        "programmeId": "US6481004",
+        "sourceFile": "US6481004 SARJANA MUDA SAINS KOMPUTER INFRASTRUKTUR KOMPUTERAN DENGAN KEPUJIAN SA2627.pdf",
+        "pdfPages": [
+          87
+        ],
+        "printedPages": [
+          80
+        ]
+      }
+    ],
+    "derivedTotalSLTHours": 120,
+    "workloadSource": "US6481004:units",
+    "workloadType": "derived-total-SLT-not-contact-hours",
+    "studyPlanEntries": [
+      {
+        "programmeId": "US6481004",
+        "listedCode": "CKC213",
+        "suggestedYear": 2,
+        "suggestedSemester": 2,
+        "rawRow": "CKC213 Algorithm and Complexity Core T 3 3",
+        "source": "US6481004:study-plan-62",
+        "inImportedProgramme": true,
+        "reviewStatus": "candidate-human-review-required",
+        "enforceable": false,
+        "interpretation": "ideal-sequence-only-not-confirmed-offering"
+      }
+    ],
+    "prerequisiteCandidateIds": [],
+    "prerequisiteStatus": "not-established",
+    "prerequisiteDiagramSource": "US6481004:prerequisite-diagram",
+    "prerequisiteDiagramStatus": "blocked-code-scope-confirmation",
+    "industrialTrainingConditionsSource": null,
+    "contactHoursStatus": "not-established",
+    "offeringStatus": "not-provided",
+    "reviewStatus": "candidate-human-review-required",
+    "enforceable": false
+  },
+  {
+    "programmeId": "US6481004",
+    "courseId": "CKC214",
+    "courseName": "Introduction to Security",
+    "categoryAsImported": "core",
+    "creditsAsImported": 3,
+    "requirementsSource": "US6481004:requirements",
+    "courseDescriptionSources": [
+      {
+        "programmeId": "US6481004",
+        "sourceFile": "US6481004 SARJANA MUDA SAINS KOMPUTER INFRASTRUKTUR KOMPUTERAN DENGAN KEPUJIAN SA2627.pdf",
+        "pdfPages": [
+          87
+        ],
+        "printedPages": [
+          80
+        ]
+      }
+    ],
+    "derivedTotalSLTHours": 120,
+    "workloadSource": "US6481004:units",
+    "workloadType": "derived-total-SLT-not-contact-hours",
+    "studyPlanEntries": [
+      {
+        "programmeId": "US6481004",
+        "listedCode": "CKC214",
+        "suggestedYear": 2,
+        "suggestedSemester": 2,
+        "rawRow": "CKC214 Introduction to Security Core T 3 3",
+        "source": "US6481004:study-plan-62",
+        "inImportedProgramme": true,
+        "reviewStatus": "candidate-human-review-required",
+        "enforceable": false,
+        "interpretation": "ideal-sequence-only-not-confirmed-offering"
+      }
+    ],
+    "prerequisiteCandidateIds": [],
+    "prerequisiteStatus": "not-established",
+    "prerequisiteDiagramSource": "US6481004:prerequisite-diagram",
+    "prerequisiteDiagramStatus": "blocked-code-scope-confirmation",
+    "industrialTrainingConditionsSource": null,
+    "contactHoursStatus": "not-established",
+    "offeringStatus": "not-provided",
+    "reviewStatus": "candidate-human-review-required",
+    "enforceable": false
+  },
+  {
+    "programmeId": "US6481004",
+    "courseId": "CKC311",
+    "courseName": "Specialised Platform Development",
+    "categoryAsImported": "core",
+    "creditsAsImported": 3,
+    "requirementsSource": "US6481004:requirements",
+    "courseDescriptionSources": [
+      {
+        "programmeId": "US6481004",
+        "sourceFile": "US6481004 SARJANA MUDA SAINS KOMPUTER INFRASTRUKTUR KOMPUTERAN DENGAN KEPUJIAN SA2627.pdf",
+        "pdfPages": [
+          88
+        ],
+        "printedPages": [
+          81
+        ]
+      }
+    ],
+    "derivedTotalSLTHours": 120,
+    "workloadSource": "US6481004:units",
+    "workloadType": "derived-total-SLT-not-contact-hours",
+    "studyPlanEntries": [
+      {
+        "programmeId": "US6481004",
+        "listedCode": "CKC311",
+        "suggestedYear": 3,
+        "suggestedSemester": 1,
+        "rawRow": "CKC311 Specialized Platform Development Core T 3 3",
+        "source": "US6481004:study-plan-62",
+        "inImportedProgramme": true,
+        "reviewStatus": "candidate-human-review-required",
+        "enforceable": false,
+        "interpretation": "ideal-sequence-only-not-confirmed-offering"
+      }
+    ],
+    "prerequisiteCandidateIds": [],
+    "prerequisiteStatus": "not-established",
+    "prerequisiteDiagramSource": "US6481004:prerequisite-diagram",
+    "prerequisiteDiagramStatus": "blocked-code-scope-confirmation",
+    "industrialTrainingConditionsSource": null,
+    "contactHoursStatus": "not-established",
+    "offeringStatus": "not-provided",
+    "reviewStatus": "candidate-human-review-required",
+    "enforceable": false
+  },
+  {
+    "programmeId": "US6481004",
+    "courseId": "CKC312",
+    "courseName": "Human-Computer Interaction",
+    "categoryAsImported": "core",
+    "creditsAsImported": 3,
+    "requirementsSource": "US6481004:requirements",
+    "courseDescriptionSources": [
+      {
+        "programmeId": "US6481004",
+        "sourceFile": "US6481004 SARJANA MUDA SAINS KOMPUTER INFRASTRUKTUR KOMPUTERAN DENGAN KEPUJIAN SA2627.pdf",
+        "pdfPages": [
+          88
+        ],
+        "printedPages": [
+          81
+        ]
+      }
+    ],
+    "derivedTotalSLTHours": 120,
+    "workloadSource": "US6481004:units",
+    "workloadType": "derived-total-SLT-not-contact-hours",
+    "studyPlanEntries": [
+      {
+        "programmeId": "US6481004",
+        "listedCode": "CKC312",
+        "suggestedYear": 3,
+        "suggestedSemester": 1,
+        "rawRow": "CKC312 Human-Computer Interaction Core T 3 3",
+        "source": "US6481004:study-plan-62",
+        "inImportedProgramme": true,
+        "reviewStatus": "candidate-human-review-required",
+        "enforceable": false,
+        "interpretation": "ideal-sequence-only-not-confirmed-offering"
+      }
+    ],
+    "prerequisiteCandidateIds": [],
+    "prerequisiteStatus": "not-established",
+    "prerequisiteDiagramSource": "US6481004:prerequisite-diagram",
+    "prerequisiteDiagramStatus": "blocked-code-scope-confirmation",
+    "industrialTrainingConditionsSource": null,
+    "contactHoursStatus": "not-established",
+    "offeringStatus": "not-provided",
+    "reviewStatus": "candidate-human-review-required",
+    "enforceable": false
+  },
+  {
+    "programmeId": "US6481004",
+    "courseId": "CKC313",
+    "courseName": "Computer Graphic and Visualisation",
+    "categoryAsImported": "core",
+    "creditsAsImported": 3,
+    "requirementsSource": "US6481004:requirements",
+    "courseDescriptionSources": [
+      {
+        "programmeId": "US6481004",
+        "sourceFile": "US6481004 SARJANA MUDA SAINS KOMPUTER INFRASTRUKTUR KOMPUTERAN DENGAN KEPUJIAN SA2627.pdf",
+        "pdfPages": [
+          88,
+          89
+        ],
+        "printedPages": [
+          81,
+          82
+        ]
+      }
+    ],
+    "derivedTotalSLTHours": 120,
+    "workloadSource": "US6481004:units",
+    "workloadType": "derived-total-SLT-not-contact-hours",
+    "studyPlanEntries": [
+      {
+        "programmeId": "US6481004",
+        "listedCode": "CKC313",
+        "suggestedYear": 3,
+        "suggestedSemester": 1,
+        "rawRow": "CKC313 Computer Graphics and Visualization Core T 3 3",
+        "source": "US6481004:study-plan-62",
+        "inImportedProgramme": true,
+        "reviewStatus": "candidate-human-review-required",
+        "enforceable": false,
+        "interpretation": "ideal-sequence-only-not-confirmed-offering"
+      }
+    ],
+    "prerequisiteCandidateIds": [],
+    "prerequisiteStatus": "not-established",
+    "prerequisiteDiagramSource": "US6481004:prerequisite-diagram",
+    "prerequisiteDiagramStatus": "blocked-code-scope-confirmation",
+    "industrialTrainingConditionsSource": null,
+    "contactHoursStatus": "not-established",
+    "offeringStatus": "not-provided",
+    "reviewStatus": "candidate-human-review-required",
+    "enforceable": false
+  },
+  {
+    "programmeId": "US6481004",
+    "courseId": "CKC314",
+    "courseName": "Parallel and Cloud Computing",
+    "categoryAsImported": "core",
+    "creditsAsImported": 3,
+    "requirementsSource": "US6481004:requirements",
+    "courseDescriptionSources": [
+      {
+        "programmeId": "US6481004",
+        "sourceFile": "US6481004 SARJANA MUDA SAINS KOMPUTER INFRASTRUKTUR KOMPUTERAN DENGAN KEPUJIAN SA2627.pdf",
+        "pdfPages": [
+          89
+        ],
+        "printedPages": [
+          82
+        ]
+      }
+    ],
+    "derivedTotalSLTHours": 120,
+    "workloadSource": "US6481004:units",
+    "workloadType": "derived-total-SLT-not-contact-hours",
+    "studyPlanEntries": [
+      {
+        "programmeId": "US6481004",
+        "listedCode": "CKC314",
+        "suggestedYear": 3,
+        "suggestedSemester": 1,
+        "rawRow": "CKC314 Parallel and Cloud Computing Core T 3 3",
+        "source": "US6481004:study-plan-62",
+        "inImportedProgramme": true,
+        "reviewStatus": "candidate-human-review-required",
+        "enforceable": false,
+        "interpretation": "ideal-sequence-only-not-confirmed-offering"
+      }
+    ],
+    "prerequisiteCandidateIds": [],
+    "prerequisiteStatus": "not-established",
+    "prerequisiteDiagramSource": "US6481004:prerequisite-diagram",
+    "prerequisiteDiagramStatus": "blocked-code-scope-confirmation",
+    "industrialTrainingConditionsSource": null,
+    "contactHoursStatus": "not-established",
+    "offeringStatus": "not-provided",
+    "reviewStatus": "candidate-human-review-required",
+    "enforceable": false
+  },
+  {
+    "programmeId": "US6481004",
+    "courseId": "CKS325",
+    "courseName": "Project Management",
+    "categoryAsImported": "core",
+    "creditsAsImported": 3,
+    "requirementsSource": "US6481004:requirements",
+    "courseDescriptionSources": [
+      {
+        "programmeId": "US6481004",
+        "sourceFile": "US6481004 SARJANA MUDA SAINS KOMPUTER INFRASTRUKTUR KOMPUTERAN DENGAN KEPUJIAN SA2627.pdf",
+        "pdfPages": [
+          89
+        ],
+        "printedPages": [
+          82
+        ]
+      }
+    ],
+    "derivedTotalSLTHours": 120,
+    "workloadSource": "US6481004:units",
+    "workloadType": "derived-total-SLT-not-contact-hours",
+    "studyPlanEntries": [],
+    "prerequisiteCandidateIds": [],
+    "prerequisiteStatus": "not-established",
+    "prerequisiteDiagramSource": "US6481004:prerequisite-diagram",
+    "prerequisiteDiagramStatus": "blocked-code-scope-confirmation",
+    "industrialTrainingConditionsSource": null,
+    "contactHoursStatus": "not-established",
+    "offeringStatus": "not-provided",
+    "reviewStatus": "candidate-human-review-required",
+    "enforceable": false
+  },
+  {
+    "programmeId": "US6481004",
+    "courseId": "CKC411",
+    "courseName": "Social Issues and Professional Practice",
+    "categoryAsImported": "core",
+    "creditsAsImported": 3,
+    "requirementsSource": "US6481004:requirements",
+    "courseDescriptionSources": [
+      {
+        "programmeId": "US6481004",
+        "sourceFile": "US6481004 SARJANA MUDA SAINS KOMPUTER INFRASTRUKTUR KOMPUTERAN DENGAN KEPUJIAN SA2627.pdf",
+        "pdfPages": [
+          91
+        ],
+        "printedPages": [
+          84
+        ]
+      }
+    ],
+    "derivedTotalSLTHours": 120,
+    "workloadSource": "US6481004:units",
+    "workloadType": "derived-total-SLT-not-contact-hours",
+    "studyPlanEntries": [
+      {
+        "programmeId": "US6481004",
+        "listedCode": "CKC411",
+        "suggestedYear": 4,
+        "suggestedSemester": 1,
+        "rawRow": "CKC411 Social Issues and Professional Practice Core T 3 3",
+        "source": "US6481004:study-plan-62",
+        "inImportedProgramme": true,
+        "reviewStatus": "candidate-human-review-required",
+        "enforceable": false,
+        "interpretation": "ideal-sequence-only-not-confirmed-offering"
+      }
+    ],
+    "prerequisiteCandidateIds": [],
+    "prerequisiteStatus": "not-established",
+    "prerequisiteDiagramSource": "US6481004:prerequisite-diagram",
+    "prerequisiteDiagramStatus": "blocked-code-scope-confirmation",
+    "industrialTrainingConditionsSource": null,
+    "contactHoursStatus": "not-established",
+    "offeringStatus": "not-provided",
+    "reviewStatus": "candidate-human-review-required",
+    "enforceable": false
+  },
+  {
+    "programmeId": "US6481004",
+    "courseId": "CFC451",
+    "courseName": "Final Year Project: Proposal and Analysis",
+    "categoryAsImported": "core",
+    "creditsAsImported": 3,
+    "requirementsSource": "US6481004:requirements",
+    "courseDescriptionSources": [
+      {
+        "programmeId": "US6481004",
+        "sourceFile": "US6481004 SARJANA MUDA SAINS KOMPUTER INFRASTRUKTUR KOMPUTERAN DENGAN KEPUJIAN SA2627.pdf",
+        "pdfPages": [
+          91
+        ],
+        "printedPages": [
+          84
+        ]
+      }
+    ],
+    "derivedTotalSLTHours": 120,
+    "workloadSource": "US6481004:units",
+    "workloadType": "derived-total-SLT-not-contact-hours",
+    "studyPlanEntries": [
+      {
+        "programmeId": "US6481004",
+        "listedCode": "CFC451",
+        "suggestedYear": 3,
+        "suggestedSemester": 2,
+        "rawRow": "CFC451 Final Year Project: Proposal and Core T 3 3",
+        "source": "US6481004:study-plan-62",
+        "inImportedProgramme": true,
+        "reviewStatus": "candidate-human-review-required",
+        "enforceable": false,
+        "interpretation": "ideal-sequence-only-not-confirmed-offering"
+      }
+    ],
+    "prerequisiteCandidateIds": [],
+    "prerequisiteStatus": "not-established",
+    "prerequisiteDiagramSource": "US6481004:prerequisite-diagram",
+    "prerequisiteDiagramStatus": "blocked-code-scope-confirmation",
+    "industrialTrainingConditionsSource": null,
+    "contactHoursStatus": "not-established",
+    "offeringStatus": "not-provided",
+    "reviewStatus": "candidate-human-review-required",
+    "enforceable": false
+  },
+  {
+    "programmeId": "US6481004",
+    "courseId": "CFC452",
+    "courseName": "Final Year Project: Implementation",
+    "categoryAsImported": "core",
+    "creditsAsImported": 5,
+    "requirementsSource": "US6481004:requirements",
+    "courseDescriptionSources": [
+      {
+        "programmeId": "US6481004",
+        "sourceFile": "US6481004 SARJANA MUDA SAINS KOMPUTER INFRASTRUKTUR KOMPUTERAN DENGAN KEPUJIAN SA2627.pdf",
+        "pdfPages": [
+          92
+        ],
+        "printedPages": [
+          85
+        ]
+      }
+    ],
+    "derivedTotalSLTHours": 200,
+    "workloadSource": "US6481004:units",
+    "workloadType": "derived-total-SLT-not-contact-hours",
+    "studyPlanEntries": [
+      {
+        "programmeId": "US6481004",
+        "listedCode": "CFC452",
+        "suggestedYear": 4,
+        "suggestedSemester": 1,
+        "rawRow": "CFC452 Final Year Project: Implementation Core T 5 5",
+        "source": "US6481004:study-plan-62",
+        "inImportedProgramme": true,
+        "reviewStatus": "candidate-human-review-required",
+        "enforceable": false,
+        "interpretation": "ideal-sequence-only-not-confirmed-offering"
+      }
+    ],
+    "prerequisiteCandidateIds": [],
+    "prerequisiteStatus": "not-established",
+    "prerequisiteDiagramSource": "US6481004:prerequisite-diagram",
+    "prerequisiteDiagramStatus": "blocked-code-scope-confirmation",
+    "industrialTrainingConditionsSource": null,
+    "contactHoursStatus": "not-established",
+    "offeringStatus": "not-provided",
+    "reviewStatus": "candidate-human-review-required",
+    "enforceable": false
+  },
+  {
+    "programmeId": "US6481004",
+    "courseId": "CFC453",
+    "courseName": "Industrial Training",
+    "categoryAsImported": "core",
+    "creditsAsImported": 12,
+    "requirementsSource": "US6481004:requirements",
+    "courseDescriptionSources": [
+      {
+        "programmeId": "US6481004",
+        "sourceFile": "US6481004 SARJANA MUDA SAINS KOMPUTER INFRASTRUKTUR KOMPUTERAN DENGAN KEPUJIAN SA2627.pdf",
+        "pdfPages": [
+          92
+        ],
+        "printedPages": [
+          85
+        ]
+      }
+    ],
+    "derivedTotalSLTHours": 480,
+    "workloadSource": "US6481004:units",
+    "workloadType": "derived-total-SLT-not-contact-hours",
+    "studyPlanEntries": [
+      {
+        "programmeId": "US6481004",
+        "listedCode": "CFC453",
+        "suggestedYear": 4,
+        "suggestedSemester": 2,
+        "rawRow": "CFC453 Industrial Training Core T 12 12",
+        "source": "US6481004:study-plan-63",
+        "inImportedProgramme": true,
+        "reviewStatus": "candidate-human-review-required",
+        "enforceable": false,
+        "interpretation": "ideal-sequence-only-not-confirmed-offering"
+      }
+    ],
+    "prerequisiteCandidateIds": [],
+    "prerequisiteStatus": "not-established",
+    "prerequisiteDiagramSource": "US6481004:prerequisite-diagram",
+    "prerequisiteDiagramStatus": "blocked-code-scope-confirmation",
+    "industrialTrainingConditionsSource": "US6481004:industrial-training",
+    "contactHoursStatus": "not-established",
+    "offeringStatus": "not-provided",
+    "reviewStatus": "candidate-human-review-required",
+    "enforceable": false
+  },
+  {
+    "programmeId": "US6481004",
+    "courseId": "CNS341",
+    "courseName": "Network and Communication Security",
+    "categoryAsImported": "specialisation",
+    "creditsAsImported": 3,
+    "requirementsSource": "US6481004:requirements",
+    "courseDescriptionSources": [
+      {
+        "programmeId": "US6481004",
+        "sourceFile": "US6481004 SARJANA MUDA SAINS KOMPUTER INFRASTRUKTUR KOMPUTERAN DENGAN KEPUJIAN SA2627.pdf",
+        "pdfPages": [
+          89,
+          90
+        ],
+        "printedPages": [
+          82,
+          83
+        ]
+      }
+    ],
+    "derivedTotalSLTHours": 120,
+    "workloadSource": "US6481004:units",
+    "workloadType": "derived-total-SLT-not-contact-hours",
+    "studyPlanEntries": [
+      {
+        "programmeId": "US6481004",
+        "listedCode": "CNS341",
+        "suggestedYear": 3,
+        "suggestedSemester": 1,
+        "rawRow": "CNS341 Network and Communication Security Core T 3 3",
+        "source": "US6481004:study-plan-62",
+        "inImportedProgramme": true,
+        "reviewStatus": "candidate-human-review-required",
+        "enforceable": false,
+        "interpretation": "ideal-sequence-only-not-confirmed-offering"
+      }
+    ],
+    "prerequisiteCandidateIds": [],
+    "prerequisiteStatus": "not-established",
+    "prerequisiteDiagramSource": "US6481004:prerequisite-diagram",
+    "prerequisiteDiagramStatus": "blocked-code-scope-confirmation",
+    "industrialTrainingConditionsSource": null,
+    "contactHoursStatus": "not-established",
+    "offeringStatus": "not-provided",
+    "reviewStatus": "candidate-human-review-required",
+    "enforceable": false
+  },
+  {
+    "programmeId": "US6481004",
+    "courseId": "CNS342",
+    "courseName": "Network Programming",
+    "categoryAsImported": "specialisation",
+    "creditsAsImported": 3,
+    "requirementsSource": "US6481004:requirements",
+    "courseDescriptionSources": [
+      {
+        "programmeId": "US6481004",
+        "sourceFile": "US6481004 SARJANA MUDA SAINS KOMPUTER INFRASTRUKTUR KOMPUTERAN DENGAN KEPUJIAN SA2627.pdf",
+        "pdfPages": [
+          90
+        ],
+        "printedPages": [
+          83
+        ]
+      }
+    ],
+    "derivedTotalSLTHours": 120,
+    "workloadSource": "US6481004:units",
+    "workloadType": "derived-total-SLT-not-contact-hours",
+    "studyPlanEntries": [
+      {
+        "programmeId": "US6481004",
+        "listedCode": "CNS342",
+        "suggestedYear": 3,
+        "suggestedSemester": 2,
+        "rawRow": "CNS342 Network Programming Core T 3 3",
+        "source": "US6481004:study-plan-62",
+        "inImportedProgramme": true,
+        "reviewStatus": "candidate-human-review-required",
+        "enforceable": false,
+        "interpretation": "ideal-sequence-only-not-confirmed-offering"
+      }
+    ],
+    "prerequisiteCandidateIds": [],
+    "prerequisiteStatus": "not-established",
+    "prerequisiteDiagramSource": "US6481004:prerequisite-diagram",
+    "prerequisiteDiagramStatus": "blocked-code-scope-confirmation",
+    "industrialTrainingConditionsSource": null,
+    "contactHoursStatus": "not-established",
+    "offeringStatus": "not-provided",
+    "reviewStatus": "candidate-human-review-required",
+    "enforceable": false
+  },
+  {
+    "programmeId": "US6481004",
+    "courseId": "CNS343",
+    "courseName": "Systems Security and Protection",
+    "categoryAsImported": "specialisation",
+    "creditsAsImported": 3,
+    "requirementsSource": "US6481004:requirements",
+    "courseDescriptionSources": [
+      {
+        "programmeId": "US6481004",
+        "sourceFile": "US6481004 SARJANA MUDA SAINS KOMPUTER INFRASTRUKTUR KOMPUTERAN DENGAN KEPUJIAN SA2627.pdf",
+        "pdfPages": [
+          90
+        ],
+        "printedPages": [
+          83
+        ]
+      }
+    ],
+    "derivedTotalSLTHours": 120,
+    "workloadSource": "US6481004:units",
+    "workloadType": "derived-total-SLT-not-contact-hours",
+    "studyPlanEntries": [
+      {
+        "programmeId": "US6481004",
+        "listedCode": "CNS343",
+        "suggestedYear": 3,
+        "suggestedSemester": 2,
+        "rawRow": "CNS343 Systems Security and Protection Core T 3 3",
+        "source": "US6481004:study-plan-62",
+        "inImportedProgramme": true,
+        "reviewStatus": "candidate-human-review-required",
+        "enforceable": false,
+        "interpretation": "ideal-sequence-only-not-confirmed-offering"
+      }
+    ],
+    "prerequisiteCandidateIds": [],
+    "prerequisiteStatus": "not-established",
+    "prerequisiteDiagramSource": "US6481004:prerequisite-diagram",
+    "prerequisiteDiagramStatus": "blocked-code-scope-confirmation",
+    "industrialTrainingConditionsSource": null,
+    "contactHoursStatus": "not-established",
+    "offeringStatus": "not-provided",
+    "reviewStatus": "candidate-human-review-required",
+    "enforceable": false
+  },
+  {
+    "programmeId": "US6481004",
+    "courseId": "CNS344",
+    "courseName": "Routing and Switching",
+    "categoryAsImported": "specialisation",
+    "creditsAsImported": 3,
+    "requirementsSource": "US6481004:requirements",
+    "courseDescriptionSources": [
+      {
+        "programmeId": "US6481004",
+        "sourceFile": "US6481004 SARJANA MUDA SAINS KOMPUTER INFRASTRUKTUR KOMPUTERAN DENGAN KEPUJIAN SA2627.pdf",
+        "pdfPages": [
+          90,
+          91
+        ],
+        "printedPages": [
+          83,
+          84
+        ]
+      }
+    ],
+    "derivedTotalSLTHours": 120,
+    "workloadSource": "US6481004:units",
+    "workloadType": "derived-total-SLT-not-contact-hours",
+    "studyPlanEntries": [
+      {
+        "programmeId": "US6481004",
+        "listedCode": "CNS344",
+        "suggestedYear": 3,
+        "suggestedSemester": 2,
+        "rawRow": "CNS344 Routing and Switching Core T 3 3",
+        "source": "US6481004:study-plan-62",
+        "inImportedProgramme": true,
+        "reviewStatus": "candidate-human-review-required",
+        "enforceable": false,
+        "interpretation": "ideal-sequence-only-not-confirmed-offering"
+      }
+    ],
+    "prerequisiteCandidateIds": [],
+    "prerequisiteStatus": "not-established",
+    "prerequisiteDiagramSource": "US6481004:prerequisite-diagram",
+    "prerequisiteDiagramStatus": "blocked-code-scope-confirmation",
+    "industrialTrainingConditionsSource": null,
+    "contactHoursStatus": "not-established",
+    "offeringStatus": "not-provided",
+    "reviewStatus": "candidate-human-review-required",
+    "enforceable": false
+  },
+  {
+    "programmeId": "US6481004",
+    "courseId": "CNS441",
+    "courseName": "Digital Forensics",
+    "categoryAsImported": "specialisation",
+    "creditsAsImported": 3,
+    "requirementsSource": "US6481004:requirements",
+    "courseDescriptionSources": [
+      {
+        "programmeId": "US6481004",
+        "sourceFile": "US6481004 SARJANA MUDA SAINS KOMPUTER INFRASTRUKTUR KOMPUTERAN DENGAN KEPUJIAN SA2627.pdf",
+        "pdfPages": [
+          92
+        ],
+        "printedPages": [
+          85
+        ]
+      }
+    ],
+    "derivedTotalSLTHours": 120,
+    "workloadSource": "US6481004:units",
+    "workloadType": "derived-total-SLT-not-contact-hours",
+    "studyPlanEntries": [
+      {
+        "programmeId": "US6481004",
+        "listedCode": "CNS441",
+        "suggestedYear": 4,
+        "suggestedSemester": 1,
+        "rawRow": "CNS441 Digital Forensics Core T 3 3",
+        "source": "US6481004:study-plan-62",
+        "inImportedProgramme": true,
+        "reviewStatus": "candidate-human-review-required",
+        "enforceable": false,
+        "interpretation": "ideal-sequence-only-not-confirmed-offering"
+      }
+    ],
+    "prerequisiteCandidateIds": [],
+    "prerequisiteStatus": "not-established",
+    "prerequisiteDiagramSource": "US6481004:prerequisite-diagram",
+    "prerequisiteDiagramStatus": "blocked-code-scope-confirmation",
+    "industrialTrainingConditionsSource": null,
+    "contactHoursStatus": "not-established",
+    "offeringStatus": "not-provided",
+    "reviewStatus": "candidate-human-review-required",
+    "enforceable": false
+  },
+  {
+    "programmeId": "US6481004",
+    "courseId": "CNS442",
+    "courseName": "Computing and Communication Networks",
+    "categoryAsImported": "specialisation",
+    "creditsAsImported": 3,
+    "requirementsSource": "US6481004:requirements",
+    "courseDescriptionSources": [
+      {
+        "programmeId": "US6481004",
+        "sourceFile": "US6481004 SARJANA MUDA SAINS KOMPUTER INFRASTRUKTUR KOMPUTERAN DENGAN KEPUJIAN SA2627.pdf",
+        "pdfPages": [
+          93
+        ],
+        "printedPages": [
+          86
+        ]
+      }
+    ],
+    "derivedTotalSLTHours": 120,
+    "workloadSource": "US6481004:units",
+    "workloadType": "derived-total-SLT-not-contact-hours",
+    "studyPlanEntries": [
+      {
+        "programmeId": "US6481004",
+        "listedCode": "CNS442",
+        "suggestedYear": 4,
+        "suggestedSemester": 1,
+        "rawRow": "CNS442 Computing and Communication Core T 3 3",
+        "source": "US6481004:study-plan-62",
+        "inImportedProgramme": true,
+        "reviewStatus": "candidate-human-review-required",
+        "enforceable": false,
+        "interpretation": "ideal-sequence-only-not-confirmed-offering"
+      }
+    ],
+    "prerequisiteCandidateIds": [],
+    "prerequisiteStatus": "not-established",
+    "prerequisiteDiagramSource": "US6481004:prerequisite-diagram",
+    "prerequisiteDiagramStatus": "blocked-code-scope-confirmation",
+    "industrialTrainingConditionsSource": null,
+    "contactHoursStatus": "not-established",
+    "offeringStatus": "not-provided",
+    "reviewStatus": "candidate-human-review-required",
+    "enforceable": false
+  }
+]

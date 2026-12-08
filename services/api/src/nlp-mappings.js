@@ -2,6 +2,9 @@ const { createHash } = require("node:crypto");
 const D = require("./domain");
 const cache = new Map();
 
+function inputVersion(role) {
+  return createHash('sha256').update(JSON.stringify({role:role.id,skills:role.skills.map(id=>D.catalog.skills.find(s=>s.id===id)),items:[...D.catalog.courses,...D.catalog.resources.filter(r=>!r.archived&&r.reviewStatus==='source-checked')].map(c=>[c.id,c.outcomes,c.version])})).digest('hex');
+}
 async function mappings(role, base) {
   const healthResponse = await fetch(base + "/health", {
     signal: AbortSignal.timeout(5000),
@@ -9,9 +12,9 @@ async function mappings(role, base) {
   if (!healthResponse.ok) throw Error("NLP unavailable");
   const configuration = await healthResponse.json();
   const skills = role.skills.map(id => D.catalog.skills.find(s => s.id === id));
-  const courses = D.catalog.courses;
+  const courses = [...D.catalog.courses, ...D.catalog.resources.filter(r => !r.archived && r.reviewStatus === 'source-checked' && r.outcomes?.length)];
   const key = createHash("sha256").update(JSON.stringify({
-    careerId: role.id, configuration, skills, courses: courses.map(c => [c.id, c.outcomes]),
+    careerId: role.id, configuration, skills, courses: courses.map(c => [c.id, c.outcomes, c.version]),
   })).digest("hex");
   if (!cache.has(key)) {
     const task = (async () => {
@@ -43,7 +46,7 @@ async function mappings(role, base) {
           return { ...match, skillId: skill.id };
         });
       }
-      return { careerId: role.id, version: key, configuration, courses: result, comparisons };
+      return { careerId: role.id, version: key, inputVersion:inputVersion(role), configuration, courses: result, comparisons };
     })();
     cache.set(key, task);
     try { await task; } catch (error) { cache.delete(key); throw error; }
@@ -52,4 +55,4 @@ async function mappings(role, base) {
   return structuredClone(await cache.get(key));
 }
 
-module.exports = { mappings };
+module.exports = { mappings, inputVersion };
