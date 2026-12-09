@@ -2,7 +2,7 @@
 
 This is laluan.ai, an existing USM course and career-skill planning app. Extend the established 18-use-case baseline; preserve useful work and saved student data.
 
-Delivery: **four human teammates**, **1 January 2027** deadline. Firebase Authentication, PostgreSQL and Gemini are required for the current demo. Local LLM migration is planned research until an agreed implementation task changes that scope. Use the Node version in `.node-version` and review current security advisories before delivery.
+Delivery: **four human teammates**, **1 January 2027** deadline. Firebase Authentication, PostgreSQL and Gemini are required for the current demo. Gemini is the sole LLM provider; local LLM integration has been removed. Use the Node version in `.node-version` and review current security advisories before delivery.
 
 ## Read first
 

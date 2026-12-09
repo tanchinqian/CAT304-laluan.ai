@@ -170,4 +170,4 @@ Complete requested work within scope, preserve the use-case baseline and report 
 
 ## Local-first planning update (4 December 2026)
 
-Learning-plan generation now supports a feature-flagged Ollama-first provider with Gemini fallback. Read docs/local-ai-setup.md before changing provider policy. Legacy local mode is a deterministic preview; auto mode uses the configured AI policy. Generation runs outside persistence transactions, and revision conflicts discard stale drafts. Provider metadata is optional workspace state. Dynamic occupational retrieval/extraction remains deferred; custom titles do not create sourced skill profiles.
+Learning-plan generation uses Gemini only. Configure GEMINI_API_KEY and GEMINI_MODEL as described in docs/setup.md. Legacy local mode is a deterministic preview; auto mode is a compatibility alias for Gemini. Generation runs outside persistence transactions, and revision conflicts discard stale drafts. Provider metadata is optional workspace state. Dynamic occupational retrieval/extraction remains deferred; custom titles do not create sourced skill profiles.

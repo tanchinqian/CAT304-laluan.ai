@@ -53,7 +53,6 @@ app.get("/api/health", async (_q, r) => {
   } catch { }
   r.json({
     api: true,
-    localProvider: await llm.health(),
     storage: store.pool ? "PostgreSQL" : "local files",
     nlp,
   });
@@ -206,7 +205,7 @@ async function generate(s, mode) {
     s.planNeedsUpdate = false;
     s.planCareerId = D.careerIdFor(s.profile);
     s.planGeneration = { ...result, activities: undefined, inputFingerprint: llm.fingerprint(s), careerProfileVersion: s.profile.careerProfileVersion || null, generatedAt: new Date().toISOString() };
-    s.planStatus = result.provider === "gemini" ? "Gemini plan — validated" : "Local AI plan — validated";
+    s.planStatus = "Gemini plan — validated";
   } catch {
     s.planStatus = "Awaiting refresh — AI generation failed or returned an invalid plan. Previous plan retained.";
   }

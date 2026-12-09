@@ -14,7 +14,7 @@ The catalogue has 47 courses from the three USM 2026/27 programmes. This Hz inte
 | `services/api/src/catalogue.json`, `data/usm` | Runtime catalogue and handbook provenance |
 | `database`, `docker-compose.yml` | PostgreSQL 16 schema and local database container |
 
-Firebase Authentication provides identity. Gemini generates validated plans. Both are required for the **1 January 2027** demo. The runtime also supports development identity and a local preview for isolated checks. A future local LLM migration is planned; no replacement is implemented yet. PostgreSQL stores student workspaces as JSONB; development can use local files instead.
+Firebase Authentication provides identity. Gemini generates validated plans. Both are required for the **1 January 2027** demo. The runtime also supports development identity and a local preview for isolated checks. Gemini is the sole LLM provider. PostgreSQL stores student workspaces as JSONB; development can use local files instead.
 
 ## First setup (Windows PowerShell)
 

@@ -1,12 +1,17 @@
 # Project progress
 
+## Gemini-only cleanup — 9 December 2026
+
+Task / human owner / branch: remove local LLM integration / Elson / `elson`. Claimed before editing; only this worktree is active and the existing untracked local-LLM research plan is preserved. User authorises Gemini-only generation. Shared interface effects: provider policy becomes Gemini; local readiness/fallback fields are retired, `auto` remains a compatibility alias for Gemini and deterministic development preview remains available. No schema, dependency or student-data changes. Removed Ollama adapter, Compose service/volume declaration, local setup and smoke/benchmark scripts; Gemini-only runtime ignores legacy local environment flags. Checks: API tests 46 passed, 1 skipped, 0 failed (disposable localhost servers needed sandbox escalation); web TypeScript/production build passed; diff whitespace check passed. Node available in this session is 26.9.0 rather than pinned 24.23.0. Gemini mocked; no live Firebase/PostgreSQL/Gemini calls or browser interaction. NLP catalogue tests: 4 passed. NLP implementation unchanged. No commit/push, installed-model deletion or local-service shutdown. Teammates: restart API, configure Gemini key/model; no Ollama required.
+
+
 Last updated **6 December 2026 (Asia/Singapore)**. Latest work adds shared career-title normalisation, official-source retrieval, PostgreSQL profile caching and human review. Earlier planning/security checks are retained below. No local LLM migration, commit or push was performed for these changes.
 
 ## Current state
 
 - **Hz merge update:** main's two commits are integrated with conflict choices favouring Hz. Active catalogue now contains **30 careers and 31 canonical skill concepts**. Expanded profile claims are not source-verified by this merge. Hz's career UI and Gemini fallback are retained alongside main's NLP mapping, timetable, documentation and security updates. Earlier two-profile descriptions below refer to the previous main baseline.
 
-- Confirmed planning update: **four teammates**, deadline **1 January 2027** (year inferred from the current December 2026 date). Firebase and Gemini are required for the present demo. A local LLM migration is planned, not implemented.
+- Confirmed planning update: **four teammates**, deadline **1 January 2027** (year inferred from the current December 2026 date). Firebase and Gemini are required for the present demo. Gemini-only generation confirmed on 9 December; local LLM migration cancelled.
 - Runtime/security maintenance complete: installed official **Node 24.23.0 LTS / npm 11.21.3**, pinned `.node-version`, patched transitive `websocket-driver` **0.8.0 → 0.8.3**, and upgraded project-environment pip **25.2 → 26.3**. No API/state/schema changes. See [security review](docs/SECURITY.md) for official sources and audit scope.
 
 - Existing React/Express/Python app implements academic profiles, sourced NLP analysis, recommendations, plan/activity tracking, dashboard/progress and timetable editing. The 18-use-case baseline remains in `agent.md`.
@@ -27,7 +32,7 @@ Names are not supplied. A/B/C/D are proposed human owners for the confirmed four
 | T05 timetable accessibility | B | After T02, verify both axes and keyboard/mobile interactions. |
 | T06 sourced journey runner | D, verification/live services | After T01/T03/T07, make the actual-catalogue check reproducible in tracked code. |
 | T07 required live-service verification | D | First: verify Firebase identity isolation, PostgreSQL persistence and bounded Gemini generation; prepare alongside T01. |
-| T08 local LLM evaluation | C | After T03 and core blockers, assess hardware/licence/latency/structured output; keep Gemini working. No migration implemented yet. |
+| T08 local LLM evaluation | C | Cancelled by Elson on 9 December; Gemini-only generation. |
 
 Expected behaviour, checks, dependencies, branches, overlaps and dated delivery checkpoints are in [docs/COLLABORATION.md](docs/COLLABORATION.md). Owners record actual names, branch/worktree and evidence here. Runtime/security changes were flagged above; no response/state/schema changes are proposed. Local LLM implementation requires a separate contract/dependency review.
 

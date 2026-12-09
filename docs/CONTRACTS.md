@@ -247,3 +247,7 @@ identity, timetable, semester, study availability, saved activities, completion 
 and quiz history. Existing saved learning may still appear as personal draft learning;
 this is not an account/workspace deletion. The UI resets unsaved result drafts only
 on a successful response; cancellation or a failed/stale reset preserves saved data.
+
+### Gemini-only generation (9 December 2026)
+
+Gemini is the sole LLM provider. `/api/plan` mode `gemini` generates with Gemini; `auto` remains a compatibility alias, and `local` remains the deterministic development preview. Config capability `providerPolicy` is `gemini`; `generationConfigured` requires both Gemini key and model. Local readiness and local-first flags are retired. Previously saved provider metadata and plans remain readable without migration. Generation validation, bounded retries, revision checks and previous-plan preservation remain in place.
