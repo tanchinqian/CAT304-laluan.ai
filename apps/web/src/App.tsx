@@ -192,7 +192,6 @@ const tabs = [
   "Skill-Gap Analysis",
   "Recommendations",
   "Learning Plan",
-  "My Semester Timetable",
 ];
 const icons = [
   "overview",
@@ -200,7 +199,6 @@ const icons = [
   "analysis",
   "recommendations",
   "plan",
-  "calendar",
 ] as const;
 const tabSketches: SketchVariant[] = [
   "compass",
@@ -208,7 +206,13 @@ const tabSketches: SketchVariant[] = [
   "magnifying",
   "compass",
   "roadmap",
-  "skilltree",
+];
+const tabSubtitles = [
+  "Track your career readiness, active learning, and semester checks at a glance.",
+  "Manage your USM programme, completed courses, target career, and weekly semester timetable.",
+  "Compare your completed USM course outcomes against your target career’s required skills.",
+  "Filter USM electives and free external resources ranked by the missing skills they cover.",
+  "Set weekly study capacity, follow your roadmap, and track learning progress.",
 ];
 const weekdays = [
   "Monday",
@@ -352,8 +356,16 @@ export default function App() {
     setSessionError("");
   }, [tab]);
   useEffect(() => {
-    if (sessionFormOpen && tab === tabs[5]) sessionCourse.current?.focus({preventScroll: true});
+    if (sessionFormOpen && tab === tabs[1]) sessionCourse.current?.focus({preventScroll: true});
   }, [sessionFormOpen, tab]);
+  function openTimetable() {
+    setTab(tabs[1]);
+    window.setTimeout(() => {
+      document
+        .getElementById("semester-timetable")
+        ?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 60);
+  }
   useEffect(() => {
     if (!message || failed || toastPaused || busy) return;
     const timer = window.setTimeout(() => setMessage(""), 5500);
@@ -1069,12 +1081,15 @@ export default function App() {
                     {tab}
                   </h1>
                 </div>
-                <p>
+                <p className="page-meta">
                   {savedProgramme?.name ||
                     state.profile.programme ||
                     "Programme not selected"}
                   <span className="meta-separator">/</span>
                   {state.semester}
+                </p>
+                <p className="page-subtitle">
+                  {tabSubtitles[tabs.indexOf(tab)]}
                 </p>
               </div>
               <div className="header-actions">
@@ -1155,20 +1170,6 @@ export default function App() {
                     Generate learning plan <Icon name="plan" />
                   </button>
                 )}
-                {tab === tabs[5] && (
-                  <button
-                    className="button button-primary"
-                    disabled={busy}
-                    onClick={() =>
-                      void action("/api/timetable", "PUT", {
-                        semester,
-                        timetable: sessions,
-                      })
-                    }
-                  >
-                    Save timetable & check conflicts
-                  </button>
-                )}
               </div>
             </header>
             {state.profile.comparisonCareerId && role && <section className="panel comparison-context">
@@ -1195,8 +1196,81 @@ export default function App() {
                 </div>
               </section>
             )}
-            {tab === tabs[0] && (
+            {tab === tabs[0] && (() => {
+              const setupStepsDone = [
+                Boolean(state.profile.programme && state.profile.courses.length),
+                Boolean(effectiveCareerId || state.profile.careerTitle),
+                Boolean(a),
+                Boolean(planIds.length),
+              ].filter(Boolean).length;
+              return (
               <>
+                <details
+                  className="panel getting-started sketch-host"
+                  open={setupStepsDone < 4}
+                  aria-label="Getting started checklist"
+                >
+                  <summary className="getting-started-summary">
+                    <div>
+                      <h2>Getting started</h2>
+                      <span className="muted">
+                        {setupStepsDone === 4
+                          ? "All 4 workspace setup steps are complete."
+                          : "Follow these steps to set up your USM profile, skill analysis, and learning plan."}
+                      </span>
+                    </div>
+                    <span className={`badge ${setupStepsDone === 4 ? "badge-success" : ""}`}>
+                      {setupStepsDone} / 4 ready
+                    </span>
+                  </summary>
+                  <BackgroundSketch
+                    variant="notebook"
+                    placement="bottom-right"
+                    className="bg-sketch--soft"
+                  />
+                  <ol className="getting-started-steps">
+                    <li className={state.profile.programme && state.profile.courses.length ? "is-done" : ""}>
+                      <span className="step-num">1</span>
+                      <div>
+                        <strong>Set programme, courses & timetable</strong>
+                        <p>Choose your USM programme, completed courses, and weekly classes.</p>
+                      </div>
+                      <button type="button" className="button button-quiet step-action" onClick={() => setTab(tabs[1])}>
+                        Academic Profile <Icon name="arrow" />
+                      </button>
+                    </li>
+                    <li className={effectiveCareerId || state.profile.careerTitle ? "is-done" : ""}>
+                      <span className="step-num">2</span>
+                      <div>
+                        <strong>Choose target career</strong>
+                        <p>Pick a Malaysian ICT profile or search for a related role.</p>
+                      </div>
+                      <button type="button" className="button button-quiet step-action" onClick={() => setTab(tabs[1])}>
+                        Set career <Icon name="arrow" />
+                      </button>
+                    </li>
+                    <li className={a ? "is-done" : ""}>
+                      <span className="step-num">3</span>
+                      <div>
+                        <strong>Run skill-gap analysis</strong>
+                        <p>Match your completed course outcomes against career skills.</p>
+                      </div>
+                      <button type="button" className="button button-quiet step-action" onClick={() => setTab(tabs[2])}>
+                        Analyse skills <Icon name="arrow" />
+                      </button>
+                    </li>
+                    <li className={planIds.length ? "is-done" : ""}>
+                      <span className="step-num">4</span>
+                      <div>
+                        <strong>Build learning plan</strong>
+                        <p>Add electives or external resources and schedule your study weeks.</p>
+                      </div>
+                      <button type="button" className="button button-quiet step-action" onClick={() => setTab(tabs[4])}>
+                        Learning Plan <Icon name="arrow" />
+                      </button>
+                    </li>
+                  </ol>
+                </details>
                 <section
                   className="summary-strip panel"
                   aria-label="Learning summary"
@@ -1461,6 +1535,48 @@ export default function App() {
                         </details>
                       )}
                     </section>
+                    <section className="panel sketch-host">
+                      <BackgroundSketch
+                        variant="skilltree"
+                        placement="bottom-right"
+                      />
+                      <div className="panel-heading">
+                        <h2>Semester checks</h2>
+                        <Icon name="calendar" />
+                      </div>
+                      <p>
+                        {state.timetable.length} saved{" "}
+                        {state.timetable.length === 1 ? "session" : "sessions"}{" "}
+                        · {uncheckedCourses.length}{" "}
+                        {uncheckedCourses.length === 1
+                          ? "recommendation"
+                          : "recommendations"}{" "}
+                        unchecked
+                      </p>
+                      <details className="resource-details">
+                        <summary>
+                          Timetable checks for recommended courses
+                        </summary>
+                        {courseChecks.map((x) => (
+                          <div className="check-result" key={x.id}>
+                            <strong>{x.name}</strong>
+                            {x.eligibility && <details><summary>{x.eligibility.status === 'eligible' ? 'Eligibility checked' : x.eligibility.status === 'ineligible' ? 'Not eligible' : 'Eligibility needs checking'}</summary><ul>{x.eligibility.reasons.map(reason=><li key={reason}>{reason}</li>)}</ul></details>}
+                            <p>{x.recommendationReason} {x.kind === 'course' ? `${x.category || 'Course'} · ${x.credits} credits · ${(x.credits || 0)*40} total SLT hours` : x.cost === 'free' ? 'Free learning' : 'Check provider pricing'}</p>
+                            {warnings(x.conflicts)}
+                          </div>
+                        ))}
+                        {!courseChecks.length && (
+                          <p>No recommended course sessions to check.</p>
+                        )}
+                      </details>
+                      <button
+                        type="button"
+                        className="button button-quiet"
+                        onClick={openTimetable}
+                      >
+                        View timetable <Icon name="arrow" />
+                      </button>
+                    </section>
                   </div>
                   <div className="side-column">
                     <section className="panel readiness-panel sketch-host">
@@ -1569,52 +1685,13 @@ export default function App() {
                         Counts activities you mark completed this week.
                       </p>
                     </section>
-                    <section className="panel sketch-host">
-                      <BackgroundSketch
-                        variant="skilltree"
-                        placement="bottom-right"
-                      />
-                      <div className="panel-heading">
-                        <h2>Semester checks</h2>
-                        <Icon name="calendar" />
-                      </div>
-                      <p>
-                        {state.timetable.length} saved{" "}
-                        {state.timetable.length === 1 ? "session" : "sessions"}{" "}
-                        · {uncheckedCourses.length}{" "}
-                        {uncheckedCourses.length === 1
-                          ? "recommendation"
-                          : "recommendations"}{" "}
-                        unchecked
-                      </p>
-                      <details className="resource-details">
-                        <summary>
-                          Timetable checks for recommended courses
-                        </summary>
-                        {courseChecks.map((x) => (
-                          <div className="check-result" key={x.id}>
-                            <strong>{x.name}</strong>
-                            {x.eligibility && <details><summary>{x.eligibility.status === 'eligible' ? 'Eligibility checked' : x.eligibility.status === 'ineligible' ? 'Not eligible' : 'Eligibility needs checking'}</summary><ul>{x.eligibility.reasons.map(reason=><li key={reason}>{reason}</li>)}</ul></details>}
-                            <p>{x.recommendationReason} {x.kind === 'course' ? `${x.category || 'Course'} · ${x.credits} credits · ${(x.credits || 0)*40} total SLT hours` : x.cost === 'free' ? 'Free learning' : 'Check provider pricing'}</p>
-                            {warnings(x.conflicts)}
-                          </div>
-                        ))}
-                        {!courseChecks.length && (
-                          <p>No recommended course sessions to check.</p>
-                        )}
-                      </details>
-                      <button
-                        className="button button-quiet"
-                        onClick={() => setTab(tabs[5])}
-                      >
-                        View timetable <Icon name="arrow" />
-                      </button>
-                    </section>
                   </div>
                 </div>
               </>
-            )}
+              );
+            })()}
             {tab === tabs[1] && (
+              <>
               <form
                 id="academic-profile"
                 onSubmit={(e) => {
@@ -1632,7 +1709,8 @@ export default function App() {
                     </p>
                   </div>
                 )}
-                <div className="equal-grid academic-context-grid">
+                <div className="profile-columns">
+                  <div className="profile-column">
                   <section className="panel sketch-host">
                     <BackgroundSketch variant="books" placement="bottom-right" />
                     <div className="panel-heading">
@@ -1682,7 +1760,7 @@ export default function App() {
                         )}
                       </label>
                       <label>
-                        Year of study
+                        Current year of study
                         <select
                           value={profile.year}
                           onChange={(e) =>
@@ -1700,6 +1778,169 @@ export default function App() {
                       selection.
                     </p>
                   </section>
+                  <section className="panel">
+                    <div className="panel-heading">
+                      <h2>Completed courses</h2>
+                      <span className="badge">
+                        {profile.courses.length} selected
+                      </span>
+                    </div>
+                    <div className="equal-grid course-selection-grid">
+                      <div>
+                        <p className="field-description">
+                          Choose courses you have already completed.
+                        </p>
+                        {!!catalog.programmes?.length && !profile.programme && (
+                          <p className="inline-warning">
+                            Select your programme to see its courses.
+                          </p>
+                        )}
+                        <label>
+                          Completed in
+                          <select value={selectedYear} onChange={(e) => setPickerYear(e.target.value)}>
+                            {studyYears.map(y => <option key={y} value={y}>Year {y}</option>)}
+                          </select>
+                        </label>
+                        <details
+                          className="course-picker"
+                          ref={picker}
+                          onToggle={(e) => {
+                            if (!e.currentTarget.open) setSearch("");
+                          }}
+                          onKeyDown={(e) => {
+                            if (e.key === "Escape") {
+                              e.currentTarget.open = false;
+                              e.currentTarget.querySelector("summary")?.focus();
+                            }
+                          }}
+                        >
+                          <summary>
+                            {profile.courses.length
+                              ? `${profile.courses.length} ${profile.courses.length === 1 ? "course" : "courses"} selected`
+                              : "Select completed courses"}
+                          </summary>
+                          <div className="course-picker-panel">
+                            <label>
+                              Search course code or name
+                              <div className="search-field">
+                                <Icon name="search" />
+                                <input
+                                  type="search"
+                                  value={search}
+                                  onKeyDown={(e) => {
+                                    if (e.key === "Enter") e.preventDefault();
+                                  }}
+                                  onChange={(e) => setSearch(e.target.value)}
+                                />
+                              </div>
+                            </label>
+                            <div className="course-list">
+                              {!courseOptions.length && (
+                                <p>
+                                  No courses found.{" "}
+                                  {profile.programme ||
+                                    !catalog.programmes?.length
+                                    ? "Try another code or name."
+                                    : "Select your programme first."}
+                                </p>
+                              )}
+                              {courseOptions.map((x) => (
+                                <label className="check-row" key={x.id}>
+                                  <input
+                                    type="checkbox"
+                                    checked={profile.courses.includes(x.id)}
+                                    onChange={(e) =>
+                                      setProfile(changeCourses(
+                                        e.target.checked ? [...profile.courses, x.id] : profile.courses.filter(id => id !== x.id),
+                                        e.target.checked ? {...profile.courseYears, [x.id]: selectedYear} : profile.courseYears,
+                                      ))
+                                    }
+                                  />
+                                  <span>
+                                    <strong>{x.id}</strong> {x.name}
+                                    {catalog.programmes?.length && (
+                                      <small>
+                                        {programme?.requirements
+                                          .find((r) => r.courseId === x.id)
+                                          ?.category.replace(
+                                            "field-elective",
+                                            "field elective",
+                                          )}{" "}
+                                        · {x.credits} credits
+                                      </small>
+                                    )}
+                                  </span>
+                                </label>
+                              ))}
+                            </div>
+                            <button
+                              type="button"
+                              className="button button-secondary"
+                              onClick={() => {
+                                if (picker.current) {
+                                  picker.current.open = false;
+                                  picker.current
+                                    .querySelector("summary")
+                                    ?.focus();
+                                }
+                              }}
+                            >
+                              Done
+                            </button>
+                          </div>
+                        </details>
+                        <p className="panel-note">
+                          Shared course selections are retained when you change
+                          programme.
+                        </p>
+                      </div>
+                      <div
+                        className="selected-courses"
+                        aria-label="Selected completed courses"
+                      >
+                        {profile.courses.length ? (
+                          [...new Set([...Object.values(profile.courseYears || {}).sort(), ""])].map(year => {
+                            const ids = profile.courses.filter(id => (profile.courseYears?.[id] || "") === year);
+                            if (!ids.length) return null;
+                            return (
+                              <section key={year}>
+                                <h3>{year ? `Year ${year}` : "Year unspecified"}</h3>
+                                {ids.map(id => (
+                                  <div className="selected-course" key={id}>
+                                    <div>
+                                      <strong>{id}</strong>
+                                      <span>{item(id)?.name || "Course unavailable"}</span>
+                                      <select aria-label={`Completion year for ${id}`} value={year}
+                                        onChange={e => setProfile(changeCourses(profile.courses, { ...profile.courseYears, [id]: e.target.value }))}>
+                                        {!year && <option value="">Year unspecified</option>}
+                                        {year && !studyYears.includes(year) && <option value={year}>Year {year} (choose an earlier year)</option>}
+                                        {studyYears.map(y => <option key={y} value={y}>Year {y}</option>)}
+                                      </select>
+                                    </div>
+                                    <button type="button" className="icon-button" aria-label={`Remove ${id}`}
+                                      onClick={() => setProfile(changeCourses(profile.courses.filter(x => x !== id)))}>
+                                      <Icon name="close" />
+                                    </button>
+                                  </div>
+                                ))}
+                              </section>
+                            );
+                          })
+                        ) : (
+                          <div className="empty-state compact">
+                            <Icon name="profile" />
+                            <p>Your selected courses will appear here.</p>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                    <p className="panel-note">
+                      {profile.courses.length} selected. Saving replaces your
+                      previous course selections.
+                    </p>
+                  </section>
+                  </div>
+                  <div className="profile-column">
                   <section className="panel">
                     <div className="panel-heading">
                       <h2>Career direction</h2>
@@ -1796,173 +2037,331 @@ export default function App() {
                       </div>
                     )}
                   </section>
-                </div>
-                {profileDetailsDirty&&<p className="panel-note">Save changes to your programme, year or career before saving results.</p>}
-                <div className="equal-grid academic-records-grid">
-                <section className="panel">
-                  <div className="panel-heading">
-                    <h2>Completed courses</h2>
-                    <span className="badge">
-                      {profile.courses.length} selected
-                    </span>
+                  {profileDetailsDirty && (
+                    <p className="inline-warning">
+                      Save changes to your programme, year or career before saving results.
+                    </p>
+                  )}
+                  <LearningPlanning key={`results-${state.profile.programme}-${profileResetVersion}`} section="records" onDirtyChange={reportLearningDirty} data={state} courses={[...catalog.courses,...catalog.resources]} completed={profile.courses} activities={state.activities} busy={busy || profileDetailsDirty} save={(path,method,body)=>action(path,method,{...body,selection:{courses:profile.courses,courseYears:profile.courseYears}})} read={request}/>
                   </div>
-                  <div className="equal-grid course-selection-grid">
-                    <div>
-                      <p className="field-description">
-                        Choose courses you have already completed.
-                      </p>
-                      {!!catalog.programmes?.length && !profile.programme && (
-                        <p className="inline-warning">
-                          Select your programme to see its courses.
-                        </p>
-                      )}
-                      <label>
-                        Completed in
-                        <select value={selectedYear} onChange={(e) => setPickerYear(e.target.value)}>
-                          {studyYears.map(y => <option key={y} value={y}>Year {y}</option>)}
-                        </select>
-                      </label>
-                      <details
-                        className="course-picker"
-                        ref={picker}
-                        onToggle={(e) => {
-                          if (!e.currentTarget.open) setSearch("");
-                        }}
-                        onKeyDown={(e) => {
-                          if (e.key === "Escape") {
-                            e.currentTarget.open = false;
-                            e.currentTarget.querySelector("summary")?.focus();
-                          }
-                        }}
-                      >
-                        <summary>
-                          {profile.courses.length
-                            ? `${profile.courses.length} ${profile.courses.length === 1 ? "course" : "courses"} selected`
-                            : "Select completed courses"}
-                        </summary>
-                        <div className="course-picker-panel">
-                          <label>
-                            Search course code or name
-                            <div className="search-field">
-                              <Icon name="search" />
-                              <input
-                                type="search"
-                                value={search}
-                                onKeyDown={(e) => {
-                                  if (e.key === "Enter") e.preventDefault();
-                                }}
-                                onChange={(e) => setSearch(e.target.value)}
-                              />
-                            </div>
-                          </label>
-                          <div className="course-list">
-                            {!courseOptions.length && (
-                              <p>
-                                No courses found.{" "}
-                                {profile.programme ||
-                                  !catalog.programmes?.length
-                                  ? "Try another code or name."
-                                  : "Select your programme first."}
-                              </p>
-                            )}
-                            {courseOptions.map((x) => (
-                              <label className="check-row" key={x.id}>
-                                <input
-                                  type="checkbox"
-                                  checked={profile.courses.includes(x.id)}
-                                  onChange={(e) =>
-                                    setProfile(changeCourses(
-                                      e.target.checked ? [...profile.courses, x.id] : profile.courses.filter(id => id !== x.id),
-                                      e.target.checked ? {...profile.courseYears, [x.id]: selectedYear} : profile.courseYears,
-                                    ))
-                                  }
-                                />
-                                <span>
-                                  <strong>{x.id}</strong> {x.name}
-                                  {catalog.programmes?.length && (
-                                    <small>
-                                      {programme?.requirements
-                                        .find((r) => r.courseId === x.id)
-                                        ?.category.replace(
-                                          "field-elective",
-                                          "field elective",
-                                        )}{" "}
-                                      · {x.credits} credits
-                                    </small>
-                                  )}
-                                </span>
-                              </label>
-                            ))}
-                          </div>
-                          <button
-                            type="button"
-                            className="button button-secondary"
-                            onClick={() => {
-                              if (picker.current) {
-                                picker.current.open = false;
-                                picker.current
-                                  .querySelector("summary")
-                                  ?.focus();
-                              }
-                            }}
-                          >
-                            Done
-                          </button>
-                        </div>
-                      </details>
-                      <p className="panel-note">
-                        Shared course selections are retained when you change
-                        programme.
-                      </p>
-                    </div>
-                    <div
-                      className="selected-courses"
-                      aria-label="Selected completed courses"
-                    >
-                      {profile.courses.length ? (
-                        [...new Set([...Object.values(profile.courseYears || {}).sort(), ""])].map(year => {
-                          const ids = profile.courses.filter(id => (profile.courseYears?.[id] || "") === year);
-                          if (!ids.length) return null;
-                          return (
-                            <section key={year}>
-                              <h3>{year ? `Year ${year}` : "Year unspecified"}</h3>
-                              {ids.map(id => (
-                                <div className="selected-course" key={id}>
-                                  <div>
-                                    <strong>{id}</strong>
-                                    <span>{item(id)?.name || "Course unavailable"}</span>
-                                    <select aria-label={`Completion year for ${id}`} value={year}
-                                      onChange={e => setProfile(changeCourses(profile.courses, { ...profile.courseYears, [id]: e.target.value }))}>
-                                      {!year && <option value="">Year unspecified</option>}
-                                      {year && !studyYears.includes(year) && <option value={year}>Year {year} (choose an earlier year)</option>}
-                                      {studyYears.map(y => <option key={y} value={y}>Year {y}</option>)}
-                                    </select>
-                                  </div>
-                                  <button type="button" className="icon-button" aria-label={`Remove ${id}`}
-                                    onClick={() => setProfile(changeCourses(profile.courses.filter(x => x !== id)))}>
-                                    <Icon name="close" />
-                                  </button>
-                                </div>
-                              ))}
-                            </section>
-                          );
-                        })
-                      ) : (
-                        <div className="empty-state compact">
-                          <Icon name="profile" />
-                          <p>Your selected courses will appear here.</p>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                  <p className="panel-note">
-                    {profile.courses.length} selected. Saving replaces your
-                    previous course selections.
-                  </p>
-                </section>
-                <LearningPlanning key={`results-${state.profile.programme}-${profileResetVersion}`} section="records" onDirtyChange={reportLearningDirty} data={state} courses={[...catalog.courses,...catalog.resources]} completed={profile.courses} activities={state.activities} busy={busy || profileDetailsDirty} save={(path,method,body)=>action(path,method,{...body,selection:{courses:profile.courses,courseYears:profile.courseYears}})} read={request}/>
                 </div>
               </form>
+              <section
+                id="semester-timetable"
+                className="timetable-section"
+                aria-labelledby="semester-timetable-heading"
+              >
+                <div className="section-divider-heading">
+                  <div>
+                    <h2 id="semester-timetable-heading">
+                      <Icon name="calendar" /> My Semester Timetable
+                    </h2>
+                    <p className="panel-note">
+                      Add your weekly classes for {semester} to automatically check recommended USM electives for clashes.
+                    </p>
+                  </div>
+                </div>
+                <section className="panel timetable-toolbar">
+                  <label className="inline-label">
+                    Semester
+                    <input
+                      value={semester}
+                      maxLength={30}
+                      onChange={(e) => setSemester(e.target.value)}
+                    />
+                  </label>
+                  <div className="actions">
+                    <span
+                      className={`save-state ${timetableDirty ? "unsaved" : ""}`}
+                    >
+                      {timetableDirty
+                        ? "Unsaved timetable changes"
+                        : `${sessions.length} saved ${sessions.length === 1 ? "session" : "sessions"}`}
+                    </span>
+                    <div className="segmented" aria-label="Timetable view">
+                      <button
+                        type="button"
+                        aria-pressed={timetableView === "week"}
+                        onClick={() => setTimetableView("week")}
+                      >
+                        Week
+                      </button>
+                      <button
+                        type="button"
+                        aria-pressed={timetableView === "list"}
+                        onClick={() => setTimetableView("list")}
+                      >
+                        List
+                      </button>
+                    </div>
+                    <button
+                      type="button"
+                      className="button button-secondary"
+                      ref={sessionAdd}
+                      onClick={() => openSession()}
+                    >
+                      <Icon name="plus" />
+                      Add session
+                    </button>
+                    <button
+                      type="button"
+                      className="button button-primary"
+                      disabled={busy}
+                      onClick={() =>
+                        void action("/api/timetable", "PUT", {
+                          semester,
+                          timetable: sessions,
+                        })
+                      }
+                    >
+                      Save timetable & check conflicts
+                    </button>
+                  </div>
+                </section>
+                <TimetableCourseChecklist
+                  courses={catalog.courses.filter(course => timetableYearCourses.has(course.id) ||
+                    (!state.profile.courses.includes(course.id) && state.activities[course.id] !== "Completed" &&
+                    (Object.hasOwn(state.activities, course.id) || ((!state.planCareerId || state.planCareerId === effectiveCareerId) && state.plan.some(row => row.id === course.id)))))
+                    .map(course => ({...course,yearSuggested:timetableYearCourses.has(course.id)}))}
+                  year={state.profile.year}
+                  programme={savedProgramme?.name || state.profile.programme}
+                  sessions={sessions}
+                  saved={state.timetable.map(row => ({...row, semester:row.semester || state.semester}))}
+                  semester={semester}
+                  onAdd={id => { openSession(); setEntry({...blankSession(),course:id,start:"",end:""}); }}
+                />
+                {sessionFormOpen && (
+                  <section className="panel session-editor session-popover" role="dialog" aria-label="Session editor"
+                    style={sessionPosition}
+                    onKeyDown={event => { if (event.key === "Escape") closeSession(); }}>
+                    <div className="panel-heading">
+                      <h2>
+                        {editingSession === null
+                          ? "Add a weekly session"
+                          : "Edit weekly session"}
+                      </h2>
+                      <button
+                        type="button"
+                        className="icon-button"
+                        aria-label="Close session editor"
+                        onClick={closeSession}
+                      >
+                        <Icon name="close" />
+                      </button>
+                    </div>
+                    <form className="session-form" onSubmit={saveSession}>
+                      <label>
+                        Course
+                        <input
+                          ref={sessionCourse}
+                          aria-label="Course"
+                          required
+                          list="timetable-courses"
+                          maxLength={100}
+                          value={entry.course}
+                          onChange={(e) =>
+                            setEntry({ ...entry, course: e.target.value })
+                          }
+                        />
+                        <datalist id="timetable-courses">
+                          {catalog.courses.map((x) => (
+                            <option key={x.id} value={x.id}>
+                              {x.name}
+                            </option>
+                          ))}
+                        </datalist>
+                      </label>
+                      <label>
+                        Class group
+                        <input
+                          maxLength={30}
+                          value={entry.group}
+                          onChange={(e) =>
+                            setEntry({ ...entry, group: e.target.value })
+                          }
+                        />
+                      </label>
+                      <label>
+                        Day
+                        <select
+                          value={entry.day}
+                          onChange={(e) =>
+                            setEntry({ ...entry, day: e.target.value })
+                          }
+                        >
+                          {weekdays.map((day) => (
+                            <option key={day}>{day}</option>
+                          ))}
+                        </select>
+                      </label>
+                      <label>
+                        Start
+                        <input
+                          type="time"
+                          required
+                          value={entry.start}
+                          onChange={(e) =>
+                            setEntry({ ...entry, start: e.target.value })
+                          }
+                        />
+                      </label>
+                      <label>
+                        End
+                        <input
+                          type="time"
+                          required
+                          aria-invalid={!!sessionError}
+                          aria-describedby={
+                            sessionError ? "session-error" : undefined
+                          }
+                          value={entry.end}
+                          onChange={(e) =>
+                            setEntry({ ...entry, end: e.target.value })
+                          }
+                        />
+                      </label>
+                      {sessionError && (
+                        <p
+                          id="session-error"
+                          className="field-error"
+                          role="alert"
+                        >
+                          {sessionError}
+                        </p>
+                      )}
+                      <div className="actions">
+                        <button className="button button-secondary">
+                          {editingSession === null
+                            ? "Add to timetable"
+                            : "Update session"}
+                        </button>
+                        <button
+                          type="button"
+                          className="button button-quiet"
+                          onClick={closeSession}
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    </form>
+                    <p className="panel-note">
+                      Enter lectures, tutorials and labs separately. Save the
+                      timetable to apply your edits and check recommendations.
+                    </p>
+                  </section>
+                )}
+                <div className="timetable-layout">
+                  <section className="panel sketch-host">
+                    <BackgroundSketch
+                      variant="skilltree"
+                      placement="top-right"
+                    />
+                    <div className="panel-heading">
+                      <h2>Weekly schedule</h2>
+                      <span className="badge">
+                        {sessions.length}{" "}
+                        {sessions.length === 1 ? "session" : "sessions"}
+                      </span>
+                    </div>
+                    {!sessions.length && (
+                      <div className="timetable-empty-hint">
+                        <Icon name="calendar" />
+                        <p>
+                          Add your current semester classes to automatically detect clashes with recommended USM electives.
+                        </p>
+                      </div>
+                    )}
+                    {timetableView === "week" ? (
+                      <TimetableGrid
+                        sessions={sessions}
+                        onEdit={openSession}
+                        onSelect={(range, anchor) => {
+                          openSession(null, anchor);
+                          setEntry({ ...blankSession(), ...range });
+                        }}
+                      />
+                    ) : !sessions.length ? (
+                      <p className="muted">Switch to Week view or click Add session to enter your first class.</p>
+                    ) : (
+                      <ul className="session-list">
+                        {sessions.map((s, i) => (
+                          <li key={i}>
+                            <div className="session-day">
+                              <strong>{s.day.slice(0, 3)}</strong>
+                              <span>{s.start}</span>
+                            </div>
+                            <div className="session-description">
+                              <strong>{s.course}</strong>
+                              <span>
+                                Group {s.group || "—"} · {s.start}–{s.end}
+                              </span>
+                            </div>
+                            <div className="session-actions">
+                              <button
+                                type="button"
+                                className="button button-quiet"
+                                aria-label={`Edit session ${i + 1}`}
+                                onClick={() => openSession(i)}
+                              >
+                                Edit
+                              </button>
+                              <button
+                                type="button"
+                                className="button button-quiet"
+                                aria-label={`Remove session ${i + 1}`}
+                                onClick={() =>
+                                  setSessions(
+                                    sessions.filter((_, j) => j !== i),
+                                  )
+                                }
+                              >
+                                Remove
+                              </button>
+                            </div>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </section>
+                  <section className="panel sketch-host">
+                    <BackgroundSketch
+                      variant="deskclock"
+                      placement="bottom-right"
+                    />
+                    <div className="panel-heading">
+                      <h2>Recommendation checks</h2>
+                      <span className="badge">
+                        {conflictingCourses.length} conflicts
+                      </span>
+                    </div>
+                    <p className="panel-note">
+                      Checks use saved sessions and known course groups.
+                      Adjacent sessions do not clash.
+                    </p>
+                    {timetableDirty && (
+                      <p className="inline-warning">
+                        Save your timetable to update these checks.
+                      </p>
+                    )}
+                    {courseChecks.map((x) => (
+                      <div className="check-result" key={x.id}>
+                        <h3>{x.name}</h3>
+                        {warnings(x.conflicts)}
+                      </div>
+                    ))}
+                    {!courseChecks.length && (
+                      <div className="empty-state compact">
+                        <Icon name="clock" />
+                        <p>
+                          No recommended courses to check yet. Courses without
+                          published sessions remain unchecked.
+                        </p>
+                      </div>
+                    )}
+                  </section>
+                </div>
+              </section>
+              </>
             )}
             {tab === tabs[2] && (
               <>
@@ -2124,7 +2523,7 @@ export default function App() {
                         View recommendations <Icon name="arrow" />
                       </button>
                     </section>
-                    <div className="equal-grid">
+                    <div className="equal-grid skills-comparison-grid">
                       <section className="panel sketch-host">
                         <BackgroundSketch
                           variant="graduation"
@@ -2218,6 +2617,21 @@ export default function App() {
                             </div>
                           </details>
                         ))}
+                        {a.missing.length > 0 && (
+                          <div className="panel-footer-action">
+                            <button
+                              type="button"
+                              className="button button-quiet"
+                              onClick={() => {
+                                setResourceSkill("");
+                                setTab(tabs[3]);
+                              }}
+                            >
+                              View recommendations for missing skills{" "}
+                              <Icon name="arrow" />
+                            </button>
+                          </div>
+                        )}
                       </section>
                     </div>
                   </>
@@ -2227,53 +2641,147 @@ export default function App() {
                   <BackgroundSketch variant="books" placement="top-right" />
                   <div className="panel-heading">
                     <h2>Course matching details</h2>
+                    {reviewCourse && (
+                      <span className="badge">
+                        {reviewCourse.id} · {reviewCourse.outcomes?.length || 0}{" "}
+                        {reviewCourse.outcomes?.length === 1 ? "CLO" : "CLOs"}
+                      </span>
+                    )}
                   </div>
                   <p className="panel-note">
                     Phrase coverage is the percentage of CLOs containing the skill
                     or an alias. Semantic similarity compares meaning. These
                     percentages do not measure proficiency or confidence.
                   </p>
-                  {reviewCourses.length ? (
-                    <>
-                      <label>
-                        Course matching breakdown
-                        <select value={reviewCourse?.id || ""} onChange={e => setReviewCourseId(e.target.value)}>
-                          {reviewCourses.map(course => <option key={course.id} value={course.id}>{course.id} — {course.name}</option>)}
-                        </select>
-                      </label>
-                      <div className="matching-breakdown" role="region" aria-label="Skill comparisons" tabIndex={0}>
-                        {(state.nlpMappings?.comparisons?.[reviewCourse?.id || ""] || []).map(comparison => (
-                          <details className="skill-row" key={comparison.name}>
-                            <summary>
-                              <span>{comparison.name}</span>
-                              <span className="badge">
-                                {comparison.matched
-                                  ? comparison.method === "phrase" ? "Phrase match" : "Semantic match"
-                                  : comparison.semanticSimilarity === null ? "Not assessed semantically" : "Below threshold"}
-                              </span>
-                            </summary>
-                            <div className="detail-body">
-                              <p>Phrase coverage · {comparison.phraseCoverage}% ({comparison.phraseCloCount} of {comparison.cloCount} CLOs)</p>
-                              <p>
-                                Semantic similarity · {comparison.semanticSimilarity === null ? "Unavailable" : `${(comparison.semanticSimilarity * 100).toFixed(1)}%`}
-                                {" · "}Minimum semantic threshold · {(comparison.threshold * 100).toFixed(1)}%
-                              </p>
-                              {comparison.closestEvidence && (
-                                <>
-                                  <p>Closest CLO sentence</p>
-                                  <blockquote>{comparison.closestEvidence}</blockquote>
-                                </>
-                              )}
-                              {!comparison.matched && <p>This comparison contributes no skill coverage.</p>}
+                  {reviewCourses.length ? (() => {
+                    const comparisons =
+                      state.nlpMappings?.comparisons?.[reviewCourse?.id || ""] || [];
+                    const matchedCount = comparisons.filter((c) => c.matched).length;
+                    return (
+                      <>
+                        <div className="matching-header-bar">
+                          <label>
+                            Course matching breakdown
+                            <select
+                              value={reviewCourse?.id || ""}
+                              onChange={(e) => setReviewCourseId(e.target.value)}
+                            >
+                              {reviewCourses.map((course) => (
+                                <option key={course.id} value={course.id}>
+                                  {course.id} — {course.name}
+                                </option>
+                              ))}
+                            </select>
+                          </label>
+                          <div className="matching-summary-strip" aria-label="Course matching summary">
+                            <div>
+                              <span>CLOs analysed</span>
+                              <strong>{reviewCourse?.outcomes?.length || 0}</strong>
                             </div>
-                          </details>
-                        ))}
-                        {!state.nlpMappings?.comparisons?.[reviewCourse?.id || ""]?.length && (
-                          <p>Run Analysis to load the matching breakdown.</p>
-                        )}
-                      </div>
-                    </>
-                  ) : <p>Select completed courses on Academic Profile to inspect their matches.</p>}
+                            <div>
+                              <span>Matched skills</span>
+                              <strong>
+                                {matchedCount} / {comparisons.length}
+                              </strong>
+                            </div>
+                          </div>
+                        </div>
+                        <div className="matching-breakdown" role="region" aria-label="Skill comparisons" tabIndex={0}>
+                          {comparisons.map((comparison) => {
+                            const scorePercent = comparison.method === "phrase"
+                              ? comparison.phraseCoverage
+                              : comparison.semanticSimilarity !== null
+                                ? Math.round(comparison.semanticSimilarity * 1000) / 10
+                                : comparison.phraseCoverage;
+                            return (
+                              <details
+                                className={`skill-row matching-card ${comparison.matched ? "is-matched" : ""}`}
+                                key={comparison.name}
+                              >
+                                <summary>
+                                  <strong className="matching-skill-name">
+                                    {comparison.name}
+                                  </strong>
+                                  <div className="matching-badges">
+                                    <span
+                                      className={`badge ${comparison.matched ? "badge-success" : ""}`}
+                                    >
+                                      {comparison.matched
+                                        ? comparison.method === "phrase"
+                                          ? "Phrase"
+                                          : "Semantic"
+                                        : comparison.semanticSimilarity === null
+                                          ? "Not assessed"
+                                          : "Below threshold"}
+                                    </span>
+                                    <span className="badge matching-score-pill">
+                                      {scorePercent}%
+                                    </span>
+                                  </div>
+                                </summary>
+                                <div className="detail-body">
+                                  <div className="matching-metrics">
+                                    <div>
+                                      <span>Phrase coverage</span>
+                                      <strong>
+                                        {comparison.phraseCoverage}% ({comparison.phraseCloCount}/{comparison.cloCount} CLOs)
+                                      </strong>
+                                    </div>
+                                    <div>
+                                      <span>Semantic similarity</span>
+                                      <strong>
+                                        {comparison.semanticSimilarity === null
+                                          ? "Unavailable"
+                                          : `${(comparison.semanticSimilarity * 100).toFixed(1)}%`}
+                                        <small> (min {(comparison.threshold * 100).toFixed(0)}%)</small>
+                                      </strong>
+                                    </div>
+                                  </div>
+                                  <div className="matching-meter" aria-hidden="true">
+                                    <span
+                                      className={comparison.matched ? "is-matched" : ""}
+                                      style={{
+                                        transform: `scaleX(${Math.min(1, Math.max(0, scorePercent / 100))})`,
+                                      }}
+                                    />
+                                  </div>
+                                  {comparison.closestEvidence && (
+                                    <div className="matching-evidence">
+                                      <p className="matching-evidence-label">Supporting CLO evidence</p>
+                                      <blockquote>{comparison.closestEvidence}</blockquote>
+                                    </div>
+                                  )}
+                                  {!comparison.matched && (
+                                    <p className="panel-note">
+                                      This comparison contributes no skill coverage.
+                                    </p>
+                                  )}
+                                </div>
+                              </details>
+                            );
+                          })}
+                          {!comparisons.length && (
+                            <div className="empty-state compact">
+                              <Icon name="analysis" />
+                              <p>Run Analysis to load the matching breakdown for this course.</p>
+                            </div>
+                          )}
+                        </div>
+                      </>
+                    );
+                  })() : (
+                    <div className="empty-state compact">
+                      <Icon name="profile" />
+                      <p>Select completed courses on Academic Profile to inspect their matches.</p>
+                      <button
+                        type="button"
+                        className="button button-quiet"
+                        onClick={() => setTab(tabs[1])}
+                      >
+                        Open Academic Profile <Icon name="arrow" />
+                      </button>
+                    </div>
+                  )}
                 </section>
               </>
             )}
@@ -2430,20 +2938,29 @@ export default function App() {
                               />
                               <strong>{x.name}</strong>
                             </label>
-                            <span className="badge">
-                              {x.kind === "course"
-                                ? "USM course"
-                                : x.provider || "External resource"}
-                            </span>
+                            <div className="actions">
+                              <span className="badge">
+                                {x.kind === "course"
+                                  ? "USM course"
+                                  : x.provider || "External resource"}
+                              </span>
+                              <span
+                                className={`badge ${selected.includes(x.id) ? "badge-success" : ""}`}
+                              >
+                                {selected.includes(x.id) ? "Selected" : "Add to plan"}
+                              </span>
+                            </div>
                           </div>
                           <div className="learning-description">
-                            <p>
+                            <p className="rec-summary-line">
                               {x.kind === "course" && (
                                 <span className="course-code">{x.id} · </span>
                               )}
-                              Addresses {x.addressed?.length} of{" "}
-                              {a?.missing.length} missing{" "}
-                              {a?.missing.length === 1 ? "skill" : "skills"}
+                              <span className="badge">
+                                Addresses {x.addressed?.length} of{" "}
+                                {a?.missing.length} missing{" "}
+                                {a?.missing.length === 1 ? "skill" : "skills"}
+                              </span>
                             </p>
                             <div className="skill-tags">
                               {x.addressed?.map((id) => (
@@ -2483,7 +3000,6 @@ export default function App() {
             )}
             {tab === tabs[4] && (
               <>
-                <LearningPlanning key={`planning-${state.profile.programme}`} section="plan" onDirtyChange={reportLearningDirty} data={state} courses={[...catalog.courses,...catalog.resources]} completed={state.profile.courses} activities={state.activities} busy={busy} save={action} read={request}/>
                 <section className="panel plan-toolbar">
                   <div>
                     <span className="badge">{planStatus}</span>
@@ -2502,6 +3018,7 @@ export default function App() {
                   </div>
                   <div className="actions">
                     <button
+                      type="button"
                       className="button button-secondary"
                       disabled={busy || !a}
                       onClick={() =>
@@ -2511,6 +3028,7 @@ export default function App() {
                       Preview without AI
                     </button>
                     <button
+                      type="button"
                       className="button button-quiet"
                       onClick={() => setTab(tabs[3])}
                     >
@@ -2518,6 +3036,7 @@ export default function App() {
                     </button>
                   </div>
                 </section>
+                <LearningPlanning key={`planning-${state.profile.programme}`} section="plan" onDirtyChange={reportLearningDirty} data={state} courses={[...catalog.courses,...catalog.resources]} completed={state.profile.courses} activities={state.activities} busy={busy} save={action} read={request}/>
                 {state.planCareerId &&
                   state.planCareerId !== effectiveCareerId && (
                     <section className="panel context-note">
@@ -2627,7 +3146,9 @@ export default function App() {
                             <div className="plan-activity-heading">
                               <div>
                                 <h3>
-                                  {!isExternal && `${id} · `}
+                                  {!isExternal && (
+                                    <span className="course-code">{id} · </span>
+                                  )}
                                   {x.name}
                                 </h3>
                                 <p>
@@ -2636,6 +3157,23 @@ export default function App() {
                                       ? "Recorded learning activity"
                                       : "Selected for your learning plan")}
                                 </p>
+                                <div className="plan-activity-meta">
+                                  {!isExternal && x.credits != null && (
+                                    <span className="badge">
+                                      {x.credits} credits · {x.credits * 40} h SLT
+                                    </span>
+                                  )}
+                                  {isExternal && x.durationHours != null && (
+                                    <span className="badge">{x.durationHours} h</span>
+                                  )}
+                                  {(completed || status) && (
+                                    <span
+                                      className={`badge ${completed ? "badge-success" : ""}`}
+                                    >
+                                      {completed ? "Completed" : status}
+                                    </span>
+                                  )}
+                                </div>
                               </div>
                               {isExternal && status ? (
                                 <label className="inline-label">
@@ -2759,283 +3297,6 @@ export default function App() {
                     />
                   </section>
                 )}
-              </>
-            )}
-            {tab === tabs[5] && (
-              <>
-                <section className="panel timetable-toolbar">
-                  <label className="inline-label">
-                    Semester
-                    <input
-                      value={semester}
-                      maxLength={30}
-                      onChange={(e) => setSemester(e.target.value)}
-                    />
-                  </label>
-                  <div className="actions">
-                    <span
-                      className={`save-state ${timetableDirty ? "unsaved" : ""}`}
-                    >
-                      {timetableDirty
-                        ? "Unsaved timetable changes"
-                        : `${sessions.length} saved ${sessions.length === 1 ? "session" : "sessions"}`}
-                    </span>
-                    <div className="segmented" aria-label="Timetable view">
-                      <button
-                        aria-pressed={timetableView === "week"}
-                        onClick={() => setTimetableView("week")}
-                      >
-                        Week
-                      </button>
-                      <button
-                        aria-pressed={timetableView === "list"}
-                        onClick={() => setTimetableView("list")}
-                      >
-                        List
-                      </button>
-                    </div>
-                    <button
-                      className="button button-secondary"
-                      ref={sessionAdd}
-                      onClick={() => openSession()}
-                    >
-                      <Icon name="plus" />
-                      Add session
-                    </button>
-                  </div>
-                </section>
-                <TimetableCourseChecklist
-                  courses={catalog.courses.filter(course => timetableYearCourses.has(course.id) ||
-                    (!state.profile.courses.includes(course.id) && state.activities[course.id] !== "Completed" &&
-                    (Object.hasOwn(state.activities, course.id) || ((!state.planCareerId || state.planCareerId === effectiveCareerId) && state.plan.some(row => row.id === course.id)))))
-                    .map(course => ({...course,yearSuggested:timetableYearCourses.has(course.id)}))}
-                  year={state.profile.year}
-                  programme={savedProgramme?.name || state.profile.programme}
-                  sessions={sessions}
-                  saved={state.timetable.map(row => ({...row, semester:row.semester || state.semester}))}
-                  semester={semester}
-                  onAdd={id => { openSession(); setEntry({...blankSession(),course:id,start:"",end:""}); }}
-                />
-                {sessionFormOpen && (
-                  <section className="panel session-editor session-popover" role="dialog" aria-label="Session editor"
-                    style={sessionPosition}
-                    onKeyDown={event => { if (event.key === "Escape") closeSession(); }}>
-                    <div className="panel-heading">
-                      <h2>
-                        {editingSession === null
-                          ? "Add a weekly session"
-                          : "Edit weekly session"}
-                      </h2>
-                      <button
-                        className="icon-button"
-                        aria-label="Close session editor"
-                        onClick={closeSession}
-                      >
-                        <Icon name="close" />
-                      </button>
-                    </div>
-                    <form className="session-form" onSubmit={saveSession}>
-                      <label>
-                        Course
-                        <input
-                          ref={sessionCourse}
-                          aria-label="Course"
-                          required
-                          list="timetable-courses"
-                          maxLength={100}
-                          value={entry.course}
-                          onChange={(e) =>
-                            setEntry({ ...entry, course: e.target.value })
-                          }
-                        />
-                        <datalist id="timetable-courses">
-                          {catalog.courses.map((x) => (
-                            <option key={x.id} value={x.id}>
-                              {x.name}
-                            </option>
-                          ))}
-                        </datalist>
-                      </label>
-                      <label>
-                        Class group
-                        <input
-                          maxLength={30}
-                          value={entry.group}
-                          onChange={(e) =>
-                            setEntry({ ...entry, group: e.target.value })
-                          }
-                        />
-                      </label>
-                      <label>
-                        Day
-                        <select
-                          value={entry.day}
-                          onChange={(e) =>
-                            setEntry({ ...entry, day: e.target.value })
-                          }
-                        >
-                          {weekdays.map((day) => (
-                            <option key={day}>{day}</option>
-                          ))}
-                        </select>
-                      </label>
-                      <label>
-                        Start
-                        <input
-                          type="time"
-                          required
-                          value={entry.start}
-                          onChange={(e) =>
-                            setEntry({ ...entry, start: e.target.value })
-                          }
-                        />
-                      </label>
-                      <label>
-                        End
-                        <input
-                          type="time"
-                          required
-                          aria-invalid={!!sessionError}
-                          aria-describedby={
-                            sessionError ? "session-error" : undefined
-                          }
-                          value={entry.end}
-                          onChange={(e) =>
-                            setEntry({ ...entry, end: e.target.value })
-                          }
-                        />
-                      </label>
-                      {sessionError && (
-                        <p
-                          id="session-error"
-                          className="field-error"
-                          role="alert"
-                        >
-                          {sessionError}
-                        </p>
-                      )}
-                      <div className="actions">
-                        <button className="button button-secondary">
-                          {editingSession === null
-                            ? "Add to timetable"
-                            : "Update session"}
-                        </button>
-                        <button
-                          type="button"
-                          className="button button-quiet"
-                          onClick={closeSession}
-                        >
-                          Cancel
-                        </button>
-                      </div>
-                    </form>
-                    <p className="panel-note">
-                      Enter lectures, tutorials and labs separately. Save the
-                      timetable to apply your edits and check recommendations.
-                    </p>
-                  </section>
-                )}
-                <div className="timetable-layout">
-                  <section className="panel sketch-host">
-                    <BackgroundSketch
-                      variant="skilltree"
-                      placement="top-right"
-                    />
-                    <div className="panel-heading">
-                      <h2>Weekly schedule</h2>
-                      <span className="badge">
-                        {sessions.length}{" "}
-                        {sessions.length === 1 ? "session" : "sessions"}
-                      </span>
-                    </div>
-                    {timetableView === "week" ? (
-                      <TimetableGrid
-                        sessions={sessions}
-                        onEdit={openSession}
-                        onSelect={(range, anchor) => {
-                          openSession(null, anchor);
-                          setEntry({ ...blankSession(), ...range });
-                        }}
-                      />
-                    ) : !sessions.length ? (
-                      <p>Select Week to plan your first session on the grid.</p>
-                    ) : (
-
-                      <ul className="session-list">
-                        {sessions.map((s, i) => (
-                          <li key={i}>
-                            <div className="session-day">
-                              <strong>{s.day.slice(0, 3)}</strong>
-                              <span>{s.start}</span>
-                            </div>
-                            <div className="session-description">
-                              <strong>{s.course}</strong>
-                              <span>
-                                Group {s.group || "—"} · {s.start}–{s.end}
-                              </span>
-                            </div>
-                            <div className="session-actions">
-                              <button
-                                className="button button-quiet"
-                                aria-label={`Edit session ${i + 1}`}
-                                onClick={() => openSession(i)}
-                              >
-                                Edit
-                              </button>
-                              <button
-                                className="button button-quiet"
-                                aria-label={`Remove session ${i + 1}`}
-                                onClick={() =>
-                                  setSessions(
-                                    sessions.filter((_, j) => j !== i),
-                                  )
-                                }
-                              >
-                                Remove
-                              </button>
-                            </div>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </section>
-                  <section className="panel sketch-host">
-                    <BackgroundSketch
-                      variant="deskclock"
-                      placement="bottom-right"
-                    />
-                    <div className="panel-heading">
-                      <h2>Recommendation checks</h2>
-                      <span className="badge">
-                        {conflictingCourses.length} conflicts
-                      </span>
-                    </div>
-                    <p className="panel-note">
-                      Checks use saved sessions and known course groups.
-                      Adjacent sessions do not clash.
-                    </p>
-                    {timetableDirty && (
-                      <p className="inline-warning">
-                        Save your timetable to update these checks.
-                      </p>
-                    )}
-                    {courseChecks.map((x) => (
-                      <div className="check-result" key={x.id}>
-                        <h3>{x.name}</h3>
-                        {warnings(x.conflicts)}
-                      </div>
-                    ))}
-                    {!courseChecks.length && (
-                      <div className="empty-state compact">
-                        <Icon name="clock" />
-                        <p>
-                          No recommended courses to check yet. Courses without
-                          published sessions remain unchecked.
-                        </p>
-                      </div>
-                    )}
-                  </section>
-                </div>
               </>
             )}
           </div>
