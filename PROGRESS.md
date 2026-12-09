@@ -1,5 +1,18 @@
 # Project progress
 
+## External catalogue contribution from Elson
+
+## Additional external providers — 9 December 2026
+
+Task / human owner / branch: add IBM SkillsBuild, Cisco networking, Kaggle and freeCodeCamp / Elson / `elson`. User authorised all four providers. Same single active worktree; preserve the prior six-module expansion and untracked research note. Add four new stable IDs using the existing external schema, with source-linked bounded outcome paraphrases and no manually assigned skills. No existing IDs, completion data, dependencies or contracts change. Verification: six targeted NLP-mapping/planning tests passed; runtime integrity check passed for all fifteen active entries, unique IDs, HTTPS sources/enrolment links and outcome text. Verified that the four additions change NLP input fingerprints. Whitespace check passed. Sources checked through official pages/indexed provider descriptions, Cisco official guide and IBM-issued credential criteria; JavaScript-only enrolment and unknown metadata limitations are recorded in data/external/README.md. Live NLP/Gemini/Firebase/PostgreSQL and browser enrolment were not exercised. Files changed: data/external/catalogue.json, data/external/README.md, PROGRESS.md. Restart API and rerun Analysis; initial matching includes four more records.
+
+
+## External catalogue expansion — 9 December 2026
+
+Task / human owner / branch: increase external learning options / Elson / `elson`. Claimed before data edits; no overlapping tracked changes. Add six source-checked Microsoft Learn modules to the existing five, using new stable IDs and existing record fields. Provider objectives are bounded project paraphrases, explicitly labelled; no hand-assigned skills or new quiz approvals. Existing IDs, saved completions, schema and dependencies remain unchanged. Existing NLP input hashing automatically invalidates mappings after additions; first analysis may take longer. Verification: six targeted NLP-mapping/planning tests passed, including cache invalidation, recommendation evidence, external prerequisites and credit exclusion. Runtime integrity check passed for all eleven IDs, source URLs, outcomes and active external records; existing Cisco source intentionally differs from its enrolment URL. Whitespace check passed. Provider landing pages and training-cost FAQ checked live. No live NLP inference, Gemini calls or browser flow in this data-only change; actual career matches remain dependent on NLP. Restart API and rerun Analysis.
+
+Integration checks: 15 unique external course IDs; 42 API tests passed, 1 skipped.
+
 Last updated **6 December 2026 (Asia/Singapore)**. Latest work adds shared career-title normalisation, official-source retrieval, PostgreSQL profile caching and human review. Earlier planning/security checks are retained below. No local LLM migration, commit or push was performed for these changes.
 
 ## Current state
