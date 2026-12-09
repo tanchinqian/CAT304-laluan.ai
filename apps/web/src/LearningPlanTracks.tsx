@@ -58,8 +58,10 @@ export default function LearningPlanTracks({
     }
   }, [selectedCourse?.id]);
 
+  const singleTrack = !university.length || !external.length;
+
   return (
-    <div className="learning-plan-tracks">
+    <div className={`learning-plan-tracks ${singleTrack ? "is-single-track" : ""}`}>
       <section className="learning-plan-track" aria-label="USM courses and electives">
         <h3>USM courses and electives</h3>
         {!university.length && <p className="muted">No USM courses in this view.</p>}
@@ -107,7 +109,11 @@ export default function LearningPlanTracks({
                 </ul>
               </section>
             )}
-            {selectedCourse && <div tabIndex={-1} ref={courseDetails}>{renderActivity(selectedCourse.id)}</div>}
+            {selectedCourse && (
+              <div className="learning-tree-detail" tabIndex={-1} ref={courseDetails}>
+                {renderActivity(selectedCourse.id)}
+              </div>
+            )}
           </>
         )}
         {!showTree && visible.map(item => renderActivity(item.id))}
