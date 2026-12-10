@@ -48,6 +48,7 @@ type Item = {
   cost?: string;
   eligibility?: {status:string;reasons:string[]};
   recommendationReason?: string;
+  retake?: boolean;
   category?: string;
   prerequisiteStatus?: string;
   durationHours?: number|null;
@@ -2473,7 +2474,7 @@ export default function App() {
                     </div>
                     <p className="panel-note">
                       University options first, then free supplementary learning. Ranked within each group by missing skills addressed.
-                      Review prerequisites before adding a course.
+                      Completed and ongoing learning is excluded from new opportunities. Review prerequisites before adding a course.
                     </p>
                     <div className="recommendation-list">
                       {recommendations.map((x) => (
@@ -2501,6 +2502,7 @@ export default function App() {
                             </span>
                           </div>
                           <div className="learning-description">
+                            {x.retake && <p className="badge">Retake option · previous attempt not passed</p>}
                             <p>
                               {x.kind === "course" && (
                                 <span className="course-code">{x.id} · </span>

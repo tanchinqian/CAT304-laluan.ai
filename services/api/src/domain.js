@@ -125,8 +125,9 @@ function mappingsPending(state) {
   );
 }
 function completedLearning(state) {
-  return unique([...state.profile.courses, ...Object.keys(state.activities).filter(id => state.activities[id] === "Completed")])
-    .filter(id => !state.academicRecords?.some(r => r.courseId === id && ['failed','in-progress'].includes(r.result)));
+  return unique([...state.profile.courses, ...Object.keys(state.activities),
+    ...(state.academicRecords || []).filter(record => record.result === 'passed').map(record => record.courseId)])
+    .filter(id => P.activityStatus(state, id) === 'Completed');
 }
 function completedCourses(state) {
   return completedLearning(state).filter(id => catalog.courses.some(course => course.id === id));
@@ -206,12 +207,13 @@ function conflicts(item, state) {
     };
   });
 }
-function recommendations(state) {
+function recommendations(state, { includeInProgress = false } = {}) {
   const a = state.analysis;
   if (!a || a.careerId !== careerIdFor(state.profile)) return [];
   const completed = completedLearning(state);
   return items
     .filter((x) => !x.archived && !completed.includes(x.id))
+    .filter((x) => includeInProgress || P.activityStatus(state, x.id) !== 'In Progress')
     .filter(
       (x) =>
         x.kind !== "course" || courseAllowed(x.id, state.profile.programme),
@@ -221,6 +223,7 @@ function recommendations(state) {
       const addressed = skills.filter((s) => a.missing.includes(s));
       return {
         ...x,
+        retake: x.kind === 'course' && !!state.academicRecords?.some(record => record.courseId === x.id && record.result === 'failed'),
         skills,
         addressed,
         rank: a.missing.length ? addressed.length / a.missing.length : 0,
@@ -371,7 +374,7 @@ function validatePlan(plan, state) {
     Array.isArray(plan) && plan.length > 0 && plan.length <= 30,
     "The plan must contain 1–30 activities.",
   );
-  const eligible = recommendations(state),
+  const eligible = recommendations(state, { includeInProgress: true }),
     seen = new Set(
       completedLearning(state),
     );
@@ -415,7 +418,7 @@ function validatePlan(plan, state) {
   }));
 }
 function localPlan(state) {
-  const eligible = recommendations(state).filter(x => x.eligibility.status !== 'ineligible');
+  const eligible = recommendations(state, { includeInProgress: true }).filter(x => x.eligibility.status !== 'ineligible');
   const chosen = Object.keys(state.activities).filter(
     (id) =>
       state.activities[id] !== "Completed" && eligible.some((x) => x.id === id),

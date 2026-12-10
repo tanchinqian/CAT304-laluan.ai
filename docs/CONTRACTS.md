@@ -290,3 +290,23 @@ preserves the saved grade/result. API clients can still send supported legacy
 result/grade pairs; the existing passed-with-F rejection remains. D− is accepted
 and ordered below D for prerequisite comparison. Other identity, revision and
 completion-sync behaviour is unchanged.
+
+### Previously taken learning in recommendations (10 December 2026)
+
+Completed learning includes profile selections, Completed tracker items and passed
+academic records, even when legacy checkbox/tracker state has not synchronised.
+Failed and in-progress academic records override stale completed flags through
+the existing activity-status precedence. Unknown/unconfirmed grades alone do not
+establish completion; a separate completed-course declaration still does.
+
+Browse recommendations exclude completed and ongoing items, including ongoing
+external learning. Failed courses remain subject to normal missing-skill, programme
+and eligibility checks and carry additive `retake:true` metadata for a visible
+retake label. A failed result does not guarantee enrolment eligibility. Grades below
+C keep the user-approved unconfirmed treatment introduced in improvement 1.
+
+Internal planning/generation calls include ongoing items so new-opportunity
+filtering cannot drop active work from a regenerated plan. The default
+recommendations response used by Learning Opportunities excludes them. Saved plans,
+activity history and revision/persistence controls remain intact. Grade/status
+mutations and workspace reads recompute recommendations from saved state.

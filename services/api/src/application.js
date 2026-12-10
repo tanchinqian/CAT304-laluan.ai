@@ -186,7 +186,7 @@ async function generate(s, mode) {
     s.planCareerId = D.careerIdFor(s.profile);
     return;
   }
-  const eligible = D.recommendations(s).filter(x => x.eligibility.status !== 'ineligible').map(
+  const eligible = D.recommendations(s, { includeInProgress: true }).filter(x => x.eligibility.status !== 'ineligible').map(
     ({ id, name, skills, prerequisites, eligibility }) => ({
       eligibility,
       id,
