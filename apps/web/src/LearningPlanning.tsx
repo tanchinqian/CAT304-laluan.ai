@@ -213,7 +213,7 @@ export default function LearningPlanning({
               <dd>{ledger?.totalPlanned ?? 'Incomplete'}</dd>
             </div>
           </dl>
-          <details open={draftChanged || hasBlockConflicts || !planning.blocks.length}>
+          <details className="planning-disclosure" open={draftChanged || hasBlockConflicts || !planning.blocks.length}>
             <summary>
               Set study availability and workload ({weeklyHours.toFixed(1)} h / wk across {planning.blocks.length}{' '}
               {planning.blocks.length === 1 ? 'block' : 'blocks'})
@@ -399,9 +399,9 @@ export default function LearningPlanning({
             ))}
           </details>
           {!!data.roadmap?.reasons.length && (
-            <details>
+            <details className="planning-disclosure">
               <summary>What needs checking ({data.roadmap.reasons.length})</summary>
-              <ul>
+              <ul className="planning-check-list">
                 {data.roadmap.reasons.map((r) => (
                   <li key={r}>{r}</li>
                 ))}
@@ -411,12 +411,13 @@ export default function LearningPlanning({
           {draftChanged && <p className="panel-note">Roadmap checks below use saved availability.</p>}
           <ol className="roadmap-milestones">
             {data.roadmap?.milestones.map((m) => (
-              <li key={m.id}>
+              <li key={m.id} className={activities[m.id] === 'Completed' ? 'is-done' : ''}>
                 <div>
                   <strong>
-                    {m.order}. {courses.find((c) => c.id === m.id)?.name || m.id}
+                    <span className="milestone-order">{m.order}.</span>{' '}
+                    {courses.find((c) => c.id === m.id)?.name || m.id}
                   </strong>
-                  <p>
+                  <p className="milestone-meta">
                     {m.hours == null ? 'Hours needed' : `${m.hours} h`} · {m.workloadBasis}
                   </p>
                 </div>
@@ -449,9 +450,9 @@ export default function LearningPlanning({
             ))}
           </ol>
           {!!data.roadmap?.allocations?.length && (
-            <details>
-              <summary>Scheduled study blocks</summary>
-              <ul>
+            <details className="planning-disclosure">
+              <summary>Scheduled study blocks ({data.roadmap.allocations.length})</summary>
+              <ul className="planning-check-list">
                 {data.roadmap.allocations.map((block, i) => (
                   <li key={i}>
                     Week {block.week} · {block.day} {block.start}–{block.end} · {block.activityId}
