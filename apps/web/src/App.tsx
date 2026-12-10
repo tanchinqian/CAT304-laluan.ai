@@ -2312,7 +2312,6 @@ export default function App() {
                                   const isFailedCompulsory =
                                     effectiveRecord?.result === "failed" &&
                                     (courseCategory === "core" || courseCategory === "specialisation");
-                                  const isInProgress = effectiveRecord?.result === "in-progress";
                                   const candidatePrereqs = (courseObj?.prerequisiteCandidates || []).filter(
                                     (c) => !profile.programme || c.programmeId === profile.programme,
                                   );
@@ -2361,9 +2360,6 @@ export default function App() {
                                             <span className="retake-badge">
                                               {courseCategory === "specialisation" ? "Specialisation · Retake required" : "Core · Retake required"}
                                             </span>
-                                          )}
-                                          {isInProgress && (
-                                            <span className="match-tag">In progress</span>
                                           )}
                                         </div>
                                         <div className="coursework-item-actions">
@@ -3768,7 +3764,7 @@ export default function App() {
                     </button>
                   </div>
                 </section>
-                <LearningPlanning key={`planning-${state.profile.programme}`} section="plan" onDirtyChange={reportLearningDirty} data={state} courses={[...catalog.courses, ...catalog.resources]} completed={state.profile.courses} activities={state.activities} busy={busy} save={action} read={request} />
+                <LearningPlanning key={`planning-${state.profile.programme}`} section="plan" onDirtyChange={reportLearningDirty} data={state} courses={[...catalog.courses, ...catalog.resources]} completed={state.profile.courses} activities={state.activities} timetable={sessions} semester={semester} busy={busy} save={action} read={request} />
                 {state.planCareerId &&
                   state.planCareerId !== effectiveCareerId && (
                     <section className="panel context-note">
