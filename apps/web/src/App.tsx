@@ -2758,7 +2758,7 @@ export default function App() {
                         const extraCourseIds = [
                           ...new Set([
                             ...recordsDraft
-                              .filter((r) => r.result === "in-progress" || (r.result === "failed" && !failedCompulsorySet.has(r.courseId)))
+                              .filter((r) => r.result === "in-progress" || (r.result === "unknown" && r.grade) || (r.result === "failed" && !failedCompulsorySet.has(r.courseId)))
                               .map((r) => r.courseId),
                           ]),
                         ].filter((id) => !profile.courses.includes(id));
@@ -2884,6 +2884,9 @@ export default function App() {
                                               </option>
                                             ))}
                                           </select>
+                                          {effectiveRecord?.result === "unknown" && effectiveRecord.grade && (
+                                            <span className="muted">Unconfirmed result</span>
+                                          )}
                                           {!isPlannedOnly && (
                                             <select
                                               aria-label={`Completion year for ${id}`}

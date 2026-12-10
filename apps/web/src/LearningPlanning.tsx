@@ -1,3 +1,4 @@
+import { academicGrades, resultForGrade } from '../../../shared/academic-grades.mjs';
 import { useEffect, useRef, useState } from 'react';
 
 export type AcademicResult = {
@@ -16,10 +17,10 @@ export type TimetableSlot = {
   semester?: string;
 };
 
-export const GRADES_DESC = ['A', 'A-', 'B+', 'B', 'B-', 'C+', 'C', 'C-', 'D+', 'D', 'F'] as const;
+export const GRADES_DESC = academicGrades;
 
 export function encodeGradeStatus(record?: Pick<AcademicResult, 'result' | 'grade'> | null): string {
-  if (!record || record.result === 'unknown') return 'unknown';
+  if (!record) return 'unknown';
   if (record.result === 'in-progress') return 'in-progress';
   if (record.grade && (GRADES_DESC as readonly string[]).includes(record.grade)) return `grade:${record.grade}`;
   if (record.result === 'failed') return 'grade:F';
@@ -32,7 +33,7 @@ export function decodeGradeStatus(value: string): { result: string; grade: strin
   if (value === 'passed') return { result: 'passed', grade: null };
   if (value.startsWith('grade:')) {
     const grade = value.slice(6);
-    return { result: grade === 'F' ? 'failed' : 'passed', grade };
+    return { result: resultForGrade(grade), grade };
   }
   return { result: 'unknown', grade: null };
 }

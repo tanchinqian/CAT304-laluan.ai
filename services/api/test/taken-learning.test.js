@@ -12,7 +12,8 @@ test('browse excludes every completed source and ongoing learning without confla
   const s=base();setup(s);assert.equal(includes(s,'DEMO101'),false);assert.ok(!D.completedLearning(s).includes('DEMO101'));
  }
  const unknown=base();unknown.academicRecords=[{courseId:'DEMO101',result:'unknown',grade:'D-'}];assert.ok(includes(unknown,'DEMO101'));assert.ok(!D.completedLearning(unknown).includes('DEMO101'));
- unknown.profile.courses.push('DEMO101');assert.equal(includes(unknown,'DEMO101'),false);
+ unknown.profile.courses.push('DEMO101');assert.equal(includes(unknown,'DEMO101'),true);
+ unknown.academicRecords[0].grade=null;assert.equal(includes(unknown,'DEMO101'),false);
 });
 test('failed academic results override stale completion and supply a retake label',()=>{
  const s=base();s.profile.courses=['DEMO101'];s.activities.DEMO101='Completed';s.academicRecords=[{courseId:'DEMO101',result:'failed',grade:'F'}];
