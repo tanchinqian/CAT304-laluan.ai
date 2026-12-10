@@ -58,23 +58,51 @@ export default function LearningPlanTracks({
     }
   }, [selectedCourse?.id]);
 
-  const singleTrack = !university.length || !external.length;
+  const categoryOrder = [
+    "Core courses",
+    "Specialisation courses",
+    "Field electives",
+    "Other USM courses",
+  ];
+  const orderedCategories = [...categories].sort(
+    ([a], [b]) =>
+      (categoryOrder.indexOf(a) === -1 ? 99 : categoryOrder.indexOf(a)) -
+      (categoryOrder.indexOf(b) === -1 ? 99 : categoryOrder.indexOf(b)),
+  );
 
   return (
-    <div className={`learning-plan-tracks ${singleTrack ? "is-single-track" : ""}`}>
-      <section className="learning-plan-track" aria-label="USM courses and electives">
-        <h3>USM courses and electives</h3>
-        {!university.length && <p className="muted">No USM courses in this view.</p>}
-        {[...categories].map(([category, items]) => (
-          <section className="learning-plan-course-group" key={category}>
-            <h4>{category}</h4>
-            {items.map(item => renderActivity(item.id))}
+    <div className="learning-plan-tracks">
+      <section className="learning-plan-track track-card track-card--usm" aria-label="USM courses and electives">
+        <div className="learning-plan-track-heading">
+          <div className="track-heading-copy">
+            <h3>USM courses and electives</h3>
+            <span className="badge">USM Curriculum</span>
+          </div>
+          <span className="badge">{university.length} {university.length === 1 ? "course" : "courses"}</span>
+        </div>
+        {!university.length && <p className="muted track-empty-note">No USM courses in this view.</p>}
+        {orderedCategories.map(([category, items]) => (
+          <section
+            className="learning-plan-course-group"
+            data-category={category.toLowerCase().replace(/\s+/g, "-")}
+            key={category}
+          >
+            <div className="track-group-heading">
+              <h4>{category}</h4>
+              <span className="badge">{items.length}</span>
+            </div>
+            <div className="track-activity-list">
+              {items.map(item => renderActivity(item.id))}
+            </div>
           </section>
         ))}
       </section>
-      <section className="learning-plan-track" aria-label="External learning">
+      <section className="learning-plan-track track-card track-card--external" aria-label="External learning">
         <div className="learning-plan-track-heading">
-          <h3>External learning</h3>
+          <div className="track-heading-copy">
+            <h3>External learning</h3>
+            <span className="badge">External Platforms</span>
+          </div>
           <div className="segmented" role="group" aria-label="External learning view">
             <button type="button" aria-pressed={!showTree} onClick={() => setShowTree(false)}>List</button>
             <button type="button" aria-pressed={showTree} onClick={() => setShowTree(true)}>Skill tree</button>
@@ -86,7 +114,7 @@ export default function LearningPlanTracks({
             <input type="search" value={search} onChange={event => setSearch(event.target.value)} />
           </label>
         )}
-        {!visible.length && <p className="muted">{external.length ? "No resources match your search." : "No external resources in this view."}</p>}
+        {!visible.length && <p className="muted track-empty-note">{external.length ? "No resources match your search." : "No external resources in this view."}</p>}
         {showTree && !!diagram.length && (
           <>
             <LearningTreeDiagram branches={diagram} selection={selection}
@@ -116,7 +144,11 @@ export default function LearningPlanTracks({
             )}
           </>
         )}
-        {!showTree && visible.map(item => renderActivity(item.id))}
+        {!showTree && (
+          <div className="track-activity-list">
+            {visible.map(item => renderActivity(item.id))}
+          </div>
+        )}
       </section>
     </div>
   );
