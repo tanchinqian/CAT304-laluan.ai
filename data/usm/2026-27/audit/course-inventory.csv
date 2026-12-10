@@ -1,0 +1,91 @@
+programmeId,courseId,courseName,categoryAsImported,creditsAsImported,derivedTotalSLTHours,suggestedYearSemester,prerequisiteStatus,contactHoursStatus,offeringStatus,reviewStatus
+US6481002,CCA101,Programming Fundamentals,core,3,120,Y1S1,not-established,not-established,not-provided,candidate-human-review-required
+US6481002,CCA102,Computer Organisation,core,3,120,Y1S1,not-established,not-established,not-provided,candidate-human-review-required
+US6481002,CCA103,Systems Analysis and Design,core,3,120,Y1S2,not-established,not-established,not-provided,candidate-human-review-required
+US6481002,CKC111,Discrete Structures,core,3,120,Y1S1,not-established,not-established,not-provided,candidate-human-review-required
+US6481002,CKC112,Object-Oriented Programming,core,3,120,Y1S2,candidate-human-review-required,not-established,not-provided,candidate-human-review-required
+US6481002,CKS121,Software Requirement,core,3,120,,not-established,not-established,not-provided,candidate-human-review-required
+US6481002,CCA201,Operating Systems,core,3,120,Y2S1,not-established,not-established,not-provided,candidate-human-review-required
+US6481002,CCA202,Database Fundamentals,core,3,120,Y2S1,candidate-human-review-required,not-established,not-provided,candidate-human-review-required
+US6481002,CKS221,Software Architecture and Design,core,3,120,Y2S1,not-established,not-established,not-provided,candidate-human-review-required
+US6481002,CKS222,Software Process and Life Cycle,core,3,120,Y2S1,not-established,not-established,not-provided,candidate-human-review-required
+US6481002,CCA203,Data Communication and Networking,core,3,120,Y2S2,not-established,not-established,not-provided,candidate-human-review-required
+US6481002,CKS223,Software Construction Design,core,3,120,Y2S2,candidate-human-review-required,not-established,not-provided,candidate-human-review-required
+US6481002,CKS224,Behavioural Software Engineering,core,3,120,Y2S2,not-established,not-established,not-provided,candidate-human-review-required
+US6481002,CKS321,Software Construction Evaluation,core,3,120,Y3S1,candidate-human-review-required,not-established,not-provided,candidate-human-review-required
+US6481002,CKS322,Software Testing,core,3,120,Y3S1,not-established,not-established,not-provided,candidate-human-review-required
+US6481002,CKS323,Software Quality Assurance,core,3,120,Y3S1,not-established,not-established,not-provided,candidate-human-review-required
+US6481002,CKS324,Software System Engineering,core,3,120,Y3S1,not-established,not-established,not-provided,candidate-human-review-required
+US6481002,CKS325,Project Management,core,3,120,,not-established,not-established,not-provided,candidate-human-review-required
+US6481002,CKS421,Software Safety and Security,core,3,120,Y4S1,not-established,not-established,not-provided,candidate-human-review-required
+US6481002,CFS451,Final Year Project: Proposal and Analysis,core,3,120,Y3S2,candidate-human-review-required,not-established,not-provided,candidate-human-review-required
+US6481002,CFS452,Final Year Project: Implementation,core,5,200,Y4S1,candidate-human-review-required,not-established,not-provided,candidate-human-review-required
+US6481002,CFS453,Industrial Training,core,12,480,Y4S2,not-established,not-established,not-provided,candidate-human-review-required
+US6481002,CIC331,Machine Learning,field-elective,3,120,,not-established,not-established,not-provided,candidate-human-review-required
+US6481002,CIC332,Natural Language Processing,field-elective,3,120,,not-established,not-established,not-provided,candidate-human-review-required
+US6481002,CIC333,Computational Intelligence,field-elective,3,120,,not-established,not-established,not-provided,candidate-human-review-required
+US6481002,CIC334,Business Analytics,field-elective,3,120,,not-established,not-established,not-provided,candidate-human-review-required
+US6481002,CIC431,Internet of Things,field-elective,3,120,,not-established,not-established,not-provided,candidate-human-review-required
+US6481002,CIC432,Computer Vision,field-elective,3,120,,not-established,not-established,not-provided,candidate-human-review-required
+US6481002,CNS341,Network and Communication Security,field-elective,3,120,,not-established,not-established,not-provided,candidate-human-review-required
+US6481002,CNS342,Network Programming,field-elective,3,120,,not-established,not-established,not-provided,candidate-human-review-required
+US6481002,CNS343,Systems Security and Protection,field-elective,3,120,,not-established,not-established,not-provided,candidate-human-review-required
+US6481002,CNS344,Routing and Switching,field-elective,3,120,,not-established,not-established,not-provided,candidate-human-review-required
+US6481002,CNS441,Digital Forensics,field-elective,3,120,,not-established,not-established,not-provided,candidate-human-review-required
+US6481002,CNS442,Computing and Communication Networks,field-elective,3,120,,not-established,not-established,not-provided,candidate-human-review-required
+US6481003,CCA101,Programming Fundamentals,core,3,120,Y1S1,not-established,not-established,not-provided,candidate-human-review-required
+US6481003,CKC111,Discrete Structures,core,3,120,Y1S1,not-established,not-established,not-provided,candidate-human-review-required
+US6481003,CKC112,Object-Oriented Programming,core,3,120,Y1S2,candidate-human-review-required,not-established,not-provided,candidate-human-review-required
+US6481003,CCA102,Computer Organisation,core,3,120,Y1S1,not-established,not-established,not-provided,candidate-human-review-required
+US6481003,CKC113,Fundamental of Artificial Intelligence,core,3,120,Y1S2,not-established,not-established,not-provided,candidate-human-review-required
+US6481003,CCA202,Database Fundamentals,core,3,120,Y2S1,candidate-human-review-required,not-established,not-provided,candidate-human-review-required
+US6481003,CKC211,Foundations of Software Engineering,core,3,120,Y2S1,candidate-human-review-required,not-established,not-provided,candidate-human-review-required
+US6481003,CCA201,Operating Systems,core,3,120,Y2S1,not-established,not-established,not-provided,candidate-human-review-required
+US6481003,CKC213,Algorithms and Complexity,core,3,120,Y2S2,not-established,not-established,not-provided,candidate-human-review-required
+US6481003,CFC453,Industrial Training,core,12,480,Y4S2,not-established,not-established,not-provided,candidate-human-review-required
+US6481003,CKC411,Social Issues and Professional Practice,core,3,120,Y4S1,not-established,not-established,not-provided,candidate-human-review-required
+US6481003,CKC314,Parallel and Cloud Computing,core,3,120,Y3S1,not-established,not-established,not-provided,candidate-human-review-required
+US6481003,CCA103,Systems Analysis and Design,core,3,120,Y1S2,not-established,not-established,not-provided,candidate-human-review-required
+US6481003,CCA203,Data Communication and Networking,core,3,120,Y2S2,not-established,not-established,not-provided,candidate-human-review-required
+US6481003,CKC212,Data Structures,core,3,120,Y2S1,not-established,not-established,not-provided,candidate-human-review-required
+US6481003,CKC214,Introduction to Security,core,3,120,Y2S2,not-established,not-established,not-provided,candidate-human-review-required
+US6481003,CKC311,Specialised Platform Development,core,3,120,Y3S1,not-established,not-established,not-provided,candidate-human-review-required
+US6481003,CKC312,Human-Computer Interaction,core,3,120,Y3S1,not-established,not-established,not-provided,candidate-human-review-required
+US6481003,CKC313,Computer Graphic and Visualisation,core,3,120,Y3S1,not-established,not-established,not-provided,candidate-human-review-required
+US6481003,CKS325,Project Management,core,3,120,,not-established,not-established,not-provided,candidate-human-review-required
+US6481003,CFC451,Final Year Project: Proposal and Analysis,core,3,120,Y3S2,candidate-human-review-required,not-established,not-provided,candidate-human-review-required
+US6481003,CFC452,Final Year Project: Implementation,core,5,200,Y4S1,candidate-human-review-required,not-established,not-provided,candidate-human-review-required
+US6481003,CIC333,Computational Intelligence,specialisation,3,120,Y3S2,not-established,not-established,not-provided,candidate-human-review-required
+US6481003,CIC331,Machine Learning,specialisation,3,120,Y3S1,not-established,not-established,not-provided,candidate-human-review-required
+US6481003,CIC332,Natural Language Processing,specialisation,3,120,Y3S2,not-established,not-established,not-provided,candidate-human-review-required
+US6481003,CIC334,Business Analytics,specialisation,3,120,Y3S2,not-established,not-established,not-provided,candidate-human-review-required
+US6481003,CIC431,Internet of Things,specialisation,3,120,Y4S1,not-established,not-established,not-provided,candidate-human-review-required
+US6481003,CIC432,Computer Vision,specialisation,3,120,Y4S1,not-established,not-established,not-provided,candidate-human-review-required
+US6481004,CCA101,Programming Fundamentals,core,3,120,Y1S1,not-established,not-established,not-provided,candidate-human-review-required
+US6481004,CCA102,Computer Organisation,core,3,120,Y1S1,not-established,not-established,not-provided,candidate-human-review-required
+US6481004,CCA103,Systems Analysis and Design,core,3,120,Y1S2,not-established,not-established,not-provided,candidate-human-review-required
+US6481004,CKC111,Discrete Structures,core,3,120,Y1S1,not-established,not-established,not-provided,candidate-human-review-required
+US6481004,CKC112,Object-Oriented Programming,core,3,120,Y1S2,not-established,not-established,not-provided,candidate-human-review-required
+US6481004,CKC113,Fundamental of Artificial Intelligence,core,3,120,Y1S2,not-established,not-established,not-provided,candidate-human-review-required
+US6481004,CCA201,Operating Systems,core,3,120,Y2S1,not-established,not-established,not-provided,candidate-human-review-required
+US6481004,CCA202,Database Fundamentals,core,3,120,Y2S1,not-established,not-established,not-provided,candidate-human-review-required
+US6481004,CCA203,Data Communication and Networking,core,3,120,Y2S2,not-established,not-established,not-provided,candidate-human-review-required
+US6481004,CKC211,Foundations of Software Engineering,core,3,120,Y2S1,not-established,not-established,not-provided,candidate-human-review-required
+US6481004,CKC212,Data Structures,core,3,120,Y2S1,not-established,not-established,not-provided,candidate-human-review-required
+US6481004,CKC213,Algorithms and Complexity,core,3,120,Y2S2,not-established,not-established,not-provided,candidate-human-review-required
+US6481004,CKC214,Introduction to Security,core,3,120,Y2S2,not-established,not-established,not-provided,candidate-human-review-required
+US6481004,CKC311,Specialised Platform Development,core,3,120,Y3S1,not-established,not-established,not-provided,candidate-human-review-required
+US6481004,CKC312,Human-Computer Interaction,core,3,120,Y3S1,not-established,not-established,not-provided,candidate-human-review-required
+US6481004,CKC313,Computer Graphic and Visualisation,core,3,120,Y3S1,not-established,not-established,not-provided,candidate-human-review-required
+US6481004,CKC314,Parallel and Cloud Computing,core,3,120,Y3S1,not-established,not-established,not-provided,candidate-human-review-required
+US6481004,CKS325,Project Management,core,3,120,,not-established,not-established,not-provided,candidate-human-review-required
+US6481004,CKC411,Social Issues and Professional Practice,core,3,120,Y4S1,not-established,not-established,not-provided,candidate-human-review-required
+US6481004,CFC451,Final Year Project: Proposal and Analysis,core,3,120,Y3S2,not-established,not-established,not-provided,candidate-human-review-required
+US6481004,CFC452,Final Year Project: Implementation,core,5,200,Y4S1,not-established,not-established,not-provided,candidate-human-review-required
+US6481004,CFC453,Industrial Training,core,12,480,Y4S2,not-established,not-established,not-provided,candidate-human-review-required
+US6481004,CNS341,Network and Communication Security,specialisation,3,120,Y3S1,not-established,not-established,not-provided,candidate-human-review-required
+US6481004,CNS342,Network Programming,specialisation,3,120,Y3S2,not-established,not-established,not-provided,candidate-human-review-required
+US6481004,CNS343,Systems Security and Protection,specialisation,3,120,Y3S2,not-established,not-established,not-provided,candidate-human-review-required
+US6481004,CNS344,Routing and Switching,specialisation,3,120,Y3S2,not-established,not-established,not-provided,candidate-human-review-required
+US6481004,CNS441,Digital Forensics,specialisation,3,120,Y4S1,not-established,not-established,not-provided,candidate-human-review-required
+US6481004,CNS442,Computing and Communication Networks,specialisation,3,120,Y4S1,not-established,not-established,not-provided,candidate-human-review-required

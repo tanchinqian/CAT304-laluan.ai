@@ -1,3 +1,7 @@
+import ConfirmDialog from "./ConfirmDialog";
+import LearningPlanTracks from "./LearningPlanTracks";
+import LearningPlanning, {type PlanningState} from "./LearningPlanning";
+import TimetableCourseChecklist from "./TimetableCourseChecklist";
 import TimetableGrid from "./TimetableGrid";
 import CareerPicker from "./CareerPicker";
 import RelatedProfiles, { type RelatedResult } from "./RelatedProfiles";
@@ -30,13 +34,23 @@ type Item = {
   skills: string[];
   prerequisites: string[];
   outcomes?: string[];
+  skillEvidence?: Record<string, { outcomeIndices?: number[] }>;
   programmeIds?: string[];
+  planningEvidence?: {programmeId:string;suggestedSemesters:{year:number;semester:number;source:string}[]}[];
   source: string;
   provider?: string;
   url?: string;
+  matches?: {skillId:string;method:string;evidence:string;score:number}[];
+  prerequisiteText?: string;
+  cost?: string;
+  eligibility?: {status:string;reasons:string[]};
+  recommendationReason?: string;
+  category?: string;
   prerequisiteStatus?: string;
+  durationHours?: number|null;
   credits?: number;
   kind?: string;
+  mappingStatus?: string;
   addressed?: string[];
   unmet?: string[];
   rank?: number;
@@ -83,8 +97,12 @@ type Analysis = {
     }[]
   >;
 };
-type Workspace = {
+type Workspace = PlanningState & {
+  completedCourseIds?:string[];
+  activitySummary?:{ids:string[];total:number;completed:number;remaining:number};
+  timetableCourses?:Item[];
   nlpMappings?: {
+    courses?: Record<string, { skillId: string; evidence: string }[]>;
     comparisons?: Record<string, {
       name: string;
       matched: boolean;
@@ -266,7 +284,18 @@ export default function App() {
     careerTitle: "",
     courses: [],
   });
-  const [tab, setTab] = useState(tabs[0]);
+  const [tab, setTabState] = useState(tabs[0]);
+  const [profileResetVersion,setProfileResetVersion]=useState(0);
+  const [learningDirty,setLearningDirty]=useState<Record<string,boolean>>({});
+  const reportLearningDirty=useCallback((section:string,changed:boolean)=>setLearningDirty(previous=>previous[section]===changed?previous:{...previous,[section]:changed}),[]);
+  const [confirmation,setConfirmation]=useState<{title:string;message:string;confirmLabel:string;run:()=>void}|null>(null);
+  function setTab(next:string){
+    if(next!==tab&&Object.values(learningDirty).some(Boolean)){
+      setConfirmation({title:'Discard unsaved changes?',message:'Your academic-result or study-availability edits have not been saved.',confirmLabel:'Discard changes',run:()=>setTabState(next)});return;
+    }
+    setTabState(next);
+  }
+
   const [skillFilter, setSkillFilter] = useState<"all" | "missing" | "covered">("all");
   const [recTab, setRecTab] = useState<"all" | "courses" | "selected">("all");
   const [search, setSearch] = useState("");
@@ -363,7 +392,20 @@ export default function App() {
         body: body ? JSON.stringify(body) : undefined,
         signal: AbortSignal.timeout(120000),
       });
-      const data = await response.json();
+      const responseText = await response.text();
+      let data: any;
+      try {
+        data = JSON.parse(responseText);
+      } catch {
+        const endpoint = `${api}${path}`;
+        if (response.status === 404)
+          throw new Error(
+            `The API does not recognize ${path} (HTTP 404). Restart the backend so it loads the latest routes, then retry.`,
+          );
+        throw new Error(
+          `The server returned an unreadable response for ${path} (HTTP ${response.status}). Check that the API is running at ${endpoint}, then retry.`,
+        );
+      }
       if (response.status === 401 && user && firebaseAuth &&
           epoch === identityEpoch.current) {
         await signOut(firebaseAuth);
@@ -376,7 +418,8 @@ export default function App() {
   );
   function accept(s: Workspace, c: Catalogue | null, path = "load") {
     setState(s);
-    if (path === "load" || path === "/api/profile" || path === "/api/career/comparison" || (path === "/api/career/retrieve" && ["source_checked", "matched_catalogue"].includes(s.careerRetrievalOutcome || "")))
+    if(path==="/api/profile/reset"){setSearch("");setPickerYear("1");setProfileResetVersion(version=>version+1);}
+    if (path === "load" || path === "/api/profile/reset" || path === "/api/academic-records" || path === "/api/profile" || path === "/api/career/comparison" || (path === "/api/career/retrieve" && ["source_checked", "matched_catalogue"].includes(s.careerRetrievalOutcome || "")))
       setProfile(normaliseProfile(s.profile, c));
     if (
       path === "load" ||
@@ -431,10 +474,11 @@ export default function App() {
   useEffect(() => {
     if (authReady) void load();
   }, [load, authReady]);
-  async function action(path: string, method: string, body: object = {}) {
+  async function action(path: string, method: string, body: object = {}, trackId?: string) {
     if (!state || busy) return;
     const epoch = identityEpoch.current;
     const labels: Record<string, [string, string]> = {
+      "/api/profile/reset": ["Resetting academic profile…", "Academic profile reset. Timetable and learning activities retained."],
       "/api/profile": [
         "Saving profile and updating analysis…",
         "Academic profile saved.",
@@ -470,9 +514,19 @@ export default function App() {
     setPendingLabel(labels[path]?.[0] || "Saving changes…");
     setMessage("");
     try {
+      let revision = state.revision;
+      if (trackId) {
+        const tracked = await request("/api/activities", "PUT", {
+          ids: [...Object.keys(state.activities), trackId],
+          revision,
+        });
+        if (epoch !== identityEpoch.current) return;
+        accept(tracked, catalog, "/api/activities");
+        revision = tracked.revision;
+      }
       const next = await request(path, method, {
         ...body,
-        revision: state.revision,
+        revision,
       });
       if (epoch !== identityEpoch.current) return;
       accept(next, catalog, path);
@@ -488,6 +542,7 @@ export default function App() {
               "Skill coverage is not available for this career yet."
             : labels[path]?.[1] || "Changes saved.",
       );
+      return true;
     } catch (error) {
       if (epoch !== identityEpoch.current) return;
       setFailed(true);
@@ -543,7 +598,7 @@ export default function App() {
     (p) => p.id === state?.profile.programme,
   );
   const [pickerYear, setPickerYear] = useState("1");
-  const studyYears = ["1", "2", "3", "4", "5", "6"].slice(0, Number(profile.year));
+  const studyYears = ["1", "2", "3", "4"].slice(0, Number(profile.year));
   const selectedYear = studyYears.includes(pickerYear) ? pickerYear : profile.year;
   function changeCourses(courses: string[], years = profile.courseYears || {}) {
     return {
@@ -562,6 +617,35 @@ export default function App() {
       `${x.id} ${x.name}`.toLowerCase().includes(search.trim().toLowerCase()),
     );
   const a = state?.analysis;
+  const analysisFeedback = (() => {
+    const profileAction = (title: string, message: string, label = "Review academic profile") => ({title,message,label,run:false});
+    if (state?.catalogueChanged)
+      return profileAction("Review your academic details", "The course catalogue changed. Confirm your programme and completed courses before running analysis.");
+    if (catalog?.programmes?.length && !state?.profile.programme)
+      return profileAction("Complete your academic profile", "Select your programme and save your academic details before running analysis.");
+    const goal = state?.profile.careerTitle?.trim() || role?.name;
+    if (!goal)
+      return profileAction("Set your target career", "Choose your programme, completed courses and target career on Academic Profile.");
+    if (role && !role.skills.length)
+      return profileAction("Career skills are not available yet", "This career has no sourced skill vocabulary yet. Choose a supported career or find an official profile.");
+    if (role) {
+      const completed = [...(state?.profile.courses || []), ...Object.keys(state?.activities || {}).filter(id => state?.activities[id] === "Completed")];
+      if (completed.some(id => item(id)?.mappingStatus === "Pending review"))
+        return profileAction("Course mappings need review", "Your profile is saved, but some completed learning still needs reviewed skill mappings.");
+      return {title:"Ready to run analysis", message:`Your profile is saved. Run analysis using the skills for ${role.name}.`, label:"Run Analysis", run:true};
+    }
+    const source = state?.retrievedCareer;
+    const currentSource = source?.verificationStatus === "source-checked" && state?.careerRetrievalOutcome === "source_checked" &&
+      normalizeCareerTitle(state.careerRetrievalQuery) === normalizeCareerTitle(goal);
+    if (currentSource && source.reviewStatus !== "approved")
+      return profileAction("Career profile needs review", "Your academic profile is saved. The retrieved career profile needs approval before its skills can be used.", "Review career profile");
+    if (currentSource && source.reviewStatus === "approved")
+      return profileAction("Choose a comparison profile", "Your source profile is approved, but scoring for extracted profiles is not available yet. Select a supported related profile to run analysis.", "Choose related profile");
+    const related = state?.relatedProfiles;
+    if (related?.status === "ready" && related.profiles.length && normalizeCareerTitle(related.query) === normalizeCareerTitle(goal))
+      return profileAction("Choose a related profile", `Your academic profile is saved. Select a related profile for “${goal}” so we know which skills to compare.`, "Choose related profile");
+    return profileAction("Career skills are not available yet", `Your academic profile is saved, but “${goal}” has no selected skill profile. Find an official career profile or select a related profile to continue.`, "Find a career profile");
+  })();
   const history =
     state?.snapshots.filter((x) => x.careerId === effectiveCareerId) || [];
   const reviewCourses = (state?.profile.courses || [])
@@ -576,13 +660,16 @@ export default function App() {
   const activeIds = Object.keys(state?.activities || {}).filter(
     (id) => state?.activities[id] !== "Completed",
   );
+  const timetableYearCourses = new Set((catalog?.courses || []).filter(course =>
+    course.planningEvidence?.some(evidence => evidence.programmeId === state?.profile.programme &&
+      evidence.suggestedSemesters.some(entry => String(entry.year) === state?.profile.year))).map(course => course.id));
   const nextId =
     activeIds.find((id) => state?.activities[id] === "In Progress") ||
     activeIds[0];
   const completedActivities = Object.values(state?.activities || {}).filter(
     (s) => s === "Completed",
   ).length;
-  const courseChecks = (state?.recommendations || []).filter(
+  const courseChecks = (state?.timetableCourses || state?.recommendations || []).filter(
     (x) => x.kind === "course",
   );
   const conflictingCourses = courseChecks.filter((x) =>
@@ -595,6 +682,8 @@ export default function App() {
     !!state &&
     JSON.stringify(profileInputs(profile)) !==
       JSON.stringify(profileInputs(normaliseProfile(state.profile, catalog)));
+  const detailsFor=(p:Profile)=>[p.programme,p.year,p.careerId,p.careerTitle||"",p.comparisonCareerId||""];
+  const profileDetailsDirty=!!state && JSON.stringify(detailsFor(profile))!==JSON.stringify(detailsFor(normaliseProfile(state.profile,catalog)));
   const timetableDirty =
     !!state &&
     (semester !== state.semester ||
@@ -609,7 +698,7 @@ export default function App() {
     JSON.stringify(
       editingSession === null ? blankSession() : sessions[editingSession],
     );
-  const dirty = profileDirty || timetableDirty || selectionsDirty || entryDirty;
+  const dirty = profileDirty || timetableDirty || selectionsDirty || entryDirty || Object.values(learningDirty).some(Boolean);
   useEffect(() => {
     if (!dirty) return;
     const warn = (event: BeforeUnloadEvent) => {
@@ -648,20 +737,34 @@ export default function App() {
             : x.kind === "course" &&
             x.conflicts?.some((c) => c.status === "No conflict detected"))),
   );
-  const planIds = [
-    ...new Set([
-      ...(state?.plan || []).map((p) => p.id),
-      ...Object.keys(state?.activities || {}),
-    ]),
-  ];
+  const planIds = state?.activitySummary?.ids || [...new Set([...(state?.plan||[]).map(row=>row.id),...Object.keys(state?.activities||{})])];
+  const planCompleted=state?.activitySummary?.completed ?? planIds.filter(id=>state?.activities[id]==='Completed').length;
+  const completedPlanCourses = new Set(state?.completedCourseIds || state?.profile.courses || []);
+  const trackItems = [...new Set([...planIds, ...(state?.profile.courses || [])])]
+    .filter(id => {
+      const complete = completedPlanCourses.has(id) || state?.activities[id] === "Completed";
+      return activityFilter === "all" || complete === (activityFilter === "completed");
+    })
+    .flatMap(id => {
+      const course = catalog?.courses.find(entry => entry.id === id);
+      if (course) return [{ ...course, kind: "course" }];
+      const resource = catalog?.resources.find(entry => entry.id === id);
+      return resource ? [{ ...resource, kind: "external" }] : [];
+    });
+  const courseCategories: Record<string, string> = {
+    core: "Core courses",
+    specialisation: "Specialisation courses",
+    "field-elective": "Field electives",
+  };
+  const planMatches = a?.careerId === role?.id ? state?.nlpMappings?.courses : undefined;
   const selectedRecommendationCount = selected.filter((id) =>
     state?.recommendations.some((x) => x.id === id),
   ).length;
   const planStatus =
     state?.planStatus === "Gemini plan — validated"
-      ? "Plan ready"
+      ? "Gemini roadmap"
       : state?.planStatus === "Local preview (not Gemini)"
-        ? "Preview ready"
+        ? "Local preview"
         : state?.planStatus.startsWith("Awaiting refresh")
           ? "Plan needs updating"
           : state?.planStatus || "Not generated";
@@ -697,6 +800,8 @@ export default function App() {
         <summary>View details — {x.name}</summary>
         <div className="detail-body">
           <p>{x.description}</p>
+          {x.prerequisiteText && <p>Provider preparation: {x.prerequisiteText}</p>}
+          {!!x.matches?.length && <details><summary>Why this learning matched</summary>{x.matches.map((m,i)=><div key={i}><strong>{skill(m.skillId)} · {m.method === 'phrase' ? 'Phrase match' : 'Semantic match'}</strong><blockquote>{m.evidence}</blockquote></div>)}</details>}
           <dl className="metadata">
             <div>
               <dt>Skills</dt>
@@ -782,6 +887,7 @@ export default function App() {
   }
   return (
     <div className={`app-shell${!state ? " login-screen" : ""}`}>
+      {confirmation&&<ConfirmDialog title={confirmation.title} message={confirmation.message} confirmLabel={confirmation.confirmLabel} onCancel={()=>setConfirmation(null)} onConfirm={()=>{const run=confirmation.run;setConfirmation(null);run();}}/>}
       <a className="skip-link" href="#main">
         Skip to content
       </a>
@@ -999,12 +1105,15 @@ export default function App() {
                     >
                       Save & analyse
                     </button>
+                    <button type="button" className="button button-quiet" disabled={busy} onClick={()=>{
+                      setConfirmation({title:'Reset academic profile?',message:'This clears academic details, all recorded results, career choices, analysis history and the generated plan. Your timetable, saved learning activities and practice history will remain.',confirmLabel:'Reset profile',run:()=>void action('/api/profile/reset','POST')});
+                    }}>Reset profile</button>
                   </>
                 )}
                 {tab === tabs[2] && (
                   <button
                     className="button button-primary"
-                    disabled={busy || !state.profile.careerId}
+                    disabled={busy || !(role?.skills.length || (!effectiveCareerId && state.retrievedCareer?.reviewStatus === "approved" && state.retrievedCareer?.verificationStatus === "source-checked" && state.retrievedCareer?.skills?.length))}
                     onClick={() => void action("/api/analyze", "POST")}
                   >
                     Run Analysis <Icon name="analysis" />
@@ -1096,7 +1205,7 @@ export default function App() {
                 >
                   <div>
                     <span>Completed courses</span>
-                    <strong>{state.profile.courses.length}</strong>
+                    <strong>{state.completedCourseIds?.length ?? state.profile.courses.length}</strong>
                   </div>
                   <div>
                     <span>Career skills covered</span>
@@ -1327,9 +1436,7 @@ export default function App() {
                           <p>
                             {chartHistory.length === 1
                               ? "Your starting point. Future changes in skill coverage will appear here."
-                              : state.analysisStatus === "Not run"
-                                ? "Save your completed courses and career profile to establish your starting point."
-                                : state.analysisStatus}
+                              : analysisFeedback.message}
                           </p>
                         </div>
                       )}
@@ -1376,9 +1483,7 @@ export default function App() {
                       <p>
                         {a
                           ? `${a.covered.length} of ${a.required} career skills covered`
-                          : state.analysisStatus === "Not run"
-                            ? "Choose your career profile and run analysis."
-                            : state.analysisStatus}
+                          : analysisFeedback.message}
                       </p>
                       {a && (
                         <div className="coverage-track">
@@ -1491,6 +1596,8 @@ export default function App() {
                         {courseChecks.map((x) => (
                           <div className="check-result" key={x.id}>
                             <strong>{x.name}</strong>
+                            {x.eligibility && <details><summary>{x.eligibility.status === 'eligible' ? 'Eligibility checked' : x.eligibility.status === 'ineligible' ? 'Not eligible' : 'Eligibility needs checking'}</summary><ul>{x.eligibility.reasons.map(reason=><li key={reason}>{reason}</li>)}</ul></details>}
+                            <p>{x.recommendationReason} {x.kind === 'course' ? `${x.category || 'Course'} · ${x.credits} credits · ${(x.credits || 0)*40} total SLT hours` : x.cost === 'free' ? 'Free learning' : 'Check provider pricing'}</p>
                             {warnings(x.conflicts)}
                           </div>
                         ))}
@@ -1582,7 +1689,7 @@ export default function App() {
                       <div className="year-pills-group" role="group" aria-label="Year of study">
                         <span className="year-pills-label">Year of study</span>
                         <div className="year-pills">
-                          {["1", "2", "3", "4", "5", "6"].map((y) => (
+                          {["1", "2", "3", "4"].map((y) => (
                             <button
                               key={y}
                               type="button"
@@ -1633,6 +1740,8 @@ export default function App() {
                     {!profile.careerId && state.relatedProfiles &&
                       normalizeCareerTitle(state.relatedProfiles.query) === normalizeCareerTitle(profile.careerTitle) &&
                       <RelatedProfiles result={state.relatedProfiles} careers={catalog.careers} skills={catalog.skills}
+                        noVerifiedSource={state.careerRetrievalOutcome === "no_source_found" &&
+                          normalizeCareerTitle(state.careerRetrievalQuery) === normalizeCareerTitle(profile.careerTitle)}
                         selected={profile.comparisonCareerId} busy={busy}
                         onRetry={() => void action("/api/career/related", "POST", {careerTitle: profile.careerTitle?.trim()})}
                         onSelect={careerId => void action("/api/career/comparison", "POST", {profile, careerId})} />}
@@ -1643,6 +1752,8 @@ export default function App() {
                     </div>}
                     {!profile.careerId && state.careerRetrievalQuery &&
                       normalizeCareerTitle(profile.careerTitle) === normalizeCareerTitle(state.careerRetrievalQuery) &&
+                      !(state.careerRetrievalOutcome === "no_source_found" && state.relatedProfiles &&
+                        normalizeCareerTitle(state.relatedProfiles.query) === normalizeCareerTitle(profile.careerTitle)) &&
                       ["needs_confirmation", "no_source_found"].includes(state.careerRetrievalOutcome || "") && (
                         <div className="panel-note" role="status">
                           <p>{state.careerRetrievalStatus}</p>
@@ -1915,6 +2026,10 @@ export default function App() {
                     </p>
                   </section>
                 </div>
+                {profileDetailsDirty && <p className="panel-note">Save changes to your programme, year or career before saving results.</p>}
+                <div className="academic-records-section">
+                <LearningPlanning key={`results-${state.profile.programme}-${profileResetVersion}`} section="records" onDirtyChange={reportLearningDirty} data={state} courses={[...catalog.courses,...catalog.resources]} completed={profile.courses} activities={state.activities} busy={busy || profileDetailsDirty} save={(path,method,body)=>action(path,method,{...body,selection:{courses:profile.courses,courseYears:profile.courseYears}})} read={request}/>
+                </div>
               </form>
             )}
             {tab === tabs[2] && (
@@ -2052,17 +2167,14 @@ export default function App() {
                       placement="bottom-right"
                     />
                     <Icon name="analysis" />
-                    <h2>Coverage is not available yet</h2>
-                    <p>
-                      {state.analysisStatus === "Not run"
-                        ? "Save your completed courses and target career, then run analysis."
-                        : state.analysisStatus}
-                    </p>
+                    <h2>{analysisFeedback.title}</h2>
+                    <p>{analysisFeedback.message}</p>
                     <button
                       className="button button-secondary"
-                      onClick={() => setTab(tabs[1])}
+                      disabled={busy}
+                      onClick={() => analysisFeedback.run ? void action("/api/analyze", "POST") : setTab(tabs[1])}
                     >
-                      Review academic profile <Icon name="arrow" />
+                      {analysisFeedback.label} <Icon name="arrow" />
                     </button>
                   </section>
                 ) : (
@@ -2145,7 +2257,7 @@ export default function App() {
                                             {a.sources[id].map((source, i) => (
                                               <div className="evidence-source" key={i}>
                                                 <h3>
-                                                  {source.name}
+                                                  {source.kind === "course" ? `Course: ${source.id} — ${source.name}` : source.name}
                                                   {source.completionYear &&
                                                     ` — Year ${source.completionYear}`}
                                                 </h3>
@@ -2459,6 +2571,17 @@ export default function App() {
                             {selectedRecommendationCount}
                           </span>
                         </button>
+                        <button
+                          type="button"
+                          className="button button-quiet rec-select-all"
+                          disabled={busy || !recommendations.some(x => x.eligibility?.status !== "ineligible" && !selected.includes(x.id))}
+                          onClick={() => setSelected(current => [...new Set([
+                            ...current,
+                            ...recommendations.filter(x => x.eligibility?.status !== "ineligible").map(x => x.id),
+                          ])])}
+                        >
+                          Select all available
+                        </button>
                       </div>
                       <section className="panel rec-list-panel">
                         {!visibleRecs.length && (
@@ -2481,6 +2604,7 @@ export default function App() {
                                 <label className="check-row">
                                   <input
                                     type="checkbox"
+                                    disabled={x.eligibility?.status === "ineligible" && !isChecked}
                                     checked={isChecked}
                                     onChange={(e) =>
                                       setSelected(
@@ -2569,6 +2693,7 @@ export default function App() {
             )}
             {tab === tabs[4] && (
               <>
+                <LearningPlanning key={`planning-${state.profile.programme}`} section="plan" onDirtyChange={reportLearningDirty} data={state} courses={[...catalog.courses,...catalog.resources]} completed={state.profile.courses} activities={state.activities} busy={busy} save={action} read={request}/>
                 <section className="panel plan-toolbar">
                   <div>
                     <span className="badge">{planStatus}</span>
@@ -2581,7 +2706,7 @@ export default function App() {
                     <p>
                       {planIds.length}{" "}
                       {planIds.length === 1 ? "activity" : "activities"} ·{" "}
-                      {completedActivities} completed · {activeIds.length}{" "}
+                      {planCompleted} completed · {planIds.length-planCompleted}{" "}
                       remaining
                     </p>
                   </div>
@@ -2622,13 +2747,11 @@ export default function App() {
                     />
                     <Icon name="analysis" />
                     <p>
-                      {state.analysisStatus === "Not run"
-                        ? "Complete skill-gap analysis to generate a plan. Your saved activities remain available below."
-                        : state.analysisStatus}
+                      {analysisFeedback.message}
                     </p>
                   </section>
                 )}
-                {!planIds.length ? (
+                {!planIds.length && !state.profile.courses.length ? (
                   <section className="panel empty-state sketch-host">
                     <BackgroundSketch
                       variant="notebook"
@@ -2673,28 +2796,48 @@ export default function App() {
                       Completion is self-reported. Only accepted skill mappings
                       contribute to readiness.
                     </p>
-                    {planIds
-                      .filter(
-                        (id) =>
-                          activityFilter === "all" ||
-                          (activityFilter === "completed"
-                            ? state.activities[id] === "Completed"
-                            : state.activities[id] !== "Completed"),
-                      )
-                      .map((id) => {
-                        const x = item(id);
+                    <LearningPlanTracks
+                      university={trackItems.filter(x => x.kind === "course").map(x => ({
+                        item: x,
+                        category: courseCategories[savedProgramme?.requirements.find(r => r.courseId === x.id)?.category || ""] || "Other USM courses",
+                      }))}
+                      external={trackItems.filter(x => x.kind === "external").map(x => ({
+                        ...x,
+                        completed: state.activities[x.id] === "Completed",
+                        skills: role?.source
+                          ? [...new Set((planMatches?.[x.id] || []).map(match => match.skillId))]
+                          : x.skills,
+                      }))}
+                      missingSkills={a?.missing || []}
+                      skillName={skill}
+                      completeExternal={id => void action(
+                        "/api/activity", "PATCH", { id, status: "Completed" },
+                        state.activities[id] ? undefined : id,
+                      )}
+                      renderActivity={(id) => {
+                        const x = trackItems.find(entry => entry.id === id);
                         const p = state.plan.find((entry) => entry.id === id);
                         const status = state.activities[id];
                         if (!x) return null;
+                        const isExternal = x.kind === "external";
+                        const completed = isExternal ? status === "Completed" : completedPlanCourses.has(id);
+                        const markComplete = () => void action(
+                          "/api/activity", "PATCH", { id, status: "Completed" },
+                          status ? undefined : id,
+                        );
                         return (
                           <article
-                            className={`learning-row plan-activity ${status === "Completed" ? "is-completed" : ""}`}
+                            className={`learning-row plan-activity ${completed ? "is-completed" : ""}`}
                             key={id}
+                            onDoubleClick={isExternal && !completed && !busy ? event => {
+                              if (!(event.target instanceof Element) || event.target.closest("button, a, select, summary, label")) return;
+                              markComplete();
+                            } : undefined}
                           >
                             <div className="plan-activity-heading">
                               <div>
                                 <h3>
-                                  {p ? `${p.order}. ` : ""}
+                                  {!isExternal && `${id} · `}
                                   {x.name}
                                 </h3>
                                 <p>
@@ -2704,7 +2847,7 @@ export default function App() {
                                       : "Selected for your learning plan")}
                                 </p>
                               </div>
-                              {status ? (
+                              {isExternal && status ? (
                                 <label className="inline-label">
                                   Status for {id}
                                   <select
@@ -2726,7 +2869,7 @@ export default function App() {
                                     ))}
                                   </select>
                                 </label>
-                              ) : (
+                              ) : !isExternal && !status && !completed ? (
                                 <button
                                   className="button button-secondary"
                                   disabled={busy}
@@ -2741,18 +2884,49 @@ export default function App() {
                                 >
                                   Track activity <Icon name="plus" />
                                 </button>
-                              )}
-                            </div>
-                            <div className="skill-tags">
-                              {x.skills.map((skillId) => (
-                                <span key={skillId}>{skill(skillId)}</span>
-                              ))}
+                              ) : !isExternal ? (
+                                <button type="button" className="button button-quiet" onClick={() => setTab(tabs[1])}>
+                                  {completed ? "Review academic record" : "Record course result"}
+                                </button>
+                              ) : null}
                             </div>
                             {warnings(
                               p?.conflicts || state.activityChecks?.[id],
                             )}
-                            {details(x)}
+                            {isExternal ? details(x) : (
+                              <details className="resource-details course-outcomes">
+                                <summary>Course learning outcomes</summary>
+                                {!x.outcomes?.length && <p className="muted">No published outcomes in the catalogue.</p>}
+                                {!!x.outcomes?.length && (
+                                  <ol>
+                                    {x.outcomes.map((outcome, index) => {
+                                      const matched = role?.source
+                                        ? (planMatches?.[id] || [])
+                                          .filter(match => outcome.includes(match.evidence))
+                                          .map(match => match.skillId)
+                                        : x.skills.filter(skillId => x.skillEvidence?.[skillId]?.outcomeIndices?.includes(index));
+                                      return (
+                                        <li key={index}>
+                                          <p>{outcome}</p>
+                                          {!!matched.length && <div className="skill-tags">{[...new Set(matched)].map(skillId => <span key={skillId}>{skill(skillId)}</span>)}</div>}
+                                        </li>
+                                      );
+                                    })}
+                                  </ol>
+                                )}
+                                <p className="source">Source: {x.source}</p>
+                              </details>
+                            )}
                             <div className="activity-actions">
+                              {!isExternal && <span className="muted">{completed ? "Course completed" : "Course result pending"}</span>}
+                              {isExternal && (
+                                <button type="button" className="button button-secondary" disabled={busy}
+                                  onClick={completed
+                                    ? () => void action("/api/activity", "PATCH", { id, status: "Pending" })
+                                    : markComplete}>
+                                  {completed ? "Undo completion" : "Mark complete"}
+                                </button>
+                              )}
                               {x.url && (
                                 <a
                                   className="button button-secondary"
@@ -2791,18 +2965,8 @@ export default function App() {
                             </div>
                           </article>
                         );
-                      })}
-                    {!planIds.some(
-                      (id) =>
-                        activityFilter === "all" ||
-                        (activityFilter === "completed"
-                          ? state.activities[id] === "Completed"
-                          : state.activities[id] !== "Completed"),
-                    ) && (
-                        <div className="empty-state compact">
-                          <p>No {activityFilter} activities.</p>
-                        </div>
-                      )}
+                      }}
+                    />
                   </section>
                 )}
               </>
@@ -2850,6 +3014,18 @@ export default function App() {
                     </button>
                   </div>
                 </section>
+                <TimetableCourseChecklist
+                  courses={catalog.courses.filter(course => timetableYearCourses.has(course.id) ||
+                    (!state.profile.courses.includes(course.id) && state.activities[course.id] !== "Completed" &&
+                    (Object.hasOwn(state.activities, course.id) || ((!state.planCareerId || state.planCareerId === effectiveCareerId) && state.plan.some(row => row.id === course.id)))))
+                    .map(course => ({...course,yearSuggested:timetableYearCourses.has(course.id)}))}
+                  year={state.profile.year}
+                  programme={savedProgramme?.name || state.profile.programme}
+                  sessions={sessions}
+                  saved={state.timetable.map(row => ({...row, semester:row.semester || state.semester}))}
+                  semester={semester}
+                  onAdd={id => { openSession(); setEntry({...blankSession(),course:id,start:"",end:""}); }}
+                />
                 {sessionFormOpen && (
                   <section className="panel session-editor session-popover" role="dialog" aria-label="Session editor"
                     style={sessionPosition}

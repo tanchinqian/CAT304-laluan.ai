@@ -1,0 +1,570 @@
+{
+  "stage": 1,
+  "runtimeUse": false,
+  "runtimeCatalogueSha256": "1050c9dc8a55a58480d736a74035d9db1cd4e44dcc27a41372ca95f0dceffe87",
+  "documents": [
+    {
+      "programmeId": "US6481002",
+      "programmeName": "Software Engineering",
+      "sourceFile": "US6481002 SARJANA MUDA KEJURUTERAAN PERISIAN DENGAN KEPUJIAN SA2627.pdf",
+      "sha256": "3e32c85ec08aff48028715b3a8fa6f69d299ddaae06eb53289a525947643fe9e",
+      "pdfPageCount": 104
+    },
+    {
+      "programmeId": "US6481003",
+      "programmeName": "Intelligent Computing",
+      "sourceFile": "US6481003 SARJANA MUDA SAINS KOMPUTER PERKOMPUTERAN CERDAS DENGAN KEPUJIAN SA2627.pdf",
+      "sha256": "85a8c9330d1a84566db9b4796f6af5098e43ca5643ca50935b65a1a6f95cb2d2",
+      "pdfPageCount": 102
+    },
+    {
+      "programmeId": "US6481004",
+      "programmeName": "Computing Infrastructure",
+      "sourceFile": "US6481004 SARJANA MUDA SAINS KOMPUTER INFRASTRUKTUR KOMPUTERAN DENGAN KEPUJIAN SA2627.pdf",
+      "sha256": "a3b6cab52ac3b40af2522c10e2317a61ecc673c1b17bb74a43eed96aa4fb7d00",
+      "pdfPageCount": 101
+    }
+  ],
+  "evidence": [
+    {
+      "id": "US6481002:requirements",
+      "programmeId": "US6481002",
+      "sourceFile": "US6481002 SARJANA MUDA KEJURUTERAAN PERISIAN DENGAN KEPUJIAN SA2627.pdf",
+      "sourceSha256": "3e32c85ec08aff48028715b3a8fa6f69d299ddaae06eb53289a525947643fe9e",
+      "pdfPages": [
+        60
+      ],
+      "printedPages": [
+        54
+      ],
+      "section": "School programme requirement list",
+      "excerpt": "4.0 SCHOOL REQUIREMENTS 4.1 Undergraduate Program All programs offered are full-time programs. The minimum study duration is 8 semesters (i.e. 4 years) and the maximum duration is 14 semesters (i.e. 7 years). There are 28 courses from the School of Computer Sciences that students need to complete according to the bachelor’s degree program that they enrolled in. Bachelor in Software Engineering with Honours Core Courses 1. CCA101/3: Programming Fundamentals 2. CCA102/3: Computer Organisation 3. CCA103/3: System Analysis and Design 4. CKC111/3: Discrete Structures 5. CKC112/3: Object-Oriented Programming 6. CKS121/3: Software Requirement 7. CCA201/3: Operating Systems 8. CCA202/3: Database Fundamentals 9. CKS221/3: Software Architecture and Design 10. CKS222/3: Software Process and Life Cycle 11. CCA203/3: Data Communications and Networking 12. CKS223/3: Software Construction Design 13. CKS224/3: Behavioural Software Engineering 14. CKS321/3: Software Construction Evaluation 15. CKS322/3: Software Testing 16. CKS323/3: Software Quality Assurance 17. CKS324/3: Software System Engineering 18. CKS325/3: Project Management 19. CKS421/3: Software Safety and Security 20. CFS451/3: Final Year Project: Proposal and Analysis 21. CFS452/5: Final Year Project: Implementation 22. CFS453/12: Industrial Training Field-Elective (Choose only 6 Courses): 23. CIC331/3: Machine Learning 24. CIC332/3: Natural Language Processing 25. CIC333/3: Computing Intelligence 26. CIC334/3: Business Analytics 27. CIC431/3: Internet of Things 28. CIC432/3: Computer Vision 29. CNS341/3: Network and Communication Security 30. CNS342/3: Network Programming 31. CNS343/3: Systems Security and Protection 32. CNS344/3: Routing and Switching 33. CNS441/3: Digital Forensics 34. CNS442/3:Computing and Communication Networks Free Module (Minimum of 10 units) Other 3 or more Courses outside Computing Field 54",
+      "extraction": "PDF-text",
+      "reviewStatus": "candidate-human-review-required"
+    },
+    {
+      "id": "US6481002:units",
+      "programmeId": "US6481002",
+      "sourceFile": "US6481002 SARJANA MUDA KEJURUTERAAN PERISIAN DENGAN KEPUJIAN SA2627.pdf",
+      "sourceSha256": "3e32c85ec08aff48028715b3a8fa6f69d299ddaae06eb53289a525947643fe9e",
+      "pdfPages": [
+        30
+      ],
+      "printedPages": [
+        24
+      ],
+      "section": "2.2 Interpretation of Unit/Credit/Course",
+      "excerpt": "One unit is equivalent to 40 hours of student learning time. Units registered and passed are known as credits.",
+      "extraction": "PDF-text",
+      "reviewStatus": "candidate-human-review-required"
+    },
+    {
+      "id": "US6481002:registration-load",
+      "programmeId": "US6481002",
+      "sourceFile": "US6481002 SARJANA MUDA KEJURUTERAAN PERISIAN DENGAN KEPUJIAN SA2627.pdf",
+      "sourceSha256": "3e32c85ec08aff48028715b3a8fa6f69d299ddaae06eb53289a525947643fe9e",
+      "pdfPages": [
+        26
+      ],
+      "printedPages": [
+        20
+      ],
+      "section": "2.1.3 Course registration general information",
+      "excerpt": "Study Programme). Academic PNG Minimum Maximum Status Units Units Active 2.00 & Above 9 20 P1 1.99 & Below 9 12 P2 9 10 c. Students with arrears are not allowed to register any courses. They may only register courses after paying off their arrears. 2. Types of course codes during registration: T = Core courses Grades and units obtained E = Elective/ from these courses are Open Elective courses considered for graduation U = University courses Two (2) other course codes are: Y = audit courses Grades and units obtained Z = prerequisite courses from these courses are not considered for graduation 3. Academic Advisor’s advice and approval are necessary. 4. Students are not allowed to register or repeat any course with a grade of 'C' and above. 5. Medical, Dentistry and Pharmacy students are not allowed to register or resit any course with a grade of ’B-’ and above. 2.1.4 Information/Documents Given to All Students through Campus Online Portal (https://campusonline.usm.my) 1. The information of the Academic Advisor. 2. Academic information such as academic status, GPA value, CGPA value and year of study. 3. Cangred and Course Registration Form. 4. List of courses offered by all Schools/Centres. 5. Teaching and Learning Timetable for all Schools/Centres/Units from the three campuses. 20",
+      "extraction": "PDF-text",
+      "reviewStatus": "candidate-human-review-required"
+    },
+    {
+      "id": "US6481002:school-registration",
+      "programmeId": "US6481002",
+      "sourceFile": "US6481002 SARJANA MUDA KEJURUTERAAN PERISIAN DENGAN KEPUJIAN SA2627.pdf",
+      "sourceSha256": "3e32c85ec08aff48028715b3a8fa6f69d299ddaae06eb53289a525947643fe9e",
+      "pdfPages": [
+        63
+      ],
+      "printedPages": [
+        57
+      ],
+      "section": "School course registration guideline",
+      "excerpt": "Year 4 Semester 2 Courses Credit Hours Code Course Name Component Type Local Int’l CFS453 Industrial Training Core T 12 12 Year 4 Semester 2 Total Credit Hours 12 12 Graduation Credit Hours 120 120 4.3 Course Registration Guideline Computer Science Students are required to follow the specific study scheme starting Year 1 Semester I. Pre-requisite and sequential/concurrent courses are shown in Appendix B. Students are advised to understand and follow the given guidelines. Only students in their final year may apply to enrol for more than 25 units. Approval from Deputy Dean (Academic, Career and International) is required. All Probation students must obtain the approval of the Deputy Dean (Academic, Career and International) for registration after consulting their respective Academic Advisors during the Online Course Registration (OCR). Please note that some University courses are offered for students of the School of Computer Sciences only for certain semesters, as given below: Course Semester HFF226 II SHE103E I SHE104E II WAR122 II WAR123E II WUS101 II LKM400 I & II SHE102 I English Language I & II 4.4 Unit Exemption/Credit Transfer All diploma students applying for Unit Exemption must sit for a placement test that will be held during the 1st week of Semester I. This is a one-hour test that assesses the students on four basic knowledge areas in Computer Science namely, Programming and Data Structures, Databases, Software Engineering Fundamentals, and Computer Networks. Only students who pass the test will be considered for Unit Exemption. Computer Science courses that may be considered for unit exemption are limited to the following courses: 57",
+      "extraction": "PDF-text",
+      "reviewStatus": "candidate-human-review-required"
+    },
+    {
+      "id": "US6481002:industrial-training",
+      "programmeId": "US6481002",
+      "sourceFile": "US6481002 SARJANA MUDA KEJURUTERAAN PERISIAN DENGAN KEPUJIAN SA2627.pdf",
+      "sourceSha256": "3e32c85ec08aff48028715b3a8fa6f69d299ddaae06eb53289a525947643fe9e",
+      "pdfPages": [
+        64,
+        65,
+        66
+      ],
+      "printedPages": [
+        58,
+        59,
+        60
+      ],
+      "section": "Industrial training description and admission conditions",
+      "excerpt": "Course Code Course Title Unit CCA101 Programming Fundamentals 3 CCA102 Computer Organisation 3 CCA103 System Analysis and Design 3 CKC111 Discrete Structures 3 CKC112 Object-Oriented Programming 3 CKC113 Fundamental of Artificial Intelligence 3 CCA201 Operating Systems 3 CCA202 Database Fundamentals 3 CCA203 Network and Data Communications 3 CKC211 Foundations of Software Engineering 3 CKC212 Data Structures 3 4.5 Industrial Training The Industrial Training programme is one of the most important components of equipping Computer Science graduates with useful skills in professional contexts. The trainee is expected to practice his/her theoretical knowledge and work in an environment that will be encountered in most organisations. A trainee is expected to enhance his/her ability to manage projects, prepare documentations, prepare and deliver a presentation, design/implement/maintain a system, etc. Course code: CFS453 Course title: Industrial Training Length: 24 weeks (6 months) Units: 12 Semester: Semester II (Year 4) Course Registration in Semester II Type: Core Assessment 100% coursework method: Note: During the Industrial Training period students are not allowed to enrol in any courses during Semester II. Incomplete grade (TL) will normally be given on serious medical reason. Among the objectives of this training programme are: 1. To provide students with an opportunity to familiarise themselves with the operations, administration and organisational development of a computer department or organisation. 2. To allow students to observe computing applications in daily practice. 3. To expose students to \"real\" working situations and the problems normally encountered by an organisation. 4. To enable organisations to identify appropriate good students as their potential 58 employees upon graduation. At the end of the course, the students will be able to: 1. Analyze problems and develop solutions. 2. Demonstrate the ability to communicate and present solutions. 3. Execute organizational assignment using technical artefact according to the current trend. 4. Solve organizational assignment using technical artifact according to the current trend. 5. Conform to the ethical",
+      "extraction": "PDF-text",
+      "reviewStatus": "candidate-human-review-required"
+    },
+    {
+      "id": "US6481002:slt",
+      "programmeId": "US6481002",
+      "sourceFile": "US6481002 SARJANA MUDA KEJURUTERAAN PERISIAN DENGAN KEPUJIAN SA2627.pdf",
+      "sourceSha256": "3e32c85ec08aff48028715b3a8fa6f69d299ddaae06eb53289a525947643fe9e",
+      "pdfPages": [
+        69
+      ],
+      "printedPages": [
+        63
+      ],
+      "section": "Student Learning Time definition/reference",
+      "excerpt": "Course Synopsis This course gives an opportunity to students to carry out an in-depth study of their respective specialisation area. This course also enhances student's competence in systems design, analysis of algorithms and implements theories that they have learnt from Year I to Year III. Students will build systems using programming languages and tools. This course offers students the opportunity to learn new topics without formal courses such as referencing, reporting, presentation, planning and time management. Please refer to your respective Undergraduate Major Project Guideline and e-learning portal for further information. The guideline will be provided to you by the major Project Coordinator when you register for the course. General breakdown of the evaluations is as follows: Implementation / Simulation 20 % Report 20 % Quality of Work 10% Final Assessment 50% Final Presentation – 30% Final Implementation / Simulation – 20% 4.7 Student Learning Time (SLT) Student Learning Time (SLT) for all courses is given in Appendix C. Students should refer to the suggested SLT as the guide in managing their study time. SLT can be described as follows: • Effective learning time or student effort in learning or the learning volume (a quantitative measurement of all learning activities) in order to achieve the specified learning outcomes; • Inclusive of all learning time components (learning activities), that is formal and in- formal. Total time required by student to learn a particular component of curriculum; • Official Contact Time + Guided Learning Time + Self Study. • Time (Independent learning) + Assessment Time. • Synonymous to student’s academic load. (Source: MOE/MQA) 4.8 Condition for Passing Course (CPC) Student must pass both coursework (CW) and final examination (EW) of a course to be counted as unit for graduation. If the student fails in any of the component (CW or EW), the student must repeat the whole course in the semester where the course is offered again or retake the final examination offered in Course during Semester Break (KSCP) before the new academic session if the student fails in EW. 63",
+      "extraction": "PDF-text",
+      "reviewStatus": "candidate-human-review-required"
+    },
+    {
+      "id": "US6481002:passing",
+      "programmeId": "US6481002",
+      "sourceFile": "US6481002 SARJANA MUDA KEJURUTERAAN PERISIAN DENGAN KEPUJIAN SA2627.pdf",
+      "sourceSha256": "3e32c85ec08aff48028715b3a8fa6f69d299ddaae06eb53289a525947643fe9e",
+      "pdfPages": [
+        69
+      ],
+      "printedPages": [
+        63
+      ],
+      "section": "Condition for Passing Course",
+      "excerpt": "Course Synopsis This course gives an opportunity to students to carry out an in-depth study of their respective specialisation area. This course also enhances student's competence in systems design, analysis of algorithms and implements theories that they have learnt from Year I to Year III. Students will build systems using programming languages and tools. This course offers students the opportunity to learn new topics without formal courses such as referencing, reporting, presentation, planning and time management. Please refer to your respective Undergraduate Major Project Guideline and e-learning portal for further information. The guideline will be provided to you by the major Project Coordinator when you register for the course. General breakdown of the evaluations is as follows: Implementation / Simulation 20 % Report 20 % Quality of Work 10% Final Assessment 50% Final Presentation – 30% Final Implementation / Simulation – 20% 4.7 Student Learning Time (SLT) Student Learning Time (SLT) for all courses is given in Appendix C. Students should refer to the suggested SLT as the guide in managing their study time. SLT can be described as follows: • Effective learning time or student effort in learning or the learning volume (a quantitative measurement of all learning activities) in order to achieve the specified learning outcomes; • Inclusive of all learning time components (learning activities), that is formal and in- formal. Total time required by student to learn a particular component of curriculum; • Official Contact Time + Guided Learning Time + Self Study. • Time (Independent learning) + Assessment Time. • Synonymous to student’s academic load. (Source: MOE/MQA) 4.8 Condition for Passing Course (CPC) Student must pass both coursework (CW) and final examination (EW) of a course to be counted as unit for graduation. If the student fails in any of the component (CW or EW), the student must repeat the whole course in the semester where the course is offered again or retake the final examination offered in Course during Semester Break (KSCP) before the new academic session if the student fails in EW. 63",
+      "extraction": "PDF-text",
+      "reviewStatus": "candidate-human-review-required"
+    },
+    {
+      "id": "US6481002:prerequisite-diagram",
+      "programmeId": "US6481002",
+      "sourceFile": "US6481002 SARJANA MUDA KEJURUTERAAN PERISIAN DENGAN KEPUJIAN SA2627.pdf",
+      "sourceSha256": "3e32c85ec08aff48028715b3a8fa6f69d299ddaae06eb53289a525947643fe9e",
+      "pdfPages": [
+        102
+      ],
+      "printedPages": [
+        null
+      ],
+      "section": "Appendix C: sequential/concurrent prerequisites",
+      "excerpt": "Arrow relationships transcribed by visual inspection. Legend: Sequential; Sequential and passed with C Grade. Asterisk footnote repeats Semester I.",
+      "extraction": "visual-diagram-transcription",
+      "reviewStatus": "candidate-human-review-required"
+    },
+    {
+      "id": "US6481002:study-plan-61",
+      "programmeId": "US6481002",
+      "sourceFile": "US6481002 SARJANA MUDA KEJURUTERAAN PERISIAN DENGAN KEPUJIAN SA2627.pdf",
+      "sourceSha256": "3e32c85ec08aff48028715b3a8fa6f69d299ddaae06eb53289a525947643fe9e",
+      "pdfPages": [
+        61
+      ],
+      "printedPages": [
+        55
+      ],
+      "section": "Ideal study plan (advisory, not current offerings)",
+      "excerpt": "4.2 Bachelor in Software Engineering with Honours The following table specifies the courses to be taken each semester until graduation. This is an ideal study plan. If students have difficulties getting placement in courses or students fall into probation status, this plan needs to be adjusted. This can be done by discussion with students’ Academic Advisor. Year 1 Semester 1 Courses Credit Hours Code Course Name Component Type Local Int’l CCA101 Principles of Programming Core T 3 3 CKC111 Discrete Structures Core T 3 3 CCA102 Computer Organisations Core T 3 3 LKM400 Malay Language IV University U 2 - LKM100 Malay Language I University U - 2 SHE103E Malaysian Citra 1 University U - 2 Year 1 Semester 1 Total Credit Hours 11 13 Year 1 Semester 2 Courses Credit Hours Code Course Name Component Type Local Int’l CCA103 System Analysis and Design Core T 3 3 CKC112 Object-Oriented Programming Core T 3 3 CKC121 Software Requirement Core T 3 3 WAR122 Integrity and Anti-Corruption Course University U 2 - WAR123E Integrity and Anti-Corruption University U - 2 HFF226 Philosophy and Current Challenges University U 2 - English 1 University U 2 - Co- Curricular University U - 2 Free Module 1 Free Module E 3 3 Year 1 Semester 2 Total Credit Hours 18 16 Year 2 Semester 1 Courses Credit Hours Code Course Name Component Type Local Int’l CCA201 Operating Systems Core T 3 3 CCA202 Database Fundamentals Core T 3 3 CKS221 Software Architecture and Design Core T 3 3 CKS222 Software Process and Life Cycle Core T 3 3 English 2 University U 2 2 Free Module 2 Free Module E 4 4 Year 2 Semester 1 Total Credit Hours 18 18 Year 2 Semester 2 Courses Credit Hours 55",
+      "extraction": "PDF-text",
+      "reviewStatus": "candidate-human-review-required"
+    },
+    {
+      "id": "US6481002:study-plan-62",
+      "programmeId": "US6481002",
+      "sourceFile": "US6481002 SARJANA MUDA KEJURUTERAAN PERISIAN DENGAN KEPUJIAN SA2627.pdf",
+      "sourceSha256": "3e32c85ec08aff48028715b3a8fa6f69d299ddaae06eb53289a525947643fe9e",
+      "pdfPages": [
+        62
+      ],
+      "printedPages": [
+        56
+      ],
+      "section": "Ideal study plan (advisory, not current offerings)",
+      "excerpt": "Code Course Name Component Type Local Int’l CCA203 Data Communications and Core T 3 3 Networking CKS223 Software Construction Design Core T 3 3 CKS224 Behavioural Software Engineering Core T 3 3 WUS101 Core Entrepreneurship University U 2 - Co-curricular University U - 2 Free Module 3 Free Module E 4 4 Year 2 Semester 2 Total Credit Hours 15 15 Year 3 Semester 1 Courses Credit Hours Code Course Name Component Type Local Int’l CKS321 Software Construction Evaluation Core T 3 3 CKS322 Software Testing Core T 3 3 CKS323 Software Quality Assurance Core T 3 3 CKS324 Software System Engineering Core T 3 3 SHE102 Malaysian Nation -State Aspiration University U 2 - Field Elective I Field-Elective E 3 3 Year 3 Semester 1 Total Credit Hours 17 15 Year 3 Semester 2 Courses Credit Hours Code Course Name Component Type Local Int’l CKC325 Project Management Core T 3 3 CFS451 Final Year Project: Proposal and Core T 3 3 Analysis SHE104E Malaysian Citra 2 University U - 2 Field Elective II Field-Elective E 3 3 Field Elective III Field-Elective E 3 3 Field Elective IV Field-Elective E 3 3 Year 3 Semester 2 Total Credit Hours 15 17 Year 4 Semester 1 Courses Credit Hours Code Course Name Component Type Local Int’l CKS421 Software Safety and Security Core T 3 3 CFS452 Final Year Project: Implementation Core T 5 5 Field Elective V Field-Elective E 3 3 Field Elective VI Field-Elective E 3 3 Year 4 Semester 1 Total Credit Hours 14 14 56",
+      "extraction": "PDF-text",
+      "reviewStatus": "candidate-human-review-required"
+    },
+    {
+      "id": "US6481002:study-plan-63",
+      "programmeId": "US6481002",
+      "sourceFile": "US6481002 SARJANA MUDA KEJURUTERAAN PERISIAN DENGAN KEPUJIAN SA2627.pdf",
+      "sourceSha256": "3e32c85ec08aff48028715b3a8fa6f69d299ddaae06eb53289a525947643fe9e",
+      "pdfPages": [
+        63
+      ],
+      "printedPages": [
+        57
+      ],
+      "section": "Ideal study plan (advisory, not current offerings)",
+      "excerpt": "Year 4 Semester 2 Courses Credit Hours Code Course Name Component Type Local Int’l CFS453 Industrial Training Core T 12 12 Year 4 Semester 2 Total Credit Hours 12 12 Graduation Credit Hours 120 120 4.3 Course Registration Guideline Computer Science Students are required to follow the specific study scheme starting Year 1 Semester I. Pre-requisite and sequential/concurrent courses are shown in Appendix B. Students are advised to understand and follow the given guidelines. Only students in their final year may apply to enrol for more than 25 units. Approval from Deputy Dean (Academic, Career and International) is required. All Probation students must obtain the approval of the Deputy Dean (Academic, Career and International) for registration after consulting their respective Academic Advisors during the Online Course Registration (OCR). Please note that some University courses are offered for students of the School of Computer Sciences only for certain semesters, as given below: Course Semester HFF226 II SHE103E I SHE104E II WAR122 II WAR123E II WUS101 II LKM400 I & II SHE102 I English Language I & II 4.4 Unit Exemption/Credit Transfer All diploma students applying for Unit Exemption must sit for a placement test that will be held during the 1st week of Semester I. This is a one-hour test that assesses the students on four basic knowledge areas in Computer Science namely, Programming and Data Structures, Databases, Software Engineering Fundamentals, and Computer Networks. Only students who pass the test will be considered for Unit Exemption. Computer Science courses that may be considered for unit exemption are limited to the following courses: 57",
+      "extraction": "PDF-text",
+      "reviewStatus": "candidate-human-review-required"
+    },
+    {
+      "id": "US6481003:requirements",
+      "programmeId": "US6481003",
+      "sourceFile": "US6481003 SARJANA MUDA SAINS KOMPUTER PERKOMPUTERAN CERDAS DENGAN KEPUJIAN SA2627.pdf",
+      "sourceSha256": "85a8c9330d1a84566db9b4796f6af5098e43ca5643ca50935b65a1a6f95cb2d2",
+      "pdfPages": [
+        61
+      ],
+      "printedPages": [
+        54
+      ],
+      "section": "School programme requirement list",
+      "excerpt": "4.0 Undergraduate Program All programs offered are full-time programs. The minimum study duration is 8 semesters (i.e. 4 years) and the maximum duration is 14 semesters (i.e. 7 years). There are 28 courses from the School of Computer Sciences that students need to complete according to the bachelor’s degree program that they enrolled in. Bachelor of Computer Science (Intelligent Computing) with Honours Core Courses 1. CCA101/3: Programming Fundamentals 2. CKC111/3: Discrete Structures 3. CKC112/3: Object-Oriented Programming 4. CCA102/3: Computer Organisation 5. CKC113/3: Fundamental of Artificial Intelligence 6. CCA202/3: Database Fundamentals 7. CKC211/3: Foundation of Software Engineering 8. CCA201/3: Operating Systems 9. CKC213/3: Algorithms and Complexity 10. CFC453/12: Industrial Training 11. CKC411/3: Social Issues and Professional Practice 12. CKC314/3: Parallel and Cloud Computing 13. CCA103/3: System Analysis and Design 14. CCA203/3: Network and Data Communication 15. CKC212/3: Data Structures 16. CKC214/3: Introduction to Security 17. CKC311/3: Specialised Platform Development 18. CKC312/3: Human-Computer Interaction 19. CKC313/3: Computer Graphic and Visualization 20. CKC325/3: Project Management 21. CFC451/3: Final Year Project: Proposal and Analysis 22. CFC452/5: Final Year Project: Implementation Specialization Courses: 23. CIC333/3: Computational Intelligence 24. CIC331/3: Machine Learning 25. CIC332/3: Natural Language Processing 26. CIC334/3: Business Analytics 27. CIC431/3: Internet of Things 28. CIC432/3: Computer Vision Free Modules: (Minimum of 10 Units) Other 3 or more Courses outside Computing Field 54",
+      "extraction": "PDF-text",
+      "reviewStatus": "candidate-human-review-required"
+    },
+    {
+      "id": "US6481003:units",
+      "programmeId": "US6481003",
+      "sourceFile": "US6481003 SARJANA MUDA SAINS KOMPUTER PERKOMPUTERAN CERDAS DENGAN KEPUJIAN SA2627.pdf",
+      "sourceSha256": "85a8c9330d1a84566db9b4796f6af5098e43ca5643ca50935b65a1a6f95cb2d2",
+      "pdfPages": [
+        31
+      ],
+      "printedPages": [
+        24
+      ],
+      "section": "2.2 Interpretation of Unit/Credit/Course",
+      "excerpt": "One unit is equivalent to 40 hours of student learning time. Units registered and passed are known as credits.",
+      "extraction": "PDF-text",
+      "reviewStatus": "candidate-human-review-required"
+    },
+    {
+      "id": "US6481003:registration-load",
+      "programmeId": "US6481003",
+      "sourceFile": "US6481003 SARJANA MUDA SAINS KOMPUTER PERKOMPUTERAN CERDAS DENGAN KEPUJIAN SA2627.pdf",
+      "sourceSha256": "85a8c9330d1a84566db9b4796f6af5098e43ca5643ca50935b65a1a6f95cb2d2",
+      "pdfPages": [
+        27
+      ],
+      "printedPages": [
+        20
+      ],
+      "section": "2.1.3 Course registration general information",
+      "excerpt": "Academic PNG Minimum Maximum Status Units Units Active 2.00 & Above 9 20 P1 1.99 & Below 9 12 P2 9 10 c. Students with arrears are not allowed to register any courses. They may only register courses after paying off their arrears. 2. Types of course codes during registration: T = Core courses Grades and units obtained E = Elective/ from these courses are Open Elective courses considered for graduation U = University courses Two (2) other course codes are: Y = audit courses Grades and units obtained Z = prerequisite courses from these courses are not considered for graduation 3. Academic Advisor’s advice and approval are necessary. 4. Students are not allowed to register or repeat any course with a grade of 'C' and above. 5. Medical, Dentistry and Pharmacy students are not allowed to register or resit any course with a grade of ’B-’ and above. 2.1.4 Information/Documents Given to All Students through Campus Online Portal (https://campusonline.usm.my) 1. The information of the Academic Advisor. 2. Academic information such as academic status, GPA value, CGPA value and year of study. 3. Cangred and Course Registration Form. 4. List of courses offered by all Schools/Centres. 5. Teaching and Learning Timetable for all Schools/Centres/Units from the three campuses. 6. List of pre-registered courses which have been added to the 20",
+      "extraction": "PDF-text",
+      "reviewStatus": "candidate-human-review-required"
+    },
+    {
+      "id": "US6481003:school-registration",
+      "programmeId": "US6481003",
+      "sourceFile": "US6481003 SARJANA MUDA SAINS KOMPUTER PERKOMPUTERAN CERDAS DENGAN KEPUJIAN SA2627.pdf",
+      "sourceSha256": "85a8c9330d1a84566db9b4796f6af5098e43ca5643ca50935b65a1a6f95cb2d2",
+      "pdfPages": [
+        64
+      ],
+      "printedPages": [
+        57
+      ],
+      "section": "School course registration guideline",
+      "excerpt": "Year 4 Semester 2 Courses Credit Hours Code Course Name Component Type Local Int’l CFC453 Industrial Training Core T 12 12 Year 4 Semester 2 Total Credit Hours 12 12 Graduation Credit Hours 120 120 4.2 Course Registration Guideline Computer Science Students are required to follow the specific study scheme starting Year 1 Semester I. Pre-requisite and sequential/concurrent courses are shown in Appendix B. Students are advised to understand and follow the given guidelines. Only students in their final year may apply to enrol for more than 25 units. Approval from Deputy Dean (Academic, Career and International) is required. All Probation students must obtain the approval of the Deputy Dean (Academic, Career and International) for registration after consulting their respective Academic Advisors during the Online Course Registration (OCR). Please note that some University courses are offered for students of the School of Computer Sciences only for certain semesters, as given below: Course Semester HFF226 II SHE103E I SHE104E II WAR122 II WAR123E II WUS101 II LKM400 I & II SHE102 I English Language I & II 4.3 Unit Exemption/Credit Transfer All diploma students applying for Unit Exemption must sit for a placement test that will be held during the 1st week of Semester I. This is a one-hour test that assesses the students on four basic knowledge areas in Computer Science namely, Programming and Data Structures, Databases, Software Engineering Fundamentals, and Computer Networks. Only students who pass the test will be considered for Unit Exemption. Computer Science courses that may be considered for unit exemption are limited to the following courses: 57",
+      "extraction": "PDF-text",
+      "reviewStatus": "candidate-human-review-required"
+    },
+    {
+      "id": "US6481003:industrial-training",
+      "programmeId": "US6481003",
+      "sourceFile": "US6481003 SARJANA MUDA SAINS KOMPUTER PERKOMPUTERAN CERDAS DENGAN KEPUJIAN SA2627.pdf",
+      "sourceSha256": "85a8c9330d1a84566db9b4796f6af5098e43ca5643ca50935b65a1a6f95cb2d2",
+      "pdfPages": [
+        65,
+        66,
+        67
+      ],
+      "printedPages": [
+        58,
+        59,
+        60
+      ],
+      "section": "Industrial training description and admission conditions",
+      "excerpt": "Course Code Course Title Unit CCA101 Programming Fundamentals 3 CCA102 Computer Organisation 3 CCA103 System Analysis and Design 3 CKC111 Discrete Structures 3 CKC112 Object-Oriented Programming 3 CKC113 Fundamental of Artificial Intelligence 3 CCA201 Operating Systems 3 CCA202 Database Fundamentals 3 CCA203 Network and Data Communications 3 CKC211 Foundations of Software Engineering 3 CKC212 Data Structures 3 4.4 Industrial Training The Industrial Training programme is one of the most important components of equipping Computer Science graduates with useful skills in professional contexts. The trainee is expected to practice his/her theoretical knowledge and work in an environment that will be encountered in most organisations. A trainee is expected to enhance his/her ability to manage projects, prepare documentations, prepare and deliver a presentation, design/implement/maintain a system, etc. Course code: CFC453 Course title: Industrial Training Length: 24 weeks (6 months) Units: 12 Semester: Semester II (Year 4) Course Registration in Semester II Type: Core Assessment 100% coursework method: Note: During the Industrial Training period students are not allowed to enrol in any courses during Semester II. Incomplete grade (TL) will normally be given on serious medical reason. Among the objectives of this training programme are: 1. To provide students with an opportunity to familiarise themselves with the operations, administration and organisational development of a computer department or organisation. 2. To allow students to observe computing applications in daily practice. 3. To expose students to \"real\" working situations and the problems normally 58 encountered by an organisation. 4. To enable organisations to identify appropriate good students as their potential employees upon graduation. At the end of the course, the students will be able to: 1. Analyze problems and develop solutions. 2. Demonstrate the ability to communicate and present solutions. 3. Execute organizational assignment using technical artefact according to the current trend. 4. Solve organizational assignment using technical artifact according to the current trend. 5. Conform to the ethical",
+      "extraction": "PDF-text",
+      "reviewStatus": "candidate-human-review-required"
+    },
+    {
+      "id": "US6481003:slt",
+      "programmeId": "US6481003",
+      "sourceFile": "US6481003 SARJANA MUDA SAINS KOMPUTER PERKOMPUTERAN CERDAS DENGAN KEPUJIAN SA2627.pdf",
+      "sourceSha256": "85a8c9330d1a84566db9b4796f6af5098e43ca5643ca50935b65a1a6f95cb2d2",
+      "pdfPages": [
+        70
+      ],
+      "printedPages": [
+        63
+      ],
+      "section": "Student Learning Time definition/reference",
+      "excerpt": "Course Synopsis This course gives an opportunity to students to carry out an in-depth study of their respective specialisation area. This course also enhances student's competence in systems design, analysis of algorithms and implements theories that they have learnt from Year I to Year III. Students will build systems using programming languages and tools. This course offers students the opportunity to learn new topics without formal courses such as referencing, reporting, presentation, planning and time management. Please refer to your respective Undergraduate Major Project Guideline and e-learning portal for further information. The guideline will be provided to you by the major Project Coordinator when you register for the course. General breakdown of the evaluations is as follows: Implementation / Simulation 20 % Report 20 % Quality of Work 10% Final Assessment 50% Final Presentation – 30% Final Implementation / Simulation – 20% 4.6 Student Learning Time (SLT) Student Learning Time (SLT) for all courses is given in Appendix C. Students should refer to the suggested SLT as the guide in managing their study time. SLT can be described as follows: • Effective learning time or student effort in learning or the learning volume (a quantitative measurement of all learning activities) in order to achieve the specified learning outcomes; • Inclusive of all learning time components (learning activities), that is formal and in- formal. Total time required by student to learn a particular component of curriculum; • Official Contact Time + Guided Learning Time + Self Study. • Time (Independent learning) + Assessment Time. • Synonymous to student’s academic load. (Source: MOE/MQA) 63",
+      "extraction": "PDF-text",
+      "reviewStatus": "candidate-human-review-required"
+    },
+    {
+      "id": "US6481003:passing",
+      "programmeId": "US6481003",
+      "sourceFile": "US6481003 SARJANA MUDA SAINS KOMPUTER PERKOMPUTERAN CERDAS DENGAN KEPUJIAN SA2627.pdf",
+      "sourceSha256": "85a8c9330d1a84566db9b4796f6af5098e43ca5643ca50935b65a1a6f95cb2d2",
+      "pdfPages": [
+        71
+      ],
+      "printedPages": [
+        64
+      ],
+      "section": "Condition for Passing Course",
+      "excerpt": "4.7 Condition for Passing Course (CPC) Student must pass both coursework (CW) and final examination (EW) of a course to be counted as unit for graduation. If the student fails in any of the component (CW or EW), the student must repeat the whole course in the semester where the course is offered again or retake the final examination offered in Course during Semester Break (KSCP) before the new academic session if the student fails in EW. Below are scenarios whether the student needs to repeat the whole course or take KSCP 64",
+      "extraction": "PDF-text",
+      "reviewStatus": "candidate-human-review-required"
+    },
+    {
+      "id": "US6481003:prerequisite-diagram",
+      "programmeId": "US6481003",
+      "sourceFile": "US6481003 SARJANA MUDA SAINS KOMPUTER PERKOMPUTERAN CERDAS DENGAN KEPUJIAN SA2627.pdf",
+      "sourceSha256": "85a8c9330d1a84566db9b4796f6af5098e43ca5643ca50935b65a1a6f95cb2d2",
+      "pdfPages": [
+        100
+      ],
+      "printedPages": [
+        null
+      ],
+      "section": "Appendix C: sequential/concurrent prerequisites",
+      "excerpt": "Arrow relationships transcribed by visual inspection. Legend: Sequential; Sequential and passed with C Grade. Asterisk footnote repeats Semester I.",
+      "extraction": "visual-diagram-transcription",
+      "reviewStatus": "candidate-human-review-required"
+    },
+    {
+      "id": "US6481003:study-plan-62",
+      "programmeId": "US6481003",
+      "sourceFile": "US6481003 SARJANA MUDA SAINS KOMPUTER PERKOMPUTERAN CERDAS DENGAN KEPUJIAN SA2627.pdf",
+      "sourceSha256": "85a8c9330d1a84566db9b4796f6af5098e43ca5643ca50935b65a1a6f95cb2d2",
+      "pdfPages": [
+        62
+      ],
+      "printedPages": [
+        55
+      ],
+      "section": "Ideal study plan (advisory, not current offerings)",
+      "excerpt": "4.1 Bachelor of Computer Sciences (Intelligent Computing) with Honours The following table specifies the courses to be taken each semester until graduation. This is an ideal study plan. If students have difficulties getting placement in courses or students fall into probation status, this plan needs to be adjusted. This can be done by discussion with students’ Academic Advisor. Year 1 Semester 1 Courses Credit Hours Code Course Name Component Type Local Int’l CCA101 Programming Fundamentals Core T 3 3 CCA102 Computer Organisation Core T 3 3 CKC111 Discrete Structures Core T 3 3 LKM400 Malay Language IV University U 2 - LKM100 Malay Language I University U - 2 SHE103E Malaysian Citra 1 University U - 2 Year 1 Semester 1 Total Credit Hours 11 13 Year 1 Semester 2 Courses Credit Hours Code Course Name Component Type Local Int’l CCA103 System Analysis and Design Core T 3 3 CKC112 Object-Oriented Programming Core T 3 3 CKC113 Fundamental of Artificial Intelligence Core T 3 3 WAR122 Integrity and Anti-Corruption Course University U 2 - WAR123E Integrity and Anti-Corruption University U - 2 HFF226 Philosophy and Current Challenges University U 2 - English 1 University U 2 - Co-Curricular University U - 2 Free Module 1 Free Module E 3 3 Year 1 Semester 2 Total Credit Hours 18 16 Year 2 Semester 1 Courses Credit Hours Code Course Name Component Type Local Int’l CCA201 Operating Systems Core T 3 3 CCA202 Database Fundamentals Core T 3 3 CKC211 Foundations of Software Engineering Core T 3 3 CKC212 Data Structures Core T 3 3 English 2 University U 2 2 SHE102 Malaysian Nation -State Aspiration University U 2 - Free Module 2 Free Module E 3 4 Year 2 Semester 1 Total Credit Hours 19 18 55",
+      "extraction": "PDF-text",
+      "reviewStatus": "candidate-human-review-required"
+    },
+    {
+      "id": "US6481003:study-plan-63",
+      "programmeId": "US6481003",
+      "sourceFile": "US6481003 SARJANA MUDA SAINS KOMPUTER PERKOMPUTERAN CERDAS DENGAN KEPUJIAN SA2627.pdf",
+      "sourceSha256": "85a8c9330d1a84566db9b4796f6af5098e43ca5643ca50935b65a1a6f95cb2d2",
+      "pdfPages": [
+        63
+      ],
+      "printedPages": [
+        56
+      ],
+      "section": "Ideal study plan (advisory, not current offerings)",
+      "excerpt": "Year 2 Semester 2 Courses Credit Hours Code Course Name Component Type Local Int’l CCA203 Network and Data Communications Core T 3 3 CKC213 Algorithm and Complexity Core T 3 3 CKC214 Introduction to Security Core T 3 3 WUS101 Core Entrepreneurship University U 2 - SHE104E Malaysian Citra 2 University U - 2 Co-curricular/Options University U 1 3 Free Module 3 Free Module E 4 3 Year 2 Semester 2 Total Credit Hours 16 17 Year 3 Semester 1 Courses Credit Hours Code Course Name Component Type Local Int’l CKC311 Specialized Platform Development Core T 3 3 CKC312 Human-Computer Interaction Core T 3 3 CKC313 Computer Graphics and Visualization Core T 3 3 CKC314 Parallel and Cloud Computing Core T 3 3 CIC331 Machine Learning Core T 3 3 Year 3 Semester 1 Total Credit Hours 15 15 Year 3 Semester 2 Courses Credit Hours Code Course Name Component Type Local Int’l CKC325 Project Management Core T 3 3 CFC451 Final Year Project: Proposal and Core T 3 3 Analysis CIC332 Natural Language Processing Core T 3 3 CIC333 Computational Intelligence Core T 3 3 CIC334 Business Analytics Core T 3 3 Year 3 Semester 2 Total Credit Hours 15 15 Year 4 Semester 1 Courses Credit Hours Code Course Name Component Type Local Int’l CKC411 Social Issues and Professional Practice Core T 3 3 CFC452 Final Year Project: Implementation Core T 5 5 CIC431 Internet of Things Core T 3 3 CIC432 Computer Vision Core T 3 3 Year 4 Semester 1 Total Credit Hours 14 14 56",
+      "extraction": "PDF-text",
+      "reviewStatus": "candidate-human-review-required"
+    },
+    {
+      "id": "US6481003:study-plan-64",
+      "programmeId": "US6481003",
+      "sourceFile": "US6481003 SARJANA MUDA SAINS KOMPUTER PERKOMPUTERAN CERDAS DENGAN KEPUJIAN SA2627.pdf",
+      "sourceSha256": "85a8c9330d1a84566db9b4796f6af5098e43ca5643ca50935b65a1a6f95cb2d2",
+      "pdfPages": [
+        64
+      ],
+      "printedPages": [
+        57
+      ],
+      "section": "Ideal study plan (advisory, not current offerings)",
+      "excerpt": "Year 4 Semester 2 Courses Credit Hours Code Course Name Component Type Local Int’l CFC453 Industrial Training Core T 12 12 Year 4 Semester 2 Total Credit Hours 12 12 Graduation Credit Hours 120 120 4.2 Course Registration Guideline Computer Science Students are required to follow the specific study scheme starting Year 1 Semester I. Pre-requisite and sequential/concurrent courses are shown in Appendix B. Students are advised to understand and follow the given guidelines. Only students in their final year may apply to enrol for more than 25 units. Approval from Deputy Dean (Academic, Career and International) is required. All Probation students must obtain the approval of the Deputy Dean (Academic, Career and International) for registration after consulting their respective Academic Advisors during the Online Course Registration (OCR). Please note that some University courses are offered for students of the School of Computer Sciences only for certain semesters, as given below: Course Semester HFF226 II SHE103E I SHE104E II WAR122 II WAR123E II WUS101 II LKM400 I & II SHE102 I English Language I & II 4.3 Unit Exemption/Credit Transfer All diploma students applying for Unit Exemption must sit for a placement test that will be held during the 1st week of Semester I. This is a one-hour test that assesses the students on four basic knowledge areas in Computer Science namely, Programming and Data Structures, Databases, Software Engineering Fundamentals, and Computer Networks. Only students who pass the test will be considered for Unit Exemption. Computer Science courses that may be considered for unit exemption are limited to the following courses: 57",
+      "extraction": "PDF-text",
+      "reviewStatus": "candidate-human-review-required"
+    },
+    {
+      "id": "US6481004:requirements",
+      "programmeId": "US6481004",
+      "sourceFile": "US6481004 SARJANA MUDA SAINS KOMPUTER INFRASTRUKTUR KOMPUTERAN DENGAN KEPUJIAN SA2627.pdf",
+      "sourceSha256": "a3b6cab52ac3b40af2522c10e2317a61ecc673c1b17bb74a43eed96aa4fb7d00",
+      "pdfPages": [
+        60
+      ],
+      "printedPages": [
+        53
+      ],
+      "section": "School programme requirement list",
+      "excerpt": "4.0 Undergraduate Program All programs offered are full-time programs. The minimum study duration is 8 semesters (i.e. 4 years) and the maximum duration is 14 semesters (i.e. 7 years). There are 28 courses from the School of Computer Sciences that students need to complete according to the bachelor’s degree program that they enrolled in. Bachelor of Computer Science (Computing Infrastructure) with Honours Core Courses 1. CCA101/3: Programming Fundamentals 2. CCA102/3: Computer Organisation 3. CCA103/3: System Analysis and Design 4. CKC111/3: Discrete Structures 5. CKC112/3: Object-Oriented Programming 6. CKC113/3: Fundamental of Artificial Intelligence 7. CCA201/3: Operating Systems 8. CCA202/3: Database Fundamentals 9. CCA203/3: Network and Data Communications 10. CKC211/3: Foundations of Software Engineering 11. CKC212/3: Data Structures 12. CKC213/3: Algorithm and Complexity 13. CKC214/3: Introduction to Security 14. CKC311/3: Specialized Platform Development 15. CKC312/3: Human-Computer Interaction 16. CKC313/3: Computer Graphics and Visualization 17. CKC314/3: Parallel and Cloud Computing 18. CKS325/3: Project Management 19. CKC411/3: Social Issues and Professional Practice 20. CFC451/3: Final Year Project: Proposal and Analysis 21. CFC452/5: Final Year Project: Implementation 22. CFC453/12: Industrial Training Specialization Courses: 23. CNS341/3: Network and Communication Security 24. CNS342/3: Network Programming 25. CNS343/3: Systems Security and Protection 26. CNS344/3: Routing and Switching 27. CNS441/3: Digital Forensics 28. CNS442/3: Computing and Communication Networks Free Modules: (Minimum of 10 Units) Other 3 or more Courses outside Computing Field 53",
+      "extraction": "PDF-text",
+      "reviewStatus": "candidate-human-review-required"
+    },
+    {
+      "id": "US6481004:units",
+      "programmeId": "US6481004",
+      "sourceFile": "US6481004 SARJANA MUDA SAINS KOMPUTER INFRASTRUKTUR KOMPUTERAN DENGAN KEPUJIAN SA2627.pdf",
+      "sourceSha256": "a3b6cab52ac3b40af2522c10e2317a61ecc673c1b17bb74a43eed96aa4fb7d00",
+      "pdfPages": [
+        30
+      ],
+      "printedPages": [
+        23
+      ],
+      "section": "2.2 Interpretation of Unit/Credit/Course",
+      "excerpt": "One unit is equivalent to 40 hours of student learning time. Units registered and passed are known as credits.",
+      "extraction": "PDF-text",
+      "reviewStatus": "candidate-human-review-required"
+    },
+    {
+      "id": "US6481004:registration-load",
+      "programmeId": "US6481004",
+      "sourceFile": "US6481004 SARJANA MUDA SAINS KOMPUTER INFRASTRUKTUR KOMPUTERAN DENGAN KEPUJIAN SA2627.pdf",
+      "sourceSha256": "a3b6cab52ac3b40af2522c10e2317a61ecc673c1b17bb74a43eed96aa4fb7d00",
+      "pdfPages": [
+        26
+      ],
+      "printedPages": [
+        19
+      ],
+      "section": "2.1.3 Course registration general information",
+      "excerpt": "b. List of courses to be registered and the number of units (unit value) for each course (refer to the Student Handbook for Study Programme). Academic PNG Minimum Maximum Status Units Units Active 2.00 & Above 9 20 P1 1.99 & Below 9 12 P2 9 10 c. Students with arrears are not allowed to register any courses. They may only register courses after paying off their arrears. 2. Types of course codes during registration: T = Core courses Grades and units obtained E = Elective/ from these courses are Open Elective courses considered for graduation U = University courses Two (2) other course codes are: Y = audit courses Grades and units obtained Z = prerequisite courses from these courses are not considered for graduation 3. Academic Advisor’s advice and approval are necessary. 4. Students are not allowed to register or repeat any course with a grade of 'C' and above. 5. Medical, Dentistry and Pharmacy students are not allowed to register or resit any course with a grade of ’B-’ and above. 2.1.4 Information/Documents Given to All Students through Campus Online Portal (https://campusonline.usm.my) 1. The information of the Academic Advisor. 2. Academic information such as academic status, GPA value, CGPA value and year of study. 3. Cangred and Course Registration Form. 4. List of courses offered by all Schools/Centres. 5. Teaching and Learning Timetable for all Schools/Centres/Units from the three campuses. 6. List of pre-registered courses which have been added to the students’ course registration records (if any). 19",
+      "extraction": "PDF-text",
+      "reviewStatus": "candidate-human-review-required"
+    },
+    {
+      "id": "US6481004:school-registration",
+      "programmeId": "US6481004",
+      "sourceFile": "US6481004 SARJANA MUDA SAINS KOMPUTER INFRASTRUKTUR KOMPUTERAN DENGAN KEPUJIAN SA2627.pdf",
+      "sourceSha256": "a3b6cab52ac3b40af2522c10e2317a61ecc673c1b17bb74a43eed96aa4fb7d00",
+      "pdfPages": [
+        63
+      ],
+      "printedPages": [
+        56
+      ],
+      "section": "School course registration guideline",
+      "excerpt": "Year 4 Semester 2 Courses Credit Hours Code Course Name Component Type Local Int’l CFC453 Industrial Training Core T 12 12 Year 4 Semester 2 Total Credit Hours 12 12 Graduation Credit Hours 120 120 4.2 Course Registration Guideline Computer Science Students are required to follow the specific study scheme starting Year 1 Semester I. Pre-requisite and sequential/concurrent courses are shown in Appendix B. Students are advised to understand and follow the given guidelines. Only students in their final year may apply to enrol for more than 25 units. Approval from Deputy Dean (Academic, Career and International) is required. All Probation students must obtain the approval of the Deputy Dean (Academic, Career and International) for registration after consulting their respective Academic Advisors during the Online Course Registration (OCR). Please note that some University courses are offered for students of the School of Computer Sciences only for certain semesters, as given below: Course Semester HFF226 II SHE103E I SHE104E II WAR122 II WAR123E II WUS101 II LKM400 I & II SHE102 I English Language I & II 4.3 Unit Exemption/Credit Transfer All diploma students applying for Unit Exemption must sit for a placement test that will be held during the 1st week of Semester I. This is a one-hour test that assesses the students on four basic knowledge areas in Computer Science namely, Programming and Data Structures, Databases, Software Engineering Fundamentals, and Computer Networks. Only students who pass the test will be considered for Unit Exemption. Computer Science courses that may be considered for unit exemption are limited to the following courses: 56",
+      "extraction": "PDF-text",
+      "reviewStatus": "candidate-human-review-required"
+    },
+    {
+      "id": "US6481004:industrial-training",
+      "programmeId": "US6481004",
+      "sourceFile": "US6481004 SARJANA MUDA SAINS KOMPUTER INFRASTRUKTUR KOMPUTERAN DENGAN KEPUJIAN SA2627.pdf",
+      "sourceSha256": "a3b6cab52ac3b40af2522c10e2317a61ecc673c1b17bb74a43eed96aa4fb7d00",
+      "pdfPages": [
+        64,
+        65,
+        66
+      ],
+      "printedPages": [
+        57,
+        58,
+        59
+      ],
+      "section": "Industrial training description and admission conditions",
+      "excerpt": "Course Code Course Title Unit CCA101 Programming Fundamentals 3 CCA102 Computer Organisation 3 CCA103 System Analysis and Design 3 CKC111 Discrete Structures 3 CKC112 Object-Oriented Programming 3 CKC113 Fundamental of Artificial Intelligence 3 CCA201 Operating Systems 3 CCA202 Database Fundamentals 3 CCA203 Network and Data Communications 3 CKC211 Foundations of Software Engineering 3 CKC212 Data Structures 3 4.4 Industrial Training The Industrial Training programme is one of the most important components of equipping Computer Science graduates with useful skills in professional contexts. The trainee is expected to practice his/her theoretical knowledge and work in an environment that will be encountered in most organisations. A trainee is expected to enhance his/her ability to manage projects, prepare documentations, prepare and deliver a presentation, design/implement/maintain a system, etc. Course code: CFC453 Course title: Industrial Training Length: 24 weeks (6 months) Units: 12 Semester: Semester II (Year 4) Course Registration in Semester II Type: Core Assessment 100% coursework method: Note: During the Industrial Training period students are not allowed to enrol in any courses during Semester II. Incomplete grade (TL) will normally be given on serious medical reason. Among the objectives of this training programme are: 1. To provide students with an opportunity to familiarise themselves with the operations, administration and organisational development of a computer department or organisation. 57 2. To allow students to observe computing applications in daily practice. 3. To expose students to \"real\" working situations and the problems normally encountered by an organisation. 4. To enable organisations to identify appropriate good students as their potential employees upon graduation. At the end of the course, the students will be able to: 1. Analyze problems and develop solutions. 2. Demonstrate the ability to communicate and present solutions. 3. Execute organizational assignment using technical artefact according to the current trend. 4. Solve organizational assignment using technical artifact according to the current trend. 5. Conform to the ethical",
+      "extraction": "PDF-text",
+      "reviewStatus": "candidate-human-review-required"
+    },
+    {
+      "id": "US6481004:slt",
+      "programmeId": "US6481004",
+      "sourceFile": "US6481004 SARJANA MUDA SAINS KOMPUTER INFRASTRUKTUR KOMPUTERAN DENGAN KEPUJIAN SA2627.pdf",
+      "sourceSha256": "a3b6cab52ac3b40af2522c10e2317a61ecc673c1b17bb74a43eed96aa4fb7d00",
+      "pdfPages": [
+        69
+      ],
+      "printedPages": [
+        62
+      ],
+      "section": "Student Learning Time definition/reference",
+      "excerpt": "- Applying programming method and research/algorithm to develop systems. - Present the project deliverables clearly and with full confidence. - Work the project tasks with high ethical standard. - Initiate a project with high potential for marketing. Course Synopsis This course gives an opportunity to students to carry out an in-depth study of their respective specialisation area. This course also enhances student's competence in systems design, analysis of algorithms and implements theories that they have learnt from Year I to Year III. Students will build systems using programming languages and tools. This course offers students the opportunity to learn new topics without formal courses such as referencing, reporting, presentation, planning and time management. Please refer to your respective Undergraduate Major Project Guideline and e-learning portal for further information. The guideline will be provided to you by the major Project Coordinator when you register for the course. General breakdown of the evaluations is as follows: Implementation / Simulation 20 % Report 20 % Quality of Work 10% Final Assessment 50% Final Presentation – 30% Final Implementation / Simulation – 20% 4.6 Student Learning Time (SLT) Student Learning Time (SLT) for all courses is given in Appendix C. Students should refer to the suggested SLT as the guide in managing their study time. SLT can be described as follows: • Effective learning time or student effort in learning or the learning volume (a quantitative measurement of all learning activities) in order to achieve the specified learning outcomes; • Inclusive of all learning time components (learning activities), that is formal and in- formal. Total time required by student to learn a particular component of curriculum; • Official Contact Time + Guided Learning Time + Self Study. • Time (Independent learning) + Assessment Time. • Synonymous to student’s academic load. (Source: MOE/MQA)ee 62",
+      "extraction": "PDF-text",
+      "reviewStatus": "candidate-human-review-required"
+    },
+    {
+      "id": "US6481004:passing",
+      "programmeId": "US6481004",
+      "sourceFile": "US6481004 SARJANA MUDA SAINS KOMPUTER INFRASTRUKTUR KOMPUTERAN DENGAN KEPUJIAN SA2627.pdf",
+      "sourceSha256": "a3b6cab52ac3b40af2522c10e2317a61ecc673c1b17bb74a43eed96aa4fb7d00",
+      "pdfPages": [
+        70
+      ],
+      "printedPages": [
+        63
+      ],
+      "section": "Condition for Passing Course",
+      "excerpt": "4.7 Condition for Passing Course (CPC) Student must pass both coursework (CW) and final examination (EW) of a course to be counted as unit for graduation. If the student fails in any of the component (CW or EW), the student must repeat the whole course in the semester where the course is offered again or retake the final examination offered in Course during Semester Break (KSCP) before the new academic session if the student fails in EW . Below are scenarios whether the student needs to repeat the whole course or take KSCP 63",
+      "extraction": "PDF-text",
+      "reviewStatus": "candidate-human-review-required"
+    },
+    {
+      "id": "US6481004:prerequisite-diagram",
+      "programmeId": "US6481004",
+      "sourceFile": "US6481004 SARJANA MUDA SAINS KOMPUTER INFRASTRUKTUR KOMPUTERAN DENGAN KEPUJIAN SA2627.pdf",
+      "sourceSha256": "a3b6cab52ac3b40af2522c10e2317a61ecc673c1b17bb74a43eed96aa4fb7d00",
+      "pdfPages": [
+        99
+      ],
+      "printedPages": [
+        92
+      ],
+      "section": "Appendix C: sequential/concurrent prerequisites",
+      "excerpt": "Arrow relationships transcribed by visual inspection. Legend: Sequential; Sequential and passed with C Grade. Asterisk footnote repeats Semester I.",
+      "extraction": "visual-diagram-transcription",
+      "reviewStatus": "candidate-human-review-required"
+    },
+    {
+      "id": "US6481004:study-plan-61",
+      "programmeId": "US6481004",
+      "sourceFile": "US6481004 SARJANA MUDA SAINS KOMPUTER INFRASTRUKTUR KOMPUTERAN DENGAN KEPUJIAN SA2627.pdf",
+      "sourceSha256": "a3b6cab52ac3b40af2522c10e2317a61ecc673c1b17bb74a43eed96aa4fb7d00",
+      "pdfPages": [
+        61
+      ],
+      "printedPages": [
+        54
+      ],
+      "section": "Ideal study plan (advisory, not current offerings)",
+      "excerpt": "4.1 Bachelor of Computer Sciences (Computing Infrastructure) with Honours The following table specifies the courses to be taken each semester until graduation. This is an ideal study plan. If students have difficulties getting placement in courses or students fall into probation status, this plan needs to be adjusted. This can be done by discussion with students’ Academic Advisor. Year 1 Semester 1 Courses Credit Hours Code Course Name Component Type Local Int’l CCA101 Programming Fundamentals Core T 3 3 CCA102 Computer Organisation Core T 3 3 CKC111 Discrete Structures Core T 3 3 LKM400 Malay Language IV University U 2 - LKM100 Malay Language I University U - 2 SHE103E Malaysian Citra 1 University U - 2 Year 1 Semester 1 Total Credit Hours 11 13 Year 1 Semester 2 Courses Credit Hours Code Course Name Component Type Local Int’l CCA103 System Analysis and Design Core T 3 3 CKC112 Object-Oriented Programming Core T 3 3 CKC113 Fundamental of Artificial Intelligence Core T 3 3 WAR122 Integrity and Anti-Corruption Course University U 2 - WAR123E Integrity and Anti-Corruption University U - 2 HFF226 Philosophy and Current Challenges University U 2 - English 1 University U 2 - Co-Curricular University U - 2 Free Module 1 Free Module E 3 3 Year 1 Semester 2 Total Credit Hours 18 16 Year 2 Semester 1 Courses Credit Hours Code Course Name Component Type Local Int’l CCA201 Operating Systems Core T 3 3 CCA202 Database Fundamentals Core T 3 3 CKC211 Foundations of Software Engineering Core T 3 3 CKC212 Data Structures Core T 3 3 English 2 University U 2 2 SHE102 Malaysian Nation -State Aspiration University U 2 - Free Module 2 Free Module E 3 4 Year 2 Semester 1 Total Credit Hours 19 18 54",
+      "extraction": "PDF-text",
+      "reviewStatus": "candidate-human-review-required"
+    },
+    {
+      "id": "US6481004:study-plan-62",
+      "programmeId": "US6481004",
+      "sourceFile": "US6481004 SARJANA MUDA SAINS KOMPUTER INFRASTRUKTUR KOMPUTERAN DENGAN KEPUJIAN SA2627.pdf",
+      "sourceSha256": "a3b6cab52ac3b40af2522c10e2317a61ecc673c1b17bb74a43eed96aa4fb7d00",
+      "pdfPages": [
+        62
+      ],
+      "printedPages": [
+        55
+      ],
+      "section": "Ideal study plan (advisory, not current offerings)",
+      "excerpt": "Year 2 Semester 2 Courses Credit Hours Code Course Name Component Type Local Int’l CCA203 Network and Data Communications Core T 3 3 CKC213 Algorithm and Complexity Core T 3 3 CKC214 Introduction to Security Core T 3 3 WUS101 Core Entrepreneurship University U 2 - SHE104E Malaysian Citra 2 University U - 2 Co-curricular/Options University U 1 3 Free Module 3 Free Module E 4 3 Year 2 Semester 2 Total Credit Hours 16 17 Year 3 Semester 1 Courses Credit Hours Code Course Name Component Type Local Int’l CKC311 Specialized Platform Development Core T 3 3 CKC312 Human-Computer Interaction Core T 3 3 CKC313 Computer Graphics and Visualization Core T 3 3 CKC314 Parallel and Cloud Computing Core T 3 3 CNS341 Network and Communication Security Core T 3 3 Year 3 Semester 1 Total Credit Hours 15 15 Year 3 Semester 2 Courses Credit Hours Code Course Name Component Type Local Int’l CKC325 Project Management Core T 3 3 CFC451 Final Year Project: Proposal and Core T 3 3 Analysis CNS342 Network Programming Core T 3 3 CNS343 Systems Security and Protection Core T 3 3 CNS344 Routing and Switching Core T 3 3 Year 3 Semester 2 Total Credit Hours 15 15 Year 4 Semester 1 Courses Credit Hours Code Course Name Component Type Local Int’l CKC411 Social Issues and Professional Practice Core T 3 3 CFC452 Final Year Project: Implementation Core T 5 5 CNS441 Digital Forensics Core T 3 3 CNS442 Computing and Communication Core T 3 3 Networks Year 4 Semester 1 Total Credit Hours 14 14 55",
+      "extraction": "PDF-text",
+      "reviewStatus": "candidate-human-review-required"
+    },
+    {
+      "id": "US6481004:study-plan-63",
+      "programmeId": "US6481004",
+      "sourceFile": "US6481004 SARJANA MUDA SAINS KOMPUTER INFRASTRUKTUR KOMPUTERAN DENGAN KEPUJIAN SA2627.pdf",
+      "sourceSha256": "a3b6cab52ac3b40af2522c10e2317a61ecc673c1b17bb74a43eed96aa4fb7d00",
+      "pdfPages": [
+        63
+      ],
+      "printedPages": [
+        56
+      ],
+      "section": "Ideal study plan (advisory, not current offerings)",
+      "excerpt": "Year 4 Semester 2 Courses Credit Hours Code Course Name Component Type Local Int’l CFC453 Industrial Training Core T 12 12 Year 4 Semester 2 Total Credit Hours 12 12 Graduation Credit Hours 120 120 4.2 Course Registration Guideline Computer Science Students are required to follow the specific study scheme starting Year 1 Semester I. Pre-requisite and sequential/concurrent courses are shown in Appendix B. Students are advised to understand and follow the given guidelines. Only students in their final year may apply to enrol for more than 25 units. Approval from Deputy Dean (Academic, Career and International) is required. All Probation students must obtain the approval of the Deputy Dean (Academic, Career and International) for registration after consulting their respective Academic Advisors during the Online Course Registration (OCR). Please note that some University courses are offered for students of the School of Computer Sciences only for certain semesters, as given below: Course Semester HFF226 II SHE103E I SHE104E II WAR122 II WAR123E II WUS101 II LKM400 I & II SHE102 I English Language I & II 4.3 Unit Exemption/Credit Transfer All diploma students applying for Unit Exemption must sit for a placement test that will be held during the 1st week of Semester I. This is a one-hour test that assesses the students on four basic knowledge areas in Computer Science namely, Programming and Data Structures, Databases, Software Engineering Fundamentals, and Computer Networks. Only students who pass the test will be considered for Unit Exemption. Computer Science courses that may be considered for unit exemption are limited to the following courses: 56",
+      "extraction": "PDF-text",
+      "reviewStatus": "candidate-human-review-required"
+    }
+  ]
+}
