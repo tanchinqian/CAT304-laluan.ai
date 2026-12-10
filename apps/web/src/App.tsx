@@ -31,6 +31,7 @@ type Session = {
 };
 type Conflict = { group: string; status: string; overlaps: string[] };
 type Item = {
+  synthetic?: boolean;
   id: string;
   name: string;
   description: string;
@@ -61,6 +62,7 @@ type Item = {
   conflicts?: Conflict[];
 };
 type Catalogue = {
+  syntheticDemo?: boolean;
   programmes?: {
     id: string;
     name: string;
@@ -1185,6 +1187,7 @@ export default function App() {
                 )}
               </div>
             </header>
+            {catalog.syntheticDemo && <p role="note" className="inline-warning">Demo catalogue: SYN-* courses, credits, years and prerequisites are synthetic examples, not official USM offerings.</p>}
             {state.profile.comparisonCareerId && role && <section className="panel comparison-context">
               <dl className="metadata">
                 <div><dt>Career goal</dt><dd>{target}</dd></div>
@@ -1828,7 +1831,7 @@ export default function App() {
                   <div className="equal-grid course-selection-grid">
                     <div>
                       <p className="field-description">
-                        Choose courses you have already completed. Select the year you completed them below. This app uses strict handbook-year selection; courses assigned to other years are unavailable.
+                        Choose courses you have already completed. Select the year you completed them below. This app uses strict course-year selection; courses assigned to other years are unavailable. Synthetic courses use the labelled demo plan.
                       </p>
                       {!!catalog.programmes?.length && !profile.programme && (
                         <p className="inline-warning">
@@ -2329,7 +2332,7 @@ export default function App() {
                       onChange={(e) => setResourceType(e.target.value)}
                     >
                       <option value="all">All learning</option>
-                      <option value="course">USM courses</option>
+                      <option value="course">{catalog.syntheticDemo ? "University and demo courses" : "USM courses"}</option>
                       <option value="external">External resources</option>
                     </select>
                   </label>
@@ -2391,7 +2394,7 @@ export default function App() {
                     <h2>{!a.missing.length
                       ? "No skill gaps identified"
                       : resourceType === "course" && !state.recommendations.some(x => x.kind === "course")
-                        ? "No suitable USM courses"
+                        ? catalog.syntheticDemo ? "No suitable university or demo courses" : "No suitable USM courses"
                         : resourceType === "external" && !state.recommendations.some(x => x.kind === "external")
                           ? "No external resources available"
                           : state.recommendations.length ? "No results match your filters" : "No matching learning"}</h2>
@@ -2497,7 +2500,7 @@ export default function App() {
                             </label>
                             <span className="badge">
                               {x.kind === "course"
-                                ? "USM course"
+                                ? x.synthetic ? "Synthetic demo course" : "USM course"
                                 : x.provider || "External resource"}
                             </span>
                           </div>

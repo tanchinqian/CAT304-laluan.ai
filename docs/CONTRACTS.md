@@ -310,3 +310,21 @@ filtering cannot drop active work from a regenerated plan. The default
 recommendations response used by Learning Opportunities excludes them. Saved plans,
 activity history and revision/persistence controls remain intact. Grade/status
 mutations and workspace reads recompute recommendations from saved state.
+
+### Optional synthetic catalogue (10 December 2026)
+
+`scripts/build-synthetic-catalogue.cjs` generates an ignored opt-in catalogue from
+a clone of the default runtime catalogue. It preserves existing courses, external
+resources and programmes, and appends ten `synthetic:true` courses in programme
+`SYN-DEMO-COMPUTING`. No synthetic course belongs to an official USM programme.
+The demo edition differs from the real edition; normal reconciliation still
+archives previous edition state. Review demos on a separate API/browser origin
+with disposable development sessions as documented in data/synthetic/README.md.
+
+Course names and badges explicitly identify synthetic records. Catalogue
+`syntheticDemo:true` triggers a visible demo notice. Three-credit values, year
+placements and prerequisite links are fictional assumptions; no offerings or
+accepted skill arrays are seeded. The existing NLP consumes their project-authored
+outcomes. Course-year errors refer to the demo plan rather than the handbook when
+`synthetic:true`; default handbook behaviour is unchanged. No SQL migration,
+dependency change, default-catalogue modification or private-environment edit.
