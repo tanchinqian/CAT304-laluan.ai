@@ -126,8 +126,9 @@ function mappingsPending(state) {
   );
 }
 function completedLearning(state) {
-  return unique([...state.profile.courses, ...Object.keys(state.activities).filter(id => state.activities[id] === "Completed")])
-    .filter(id => !state.academicRecords?.some(r => r.courseId === id && ['failed','in-progress'].includes(r.result)));
+  const passed = (state.academicRecords || []).filter(record => record.result === "passed").map(record => record.courseId);
+  return unique([...state.profile.courses, ...Object.keys(state.activities), ...passed])
+    .filter(id => P.activityStatus(state, id) === "Completed");
 }
 function completedCourses(state) {
   return completedLearning(state).filter(id => catalog.courses.some(course => course.id === id));
@@ -207,15 +208,14 @@ function conflicts(item, state) {
     };
   });
 }
-function recommendations(state) {
+function recommendations(state, { includeInProgress = false } = {}) {
   const a = state.analysis;
   if (!a || a.careerId !== careerIdFor(state.profile)) return [];
   const completed = completedLearning(state);
   const retakes = new Set(P.compulsoryRetakeIds(state, catalog));
-  const alreadyTaken = new Set((state.academicRecords || [])
-    .filter((r) => ["passed", "in-progress"].includes(r.result)).map((r) => r.courseId));
   return items
-    .filter((x) => !x.archived && !completed.includes(x.id) && !alreadyTaken.has(x.id) && !retakes.has(x.id))
+    .filter((x) => !x.archived && !completed.includes(x.id) && !retakes.has(x.id))
+    .filter((x) => includeInProgress || P.activityStatus(state, x.id) !== "In Progress")
     .filter((x) => !P.failedPrerequisiteIds(x, state).length)
     .filter(
       (x) =>
@@ -228,6 +228,7 @@ function recommendations(state) {
         ...x,
         skills,
         addressed,
+        retake: x.kind === "course" && state.academicRecords?.some(record => record.courseId === x.id && record.result === "failed") === true,
         rank: a.missing.length ? addressed.length / a.missing.length : 0,
         unmet: x.prerequisites.filter((id) => !completed.includes(id)),
         conflicts: conflicts(x, state),
@@ -361,7 +362,7 @@ function validateTimetable(rows, semester) {
   }
   return entries;
 }
-function validatePlan(plan, state, eligible = recommendations(state)) {
+function validatePlan(plan, state, eligible = recommendations(state, { includeInProgress: true })) {
   check(
     Array.isArray(plan) && plan.length > 0 && plan.length <= 30,
     "The plan must contain 1–30 activities.",
@@ -406,7 +407,7 @@ function validatePlan(plan, state, eligible = recommendations(state)) {
     explanation: p.explanation.trim(),
   }));
 }
-function localPlan(state, eligible = recommendations(state).filter(x => x.eligibility.status !== 'ineligible')) {
+function localPlan(state, eligible = recommendations(state, { includeInProgress: true }).filter(x => x.eligibility.status !== 'ineligible')) {
   const chosen = Object.keys(state.activities).filter(
     (id) =>
       state.activities[id] !== "Completed" && eligible.some((x) => x.id === id),

@@ -19,15 +19,26 @@ test('completion and result changes reuse saved mappings, preserve the roadmap a
   assert.deepEqual(s.activities, { 'MS-RELATIONAL-CONCEPTS': 'Pending' });
   assert.equal(s.planNeedsUpdate, true);
   const plan=structuredClone(s.plan),score=s.analysis.score;
-  await req('/api/activity',{id:'MS-RELATIONAL-CONCEPTS',status:'Completed'});assert.ok(s.analysis.score>score);assert.equal(s.activitySummary.remaining,0);assert.equal(s.plan[0].id,plan[0].id);assert.equal(s.roadmap.milestones[0].status,'Completed');
+  await req('/api/activity',{id:'MS-RELATIONAL-CONCEPTS',status:'In Progress'});
+  assert.ok(!s.recommendations.some(row => row.id === 'MS-RELATIONAL-CONCEPTS'));
+  await req('/api/plan', { mode: 'local', savedRecommendationsOnly: true }, 'POST');
+  assert.equal(s.activities['MS-RELATIONAL-CONCEPTS'], 'In Progress');
+  assert.equal(s.plan[0].id, 'MS-RELATIONAL-CONCEPTS');
+  await req('/api/activity',{id:'MS-RELATIONAL-CONCEPTS',status:'Completed'});assert.ok(s.analysis.score>score);assert.equal(s.activitySummary.remaining,0);assert.equal(s.plan[0].id,plan[0].id);assert.equal(s.roadmap.milestones[0].status,'Completed');assert.ok(!s.recommendations.some(row => row.id === 'MS-RELATIONAL-CONCEPTS'));
   await req('/api/activity',{id:'MS-RELATIONAL-CONCEPTS',status:'Pending'});assert.equal(s.analysis.score,score);assert.equal(s.activitySummary.remaining,1);
   await store.update(uid, s.revision, async draft => {
     draft.activities.CCA102 = 'Pending';
     draft.activities.CCA103 = 'In Progress';
     draft.activities.CCA201 = 'Completed';
+    draft.academicRecords = [{ courseId: 'CCA202', result: 'failed', grade: 'F' }];
   });
   await req('/api/workspace');
+  assert.ok(s.recommendations.some(row => row.id === 'MS-RELATIONAL-CONCEPTS'));
+  assert.ok(!s.recommendations.some(row => ['CCA103', 'CCA201', 'CCA202'].includes(row.id)));
   await req('/api/plan', { mode: 'local', savedRecommendationsOnly: true }, 'POST');
+  assert.ok(s.activitySummary.ids.includes('CCA202'));
+  assert.equal(s.roadmap.milestones.find(row => row.id === 'CCA202').status, 'Pending');
+  assert.equal(s.roadmap.milestones.find(row => row.id === 'CCA103').status, 'In Progress');
   assert.deepEqual(s.plan.map(row => row.id), ['MS-RELATIONAL-CONCEPTS']);
   assert.deepEqual(s.activities, {
     'MS-RELATIONAL-CONCEPTS': 'Pending', CCA103: 'In Progress', CCA201: 'Completed',

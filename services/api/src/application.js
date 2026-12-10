@@ -167,7 +167,7 @@ async function generate(s, mode) {
     s.analysis && s.analysis.careerId === D.careerIdFor(s.profile),
     "Run analysis for a valid career first.",
   );
-  const eligible = D.recommendations(s).filter(item =>
+  const eligible = D.recommendations(s, { includeInProgress: true }).filter(item =>
     item.eligibility.status !== "ineligible" &&
     Object.hasOwn(s.activities, item.id),
   );
