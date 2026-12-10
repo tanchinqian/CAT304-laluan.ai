@@ -223,6 +223,18 @@ const weekdays = [
   "Saturday",
   "Sunday",
 ];
+const sessionColors = [
+  { id: "purple", label: "Purple", swatch: "#5f259f" },
+  { id: "gold", label: "Amber", swatch: "#b4780c" },
+  { id: "blue", label: "Blue", swatch: "#1d4ed8" },
+  { id: "teal", label: "Teal", swatch: "#0f766e" },
+  { id: "green", label: "Green", swatch: "#166534" },
+  { id: "rose", label: "Rose", swatch: "#be123c" },
+  { id: "orange", label: "Orange", swatch: "#c2410c" },
+  { id: "slate", label: "Slate", swatch: "#3f3f46" },
+] as const;
+const courseColorKey = (course: string) =>
+  course.normalize("NFKC").trim().replace(/\s+/g, " ").toLowerCase();
 const blankSession = (): Session => ({
   course: "",
   group: "A",
@@ -316,6 +328,15 @@ export default function App() {
   const [semester, setSemester] = useState("2026/27-1");
   const [sessions, setSessions] = useState<Session[]>([]);
   const [entry, setEntry] = useState<Session>(blankSession());
+  const [courseColors, setCourseColors] = useState<Record<string, string>>(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem("laluan-timetable-colors") || "{}");
+      return saved && typeof saved === "object" ? saved : {};
+    } catch {
+      return {};
+    }
+  });
+  const [entryColor, setEntryColor] = useState<string>("purple");
   const [sessionFormOpen, setSessionFormOpen] = useState(false);
   const [editingSession, setEditingSession] = useState<number | null>(null);
   const [sessionError, setSessionError] = useState("");
@@ -860,12 +881,18 @@ export default function App() {
     sessionAdd.current?.focus();
   }
   function openSession(index: number | null = null, anchor?: { x: number; y: number }) {
+    const host = document.getElementById("semester-timetable")?.getBoundingClientRect();
+    const hostWidth = host?.width || window.innerWidth;
+    const rawLeft = anchor && host ? anchor.x - host.left + 10 : Math.max(12, hostWidth - 372);
+    const rawTop = anchor && host ? anchor.y - host.top : 140;
     setSessionPosition({
-      left: Math.max(12, Math.min((anchor?.x ?? window.innerWidth / 2) + 10, window.innerWidth - 380)),
-      top: Math.max(12, Math.min(anchor?.y ?? 160, window.innerHeight - 540)),
+      left: Math.max(12, Math.min(rawLeft, Math.max(12, hostWidth - 372))),
+      top: Math.max(12, rawTop),
     });
     setEditingSession(index);
-    setEntry(index === null ? blankSession() : { ...sessions[index] });
+    const nextEntry = index === null ? blankSession() : { ...sessions[index] };
+    setEntry(nextEntry);
+    setEntryColor(courseColors[courseColorKey(nextEntry.course)] || "purple");
     setSessionError("");
     setSessionFormOpen(true);
   }
@@ -886,6 +913,13 @@ export default function App() {
     )) {
       setSessionError("This time overlaps an existing session. Choose a free time.");
       return;
+    }
+    const nextColors = { ...courseColors, [courseColorKey(value.course)]: entryColor };
+    setCourseColors(nextColors);
+    try {
+      localStorage.setItem("laluan-timetable-colors", JSON.stringify(nextColors));
+    } catch {
+      // ignore storage quota errors
     }
     setSessions(
       editingSession === null
@@ -2156,16 +2190,53 @@ export default function App() {
                             list="timetable-courses"
                             maxLength={100}
                             value={entry.course}
-                            onChange={(e) =>
-                              setEntry({ ...entry, course: e.target.value })
-                            }
+                            onChange={(e) => {
+                              const nextCourse = e.target.value;
+                              setEntry({ ...entry, course: nextCourse });
+                              const existing = courseColors[courseColorKey(nextCourse)];
+                              if (existing) setEntryColor(existing);
+                            }}
                           />
                           <datalist id="timetable-courses">
-                            {catalog.courses.map((x) => (
-                              <option key={x.id} value={x.id}>
-                                {x.name}
-                              </option>
-                            ))}
+                            {(() => {
+                              const seen = new Set<string>();
+                              const choices: { value: string; label: string }[] = [];
+                              const addChoice = (value: string, label: string) => {
+                                const key = value.toLowerCase();
+                                if (seen.has(key)) return;
+                                seen.add(key);
+                                choices.push({ value, label });
+                              };
+                              // 1. Current-year core courses not yet completed
+                              for (const c of catalog.courses) {
+                                if (timetableYearCourses.has(c.id) && !state.profile.courses.includes(c.id)) {
+                                  addChoice(c.id, `Year ${state.profile.year} core · ${c.name}`);
+                                }
+                              }
+                              // 2. Chosen USM courses & electives (in active plan / activities)
+                              const chosenIds = new Set([
+                                ...Object.keys(state.activities).filter(id => state.activities[id] !== "Completed"),
+                                ...((!state.planCareerId || state.planCareerId === effectiveCareerId)
+                                  ? state.plan.map(row => row.id)
+                                  : []),
+                              ]);
+                              for (const c of catalog.courses) {
+                                if (chosenIds.has(c.id) && !state.profile.courses.includes(c.id)) {
+                                  addChoice(c.id, `Chosen elective/course · ${c.name}`);
+                                }
+                              }
+                              // 3. Chosen external courses (in active plan / activities)
+                              for (const r of catalog.resources) {
+                                if (chosenIds.has(r.id) && state.activities[r.id] !== "Completed") {
+                                  addChoice(r.name, `External · ${r.provider || r.id}`);
+                                }
+                              }
+                              return choices.map((choice) => (
+                                <option key={choice.value} value={choice.value}>
+                                  {choice.label}
+                                </option>
+                              ));
+                            })()}
                           </datalist>
                         </label>
                         <label>
@@ -2217,6 +2288,34 @@ export default function App() {
                             }
                           />
                         </label>
+                        <div className="session-color-field">
+                          <span className="session-color-label">Course colour</span>
+                          <div
+                            className="color-swatch-row"
+                            role="radiogroup"
+                            aria-label="Course colour"
+                          >
+                            {sessionColors.map((c) => (
+                              <button
+                                key={c.id}
+                                type="button"
+                                role="radio"
+                                aria-checked={entryColor === c.id}
+                                aria-label={c.label}
+                                title={c.label}
+                                className="color-swatch"
+                                style={{ backgroundColor: c.swatch }}
+                                onClick={() => setEntryColor(c.id)}
+                              >
+                                {entryColor === c.id && (
+                                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                    <path d="M3.5 8.5 6.5 11.5 12.5 4.5" />
+                                  </svg>
+                                )}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
                         {sessionError && (
                           <p
                             id="session-error"
@@ -2232,6 +2331,18 @@ export default function App() {
                               ? "Add to timetable"
                               : "Update session"}
                           </button>
+                          {editingSession !== null && (
+                            <button
+                              type="button"
+                              className="button button-quiet button-danger"
+                              onClick={() => {
+                                setSessions(sessions.filter((_, idx) => idx !== editingSession));
+                                closeSession();
+                              }}
+                            >
+                              Delete
+                            </button>
+                          )}
                           <button
                             type="button"
                             className="button button-quiet"
@@ -2284,6 +2395,7 @@ export default function App() {
                       {timetableView === "week" ? (
                         <TimetableGrid
                           sessions={sessions}
+                          courseColors={courseColors}
                           onEdit={openSession}
                           onSelect={(range, anchor) => {
                             openSession(null, anchor);
@@ -2296,7 +2408,10 @@ export default function App() {
                         <ul className="session-list">
                           {sessions.map((s, i) => (
                             <li key={i}>
-                              <div className="session-day">
+                              <div
+                                className="session-day"
+                                data-color={courseColors[courseColorKey(s.course)] || "purple"}
+                              >
                                 <strong>{s.day.slice(0, 3)}</strong>
                                 <span>{s.start}</span>
                               </div>

@@ -626,6 +626,15 @@ form>.panel+.equal-grid {
   color: var(--deep);
 }
 
+.button-danger {
+  color: var(--muted);
+}
+
+.button-danger:hover:not(:disabled) {
+  background: var(--danger-bg);
+  color: var(--danger-ink);
+}
+
 .button-count {
   min-width: 20px;
   height: 20px;
@@ -2004,7 +2013,15 @@ blockquote {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
+  flex-wrap: wrap;
   margin-bottom: 12px;
+}
+
+.planning-toolbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
 }
 
 .planning-toolbar .panel-note {
@@ -2019,12 +2036,12 @@ blockquote {
   overflow-x: auto;
 }
 
-/* Dimensions 66px / 42px / 65px / 100px / 715px / 325px stay synced with TimetableGrid.tsx drag math */
+/* Dimensions 66px / 42px / 65px / 100px stay synced with TimetableGrid.tsx drag math; --slot-count scales rows/cols cleanly */
 .planning-grid {
   position: relative;
   display: grid;
   grid-template-columns: 66px repeat(5, minmax(108px, 1fr));
-  grid-template-rows: 42px repeat(11, 65px);
+  grid-template-rows: 42px repeat(var(--slot-count, 11), 65px);
   min-width: 620px;
   border: 1px solid var(--control-border);
   border-radius: 12px;
@@ -2109,7 +2126,7 @@ blockquote {
   left: 66px;
   right: 0;
   top: 42px;
-  height: 715px;
+  height: calc(var(--slot-count, 11) * 65px);
   pointer-events: none;
 }
 
@@ -2128,6 +2145,75 @@ blockquote {
 
 .planning-event:hover {
   background: #ede2f7;
+}
+
+.planning-event[data-color="gold"],
+.session-day[data-color="gold"] {
+  background: #fef7e0;
+  border-color: rgba(180, 120, 12, 0.34);
+  color: #713f12;
+}
+.planning-event[data-color="gold"]:hover { background: #fdeec0; }
+.planning-event[data-color="gold"] strong { color: #713f12; }
+
+.planning-event[data-color="blue"],
+.session-day[data-color="blue"] {
+  background: #eff6ff;
+  border-color: rgba(29, 78, 216, 0.28);
+  color: #1e3a8a;
+}
+.planning-event[data-color="blue"]:hover { background: #dbeafe; }
+.planning-event[data-color="blue"] strong { color: #1e3a8a; }
+
+.planning-event[data-color="teal"],
+.session-day[data-color="teal"] {
+  background: #f0fdfa;
+  border-color: rgba(15, 118, 110, 0.3);
+  color: #134e4a;
+}
+.planning-event[data-color="teal"]:hover { background: #ccfbf1; }
+.planning-event[data-color="teal"] strong { color: #134e4a; }
+
+.planning-event[data-color="green"],
+.session-day[data-color="green"] {
+  background: #f0fdf4;
+  border-color: rgba(22, 101, 52, 0.28);
+  color: #14532d;
+}
+.planning-event[data-color="green"]:hover { background: #dcfce7; }
+.planning-event[data-color="green"] strong { color: #14532d; }
+
+.planning-event[data-color="rose"],
+.session-day[data-color="rose"] {
+  background: #fff1f2;
+  border-color: rgba(190, 18, 60, 0.28);
+  color: #881337;
+}
+.planning-event[data-color="rose"]:hover { background: #ffe4e6; }
+.planning-event[data-color="rose"] strong { color: #881337; }
+
+.planning-event[data-color="orange"],
+.session-day[data-color="orange"] {
+  background: #fff7ed;
+  border-color: rgba(194, 65, 12, 0.28);
+  color: #7c2d12;
+}
+.planning-event[data-color="orange"]:hover { background: #ffedd5; }
+.planning-event[data-color="orange"] strong { color: #7c2d12; }
+
+.planning-event[data-color="slate"],
+.session-day[data-color="slate"] {
+  background: #f4f4f5;
+  border-color: rgba(63, 63, 70, 0.28);
+  color: #27272a;
+}
+.planning-event[data-color="slate"]:hover { background: #e4e4e7; }
+.planning-event[data-color="slate"] strong { color: #27272a; }
+
+.session-day[data-color="purple"] {
+  background: #f5effa;
+  border-color: var(--purple-border);
+  color: var(--deep);
 }
 
 .planning-event strong,
@@ -2150,9 +2236,9 @@ blockquote {
 }
 
 .planning-grid.axes-swapped {
-  grid-template-columns: 100px repeat(11, minmax(80px, 1fr));
+  grid-template-columns: 100px repeat(var(--slot-count, 11), minmax(80px, 1fr));
   grid-template-rows: 42px repeat(5, 65px);
-  min-width: 980px;
+  min-width: calc(100px + var(--slot-count, 11) * 80px);
 }
 
 .axes-swapped .planning-events {
@@ -2178,7 +2264,7 @@ blockquote {
 }
 
 .session-popover {
-  position: fixed;
+  position: absolute;
   z-index: 60;
   width: 360px;
   max-height: calc(100dvh - 24px);
@@ -2224,6 +2310,52 @@ blockquote {
 
 .session-form>.actions {
   grid-column: 1 / -1;
+}
+
+.session-color-field {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.session-color-label {
+  color: var(--ink-secondary);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.color-swatch-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.color-swatch {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.color-swatch:hover {
+  transform: scale(1.08);
+}
+
+.color-swatch[aria-checked="true"] {
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--ink);
+}
+
+.color-swatch svg {
+  width: 14px;
+  height: 14px;
 }
 
 .session-list {
@@ -2962,6 +3094,7 @@ select {
   }
 
   .session-popover {
+    position: fixed;
     left: 12px !important;
     right: 12px;
     top: auto !important;
@@ -3280,6 +3413,7 @@ select {
 }
 
 .timetable-section {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 16px;
