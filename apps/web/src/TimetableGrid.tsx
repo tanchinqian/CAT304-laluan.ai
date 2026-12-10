@@ -1,9 +1,20 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 
 type Session = { day: string; start: string; end: string; course: string };
 type Range = { day: string; anchor: number; end: number };
 const days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
-const hours = Array.from({ length: 11 }, (_, i) => i + 8);
+const START_HOUR = 8;
+const DEFAULT_END_HOUR = 19;
+const MAX_END_HOUR = 24;
+const endHourOptions = [
+  { value: 19, label: "19:00 (7 PM)" },
+  { value: 20, label: "20:00 (8 PM)" },
+  { value: 21, label: "21:00 (9 PM)" },
+  { value: 22, label: "22:00 (10 PM)" },
+  { value: 23, label: "23:00 (11 PM)" },
+  { value: 24, label: "23:50 (12 AM)" },
+];
+const toMinutes = (value: string) => Number(value.slice(0, 2)) * 60 + Number(value.slice(3));
 const time = (hour: number, minute = "00") => `${String(hour).padStart(2, "0")}:${minute}`;
 const bounds = (range: Range) => ({
   day: range.day,
@@ -11,14 +22,32 @@ const bounds = (range: Range) => ({
   end: time(Math.max(range.anchor, range.end), "50"),
 });
 
-export default function TimetableGrid({ sessions, onSelect, onEdit }: {
+export default function TimetableGrid({ sessions, courseColors, onSelect, onEdit }: {
   sessions: Session[];
+  courseColors?: Record<string, string>;
   onSelect: (range: {day: string; start: string; end: string}, anchor?: {x: number; y: number}) => void;
   onEdit: (index: number, anchor?: {x: number; y: number}) => void;
 }) {
   const [selection, setSelection] = useState<Range | null>(null);
   const [error, setError] = useState("");
   const [swapped, setSwapped] = useState(() => localStorage.getItem("laluan-timetable-axes") === "time");
+  const [endHour, setEndHour] = useState<number>(() => {
+    const saved = Number(localStorage.getItem("laluan-timetable-end-hour"));
+    return Number.isInteger(saved) && saved >= DEFAULT_END_HOUR && saved <= MAX_END_HOUR
+      ? saved
+      : DEFAULT_END_HOUR;
+  });
+  const minRequiredEndHour = sessions.reduce((max, s) => {
+    if (!days.includes(s.day)) return max;
+    const endMins = toMinutes(s.end);
+    if (!Number.isFinite(endMins)) return max;
+    return Math.max(max, Math.min(MAX_END_HOUR, Math.ceil(endMins / 60)));
+  }, DEFAULT_END_HOUR);
+  const effectiveEndHour = Math.max(endHour, minRequiredEndHour);
+  const slotCount = effectiveEndHour - START_HOUR;
+  const maxMinutes = effectiveEndHour * 60;
+  const totalMinutes = slotCount * 60;
+  const hours = Array.from({ length: slotCount }, (_, i) => i + START_HOUR);
   const drag = useRef<Range | null>(null);
   const committed = useRef<Range | null>(null);
   const grid = useRef<HTMLDivElement>(null);
@@ -64,16 +93,42 @@ export default function TimetableGrid({ sessions, onSelect, onEdit }: {
     <>
       <div className="planning-toolbar">
         <p className="panel-note">Drag {swapped ? "across" : "down"} one day to select a time range, or select a cell with Enter. Select a booked cell to edit it.</p>
-        <button type="button" className="button button-quiet" aria-pressed={swapped}
-          onClick={() => {
-            drag.current = null;
-            setSwapped(!swapped);
-            localStorage.setItem("laluan-timetable-axes", swapped ? "days" : "time");
-          }}>Swap axes</button>
+        <div className="planning-toolbar-actions">
+          <label className="inline-label">
+            Show until
+            <select
+              aria-label="Timetable end hour"
+              value={effectiveEndHour}
+              onChange={(event) => {
+                const next = Number(event.target.value);
+                setEndHour(next);
+                localStorage.setItem("laluan-timetable-end-hour", String(next));
+              }}
+            >
+              {endHourOptions.map((option) => (
+                <option
+                  key={option.value}
+                  value={option.value}
+                  disabled={option.value < minRequiredEndHour}
+                >
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button type="button" className="button button-quiet" aria-pressed={swapped}
+            onClick={() => {
+              drag.current = null;
+              setSwapped(!swapped);
+              localStorage.setItem("laluan-timetable-axes", swapped ? "days" : "time");
+            }}>Swap axes</button>
+        </div>
       </div>
       {error && <p className="inline-warning" role="alert">{error}</p>}
       <div className="planning-scroll">
-        <div ref={grid} className={`planning-grid${swapped ? " axes-swapped" : ""}`} aria-label="Weekly time planner"
+        <div ref={grid} className={`planning-grid${swapped ? " axes-swapped" : ""}`}
+          style={{ "--slot-count": slotCount } as CSSProperties}
+          aria-label="Weekly time planner"
           onPointerMove={event => {
             const rect = grid.current?.getBoundingClientRect();
             if (!drag.current || !rect) return;
@@ -81,9 +136,9 @@ export default function TimetableGrid({ sessions, onSelect, onEdit }: {
               ? Math.floor((event.clientY - rect.top - 42) / 65)
               : Math.floor((event.clientX - rect.left - 66) / ((rect.width - 66) / 5));
             const hour = swapped
-              ? Math.floor((event.clientX - rect.left - 100) / ((rect.width - 100) / 11)) + 8
-              : Math.floor((event.clientY - rect.top - 42) / 65) + 8;
-            if (days[dayIndex] !== drag.current.day || hour < 8 || hour > 18) return;
+              ? Math.floor((event.clientX - rect.left - 100) / ((rect.width - 100) / slotCount)) + START_HOUR
+              : Math.floor((event.clientY - rect.top - 42) / 65) + START_HOUR;
+            if (days[dayIndex] !== drag.current.day || hour < START_HOUR || hour >= effectiveEndHour) return;
             const next = { ...drag.current, end: hour };
             drag.current = next;
             setSelection(next);
@@ -129,15 +184,17 @@ export default function TimetableGrid({ sessions, onSelect, onEdit }: {
           <div className="planning-events">
             {sessions.map((session, index) => {
               const day = days.indexOf(session.day);
-              const minutes = (value: string) => Number(value.slice(0, 2)) * 60 + Number(value.slice(3));
-              if (day < 0 || minutes(session.end) <= 480 || minutes(session.start) >= 1130) return null;
-              const start = Math.max(480, minutes(session.start));
-              const end = Math.min(1130, minutes(session.end));
-              return <button type="button" className="planning-event" key={index}
+              if (day < 0 || toMinutes(session.end) <= START_HOUR * 60 || toMinutes(session.start) >= maxMinutes) return null;
+              const start = Math.max(START_HOUR * 60, toMinutes(session.start));
+              const rawEnd = toMinutes(session.end);
+              const end = Math.min(maxMinutes, rawEnd % 60 === 50 ? rawEnd + 10 : rawEnd);
+              const colorKey = session.course.normalize("NFKC").trim().replace(/\s+/g, " ").toLowerCase();
+              const color = courseColors?.[colorKey] || "purple";
+              return <button type="button" className="planning-event" data-color={color} key={index}
                 aria-label={`Edit session ${index + 1}`}
                 style={swapped
-                  ? {left: `${(start - 480) / 660 * 100}%`, width: `${(end - start) / 660 * 100}%`, top: day * 65, height: 65}
-                  : {left: `${day * 20}%`, width: "20%", top: (start - 480) / 60 * 65, height: Math.max(25, (end - start) / 60 * 65)}}
+                  ? {left: `${(start - START_HOUR * 60) / totalMinutes * 100}%`, width: `${(end - start) / totalMinutes * 100}%`, top: day * 65, height: 65}
+                  : {left: `${day * 20}%`, width: "20%", top: (start - START_HOUR * 60) / 60 * 65, height: Math.max(25, (end - start) / 60 * 65)}}
                 onClick={event => {
                   const rect = event.currentTarget.getBoundingClientRect();
                   onEdit(index, {x: rect.right, y: rect.top});
