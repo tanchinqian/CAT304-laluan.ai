@@ -251,3 +251,23 @@ on a successful response; cancellation or a failed/stale reset preserves saved d
 ### Gemini-only generation (9 December 2026)
 
 Gemini is the sole LLM provider. `/api/plan` mode `gemini` generates with Gemini; `auto` remains a compatibility alias, and `local` remains the deterministic development preview. Config capability `providerPolicy` is `gemini`; `generationConfigured` requires both Gemini key and model. Local readiness and local-first flags are retired. Previously saved provider metadata and plans remain readable without migration. Generation validation, bounded retries, revision checks and previous-plan preservation remain in place.
+
+### Strict completed-course selection (10 December 2026)
+
+At the requester’s explicit choice, new completed-course selections and changed
+completion dates follow programme-specific handbook ideal-plan year placements.
+The UI disables new selections outside the selected completion year or beyond the
+student’s current year; selected courses stay removable. Completion-year controls
+disable years outside the course placement. Missing/unresolved placements are
+unavailable for new selections; no year is inferred from a course-code digit.
+`validateProfile` enforces known dated placements and future-year/unknown-placement
+restrictions on new/changed selections, including the academic-record selection
+save path. Undated legacy API inputs remain supported when the course has a known
+placement no later than the current year. Unchanged saved records in the same
+programme/current year are preserved for review, not silently discarded. Fixture
+catalogues without handbook metadata retain their existing behaviour.
+
+This is an application input policy, not an official USM prohibition on repeats or
+advisor-approved adjustments. The handbooks explicitly describe an ideal plan that
+can be adjusted with an Academic Advisor. Existing prerequisite/registration
+eligibility evidence remains separate and unchanged.

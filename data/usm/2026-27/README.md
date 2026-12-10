@@ -76,3 +76,15 @@ Offerings remain course records with semester, group and actual session arrays;
 only an authorised verified offering may have `verificationStatus: verified`.
 Never label student-entered sessions institutionally verified. The startup validator
 rejects unknown/out-of-programme IDs, unreviewed rules and prerequisite cycles.
+
+## Completed-course input policy (10 December 2026)
+
+The requester explicitly chose strict year selection in Academic Profile. The
+completion picker and API now use programme-specific audited ideal-plan placements
+as an application constraint. Year 2 students can record Year 1 courses completed
+in Year 1; they cannot assign those courses to Year 2. Future-year courses cannot
+be newly recorded before reaching that year. Missing placements and unresolved
+code conflicts remain unavailable for new selections rather than guessing a year.
+Unchanged saved records remain readable/removable for review. This does not turn
+the advisory plan into a verified institutional registration rule: the source
+paragraph permits Academic Advisor adjustments, and the rules overlay is unchanged.

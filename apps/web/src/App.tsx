@@ -1,3 +1,4 @@
+import { completionYearIssue } from "../../../shared/course-years.mjs";
 import ConfirmDialog from "./ConfirmDialog";
 import LearningPlanTracks from "./LearningPlanTracks";
 import LearningPlanning, {type PlanningState} from "./LearningPlanning";
@@ -1826,7 +1827,7 @@ export default function App() {
                   <div className="equal-grid course-selection-grid">
                     <div>
                       <p className="field-description">
-                        Choose courses you have already completed.
+                        Choose courses you have already completed. Select the year you completed them below. This app uses strict handbook-year selection; courses assigned to other years are unavailable.
                       </p>
                       {!!catalog.programmes?.length && !profile.programme && (
                         <p className="inline-warning">
@@ -1887,6 +1888,7 @@ export default function App() {
                                 <input
                                   type="checkbox"
                                   checked={profile.courses.includes(x.id)}
+                                  disabled={!profile.courses.includes(x.id) && !!completionYearIssue(x, profile.programme, profile.year, selectedYear)}
                                   onChange={(e) =>
                                     setProfile(changeCourses(
                                       e.target.checked ? [...profile.courses, x.id] : profile.courses.filter(id => id !== x.id),
@@ -1896,6 +1898,9 @@ export default function App() {
                                 />
                                 <span>
                                   <strong>{x.id}</strong> {x.name}
+                                  {completionYearIssue(x, profile.programme, profile.year, selectedYear) && (
+                                    <small>{completionYearIssue(x, profile.programme, profile.year, selectedYear)}</small>
+                                  )}
                                   {catalog.programmes?.length && (
                                     <small>
                                       {programme?.requirements
@@ -1952,8 +1957,12 @@ export default function App() {
                                       onChange={e => setProfile(changeCourses(profile.courses, { ...profile.courseYears, [id]: e.target.value }))}>
                                       {!year && <option value="">Year unspecified</option>}
                                       {year && !studyYears.includes(year) && <option value={year}>Year {year} (choose an earlier year)</option>}
-                                      {studyYears.map(y => <option key={y} value={y}>Year {y}</option>)}
+                                      {studyYears.map(y => <option key={y} value={y}
+                                        disabled={!!completionYearIssue(item(id), profile.programme, profile.year, y)}>Year {y}</option>)}
                                     </select>
+                                    {completionYearIssue(item(id), profile.programme, profile.year, year) && (
+                                      <small>{completionYearIssue(item(id), profile.programme, profile.year, year)} Saved selection retained; review or remove it.</small>
+                                    )}
                                   </div>
                                   <button type="button" className="icon-button" aria-label={`Remove ${id}`}
                                     onClick={() => setProfile(changeCourses(profile.courses.filter(x => x !== id)))}>

@@ -16,7 +16,7 @@ test('completion and result changes reuse saved mappings, preserve the roadmap a
   await req('/api/profile',{profile:{...s.profile,courses:[]}},'PUT',400);assert.equal(providerCalls,0);
   const before=s.revision;await req('/api/academic-records',{records:s.academicRecords,selection:{courses:['fake']}},'PUT',400);assert.equal(s.revision,before);
   const records=[...s.academicRecords,{courseId:'CCA102',result:'unknown',grade:null,semester:null}];
-  await req('/api/academic-records',{records,selection:{courses:['CCA101','CCA102'],courseYears:{CCA102:'2'}}},'PUT');assert.ok(s.profile.courses.includes('CCA102'));assert.equal(s.profile.courseYears.CCA102,'2');
+  await req('/api/academic-records',{records,selection:{courses:['CCA101','CCA102'],courseYears:{CCA102:'1'}}},'PUT');assert.ok(s.profile.courses.includes('CCA102'));assert.equal(s.profile.courseYears.CCA102,'1');
   await req('/api/academic-records',{records,selection:{courses:['CCA101'],courseYears:{}}},'PUT');assert.ok(!s.profile.courses.includes('CCA102'));assert.ok(s.academicRecords.some(r=>r.courseId==='CCA102'));assert.equal(s.creditLedger.earned,3);
 
   await req('/api/activities',{ids:[]},'PUT');assert.equal(s.plan.length,0);assert.equal(s.activitySummary.total,0);assert.equal(s.roadmap.status,'empty');

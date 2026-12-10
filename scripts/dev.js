@@ -2,6 +2,10 @@ const { spawn } = require("node:child_process");
 const path = require("node:path");
 const root = path.resolve(__dirname, "..");
 const processes = [
+  spawn(process.execPath, ["scripts/dev-nlp.js"], {
+    cwd: root,
+    stdio: "inherit",
+  }),
   spawn(process.execPath, ["services/api/src/server.js"], {
     cwd: root,
     stdio: "inherit",
@@ -25,9 +29,9 @@ function stop(code = 0) {
   process.exitCode = code;
 }
 processes.forEach((p, index) => {
-  const name = index === 0 ? "API" : "Web server";
+  const name = ["NLP", "API", "Web server"][index];
   p.on("exit", (code, signal) => {
-    if (!stopping) console.error(`${name} stopped (${signal || `exit ${code}`}). Shutting down the other service.`);
+    if (!stopping) console.error(`${name} stopped (${signal || `exit ${code}`}). Shutting down the other services.`);
     stop(code ?? 1);
   });
   p.on("error", () => {

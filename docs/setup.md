@@ -4,7 +4,7 @@ For a first-time teammate installation, start with [the Windows team setup guide
 
 ## Local development without credentials
 
-Use the Node version in `.node-version` (24.23.0 LTS at this review; dependency minimum 24.12). From the root run `npm ci`, copy `.env.example` to `.env` only if no environment file already exists, then run `npm run dev`. Open http://localhost:5173. The API uses port 4000 and binds to loopback. Individual commands are `npm run dev:web` and `npm run dev:api`. See PROGRESS.md for current checks and docs/SECURITY.md for dependency findings and pending security releases.
+Use the Node version in `.node-version` (24.23.0 LTS at this review; dependency minimum 24.12). From the root run `npm ci`, copy `.env.example` to `.env` only if no environment file already exists, then run `npm run dev`. Open http://localhost:5173. The API uses port 4000 and binds to loopback. `npm run dev` starts NLP, API and web together; wait for NLP model loading before running Analysis. Individual commands are `npm run dev:web`, `npm run dev:api` and `npm run dev:nlp`. See PROGRESS.md for current checks and docs/SECURITY.md for dependency findings and pending security releases.
 
 With `AUTH_REQUIRED=false` and blank `DATABASE_URL`, the browser creates a development session and the API persists its data in ignored `.local-data/` files. Clearing browser storage starts another workspace. This is a single-computer development mode, not account authentication or a public deployment.
 
@@ -89,10 +89,10 @@ Skill analysis requires a separate Python NLP process in addition to the web/API
 ```sh
 python3 -m venv .venv
 .venv/bin/python -m pip install -r services/nlp/requirements.txt
-npm run dev:nlp
+npm run dev
 ```
 
-Keep that terminal open. First startup downloads the configured Sentence Transformer model and may take longer. Check `http://127.0.0.1:8000/health`: `embeddingAvailable:true` confirms semantic matching loaded. API `/api/health` must also report `nlp:true`. If the model fails to load, the service reports phrase-only availability; Gemini cannot substitute for semantic matching.
+Keep that terminal open. `npm run dev` starts all three services; do not also start a second NLP process on port 8000. For API/web started separately, use `npm run dev:nlp` in another terminal. The NLP launcher retries up to three consecutive exits, two seconds apart; after a run of at least one minute the retry budget resets. Ctrl+C stops the development services and cancels retries. This is local development supervision, not a login/background service. First startup downloads the configured Sentence Transformer model and may take longer. Check `http://127.0.0.1:8000/health`: `embeddingAvailable:true` confirms semantic matching loaded. API `/api/health` must also report `nlp:true`. If the model fails to load, the service reports phrase-only availability; Gemini cannot substitute for semantic matching.
 
 On the current Mac, the environment was created from `/opt/anaconda3/bin/python` with `--system-site-packages` to reuse its existing PyTorch installation. The launcher always uses the project `.venv` rather than whichever Python is active in the shell.
 

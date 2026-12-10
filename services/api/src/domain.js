@@ -8,6 +8,7 @@ const catalog = JSON.parse(
   ),
 );
 const P = require('./learning-planning');
+const { completionYearIssue } = require('../../../shared/course-years.mjs');
 // Keep fixtures addressable for saved history; never reinterpret their completion.
 if (!process.env.CATALOGUE_PATH) {
   require('./academic-rules').applyReviewedRules(catalog, require('../../../data/usm/2026-27/reviewed-rules.json'));
@@ -280,6 +281,16 @@ function validateProfile(p, previousProfile) {
       check(p.courses.includes(id), "Completion years must belong to selected courses.");
       check(typeof year === "string" && /^[1-4]$/.test(year) && Number(year) <= Number(p.year),
         "A course completion year must be within your years of study.");
+    }
+  }
+  for (const id of p.courses) {
+    const unchanged = previousProfile?.programme === p.programme &&
+      previousProfile.courses.includes(id) &&
+      previousProfile.courseYears?.[id] === courseYears?.[id] &&
+      previousProfile.year === p.year;
+    if (!unchanged) {
+      const issue = completionYearIssue(itemById(id), p.programme, p.year, courseYears?.[id]);
+      check(!issue, `${id}: ${issue}`);
     }
   }
   const titleSupplied = p.careerTitle !== undefined;

@@ -19,7 +19,7 @@ test("USM programmes have distinct requirements and share canonical course IDs",
   }
   assert.equal(D.catalog.courses.filter((c) => c.id === "CCA101").length, 1);
   assert.equal(D.itemById("CCA101").programmeIds.length, 3);
-  const p = {programme: ic.id, year: "1", careerId: "software", courses: ["CCA101", "CIC331"]};
+  const p = {programme: ic.id, year: "3", careerId: "software", courses: ["CCA101", "CIC331"]};
   assert.deepEqual(D.validateProfile(p), p);
   assert.throws(() => D.validateProfile({...p, programme: ci.id}), /programme/);
   assert.throws(() => D.validateProfile({...p, programme: "made-up"}), /programme/);
@@ -114,7 +114,7 @@ test("HTTP saves the selected programme, rejects another programme's courses and
     assert.equal(old.catalogueChanged, true);
     assert.equal(old.analysis, null);
     assert.equal((await req("/api/analyze", {revision: old.revision}, "POST")).status, 400);
-    const profile = {programme: "US6481004", year: "2", careerId: "software", courses: ["CCA101", "CNS341"]};
+    const profile = {programme: "US6481004", year: "3", careerId: "software", courses: ["CCA101", "CNS341"]};
     const saved = await req("/api/profile", {revision: old.revision, profile});
     assert.equal(saved.status, 200);
     assert.equal(saved.data.catalogueChanged, false);
@@ -131,4 +131,23 @@ test("HTTP saves the selected programme, rejects another programme's courses and
     const filename = createHash("sha256").update(uid).digest("hex") + ".json";
     await fs.rm(path.resolve(__dirname, "../../../.local-data", filename), {force: true});
   }
+});
+
+
+test("completed-course dates follow programme handbook years without erasing saved history", () => {
+  const { completionYearIssue } = require('../../../shared/course-years.mjs');
+  const base = { programme: 'US6481003', year: '2', careerId: 'software', courses: ['CCA101'], courseYears: { CCA101: '1' } };
+  assert.deepEqual(D.validateProfile(base), base);
+  assert.throws(() => D.validateProfile({ ...base, courseYears: { CCA101: '2' } }), /Year 1/);
+  assert.throws(() => D.validateProfile({ ...base, year: '1', courses: ['CCA201'], courseYears: { CCA201: '1' } }), /Year 2/);
+  assert.throws(() => D.validateProfile({ ...base, courses: ['CIC331'] , courseYears: {} }), /Year 3/);
+  assert.throws(() => D.validateProfile({ ...base, courses: ['CKS325'], courseYears: {} }), /unresolved/);
+  const old = { ...base, courseYears: { CCA101: '2' } };
+  assert.deepEqual(D.validateProfile(old, old), old);
+  assert.deepEqual(D.validateProfile(base, old), base);
+  assert.deepEqual(D.validateProfile({ ...base, courses: [], courseYears: {} }, old).courses, []);
+  const elective = D.itemById('CIC331');
+  assert.equal(completionYearIssue(elective, 'US6481003', '3', '3'), null);
+  assert.match(completionYearIssue(elective, 'US6481002', '3', '3'), /unresolved/);
+  assert.match(completionYearIssue(D.itemById('CCA101'), 'US6481003', '2', '2'), /Year 1/);
 });
