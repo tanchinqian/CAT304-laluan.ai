@@ -1,6 +1,7 @@
 const { test }=require('node:test'),assert=require('node:assert/strict');
 const { randomUUID,createHash }=require('node:crypto'),fs=require('node:fs/promises'),path=require('node:path');
 process.env.AUTH_REQUIRED='false'; process.env.DATABASE_URL=''; process.env.GEMINI_API_KEY=''; delete process.env.CATALOGUE_PATH;
+const {recordForGradeChoice}=require('../../../shared/academic-grades.mjs');
 const D=require('../src/domain'),{ app }=require('../src/application'),store=require('../src/store');
 test('learning workspace saves results/capacity, preserves failed revisions, isolates students and records optional quiz without awarding credits',async t => {
   const realFetch=global.fetch;
@@ -22,5 +23,13 @@ test('learning workspace saves results/capacity, preserves failed revisions, iso
     const earned=s.creditLedger.earned; await req('/api/quiz',{ revision: s.revision,id: 'MS-GIT-INTRO',version:quiz.version,answer: 0 },'POST'); assert.equal(s.quizAttempts.at(-1).correct,true); assert.equal(s.creditLedger.earned,earned);
     await req('/api/workspace'); assert.equal(s.quizAttempts.at(-1).correct,true);
     await req('/api/academic-records',{ revision: s.revision,records: [{ courseId: 'CCA101',result: 'failed',grade: 'F' }] }); assert.equal(s.creditLedger.earned,0); assert.ok(!s.profile.courses.includes('CCA101'));
+    for (const choice of ['B','in-progress','D-','F']) {
+      await req('/api/academic-records',{ revision: s.revision,records: [{ courseId: 'CCA101',...recordForGradeChoice(choice),semester:'2026/27-1' }] });
+      assert.equal(s.creditLedger.earned,choice==='B'?3:0);
+      const saved=structuredClone(s.academicRecords);
+      await req('/api/workspace'); assert.deepEqual(s.academicRecords,saved);
+      assert.equal(s.academicRecords[0].grade,choice==='in-progress'?null:choice);
+    }
+
   } finally { if(server) await new Promise(r => server.close(r)); for(const id of sessions) await fs.rm(path.resolve('.local-data',createHash('sha256').update('dev:'+id).digest('hex')+'.json'),{ force: true }); }
 });

@@ -1,4 +1,5 @@
 const { createHash }=require('node:crypto');
+const { academicGrades } = require('../../../shared/academic-grades.mjs');
 const hash=x => createHash('sha256').update(JSON.stringify(x)).digest('hex');
 const weekdays=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
 function check(ok,message) { if(!ok) throw Object.assign(Error(message),{ status: 400 }); }
@@ -9,7 +10,7 @@ function validateRecords(rows,catalog,programme) {
     check(r&&catalog.courses.some(c => c.id===r.courseId)&&!seen.has(r.courseId),'Choose each recognised course once.'); seen.add(r.courseId);
     check(!catalog.programmes?.length||catalog.programmes.find(p => p.id===programme)?.requirements.some(q => q.courseId===r.courseId),'Result must belong to your programme.');
     check(['passed','failed','in-progress','unknown'].includes(r.result),'Choose a result state.');
-    check(r.grade==null||['A','A-','B+','B','B-','C+','C','C-','D+','D','F'].includes(r.grade),'Choose a supported grade or unknown.');
+    check(r.grade==null||academicGrades.includes(r.grade),'Choose a supported grade or unknown.');
     check(r.semester==null||/^[\w/-]{1,30}$/.test(r.semester),'Choose a valid result semester.');
     check(!(r.result==='passed'&&r.grade==='F'),'A failed grade cannot be recorded as passed.');
     return { courseId: r.courseId,result: r.result,grade: r.grade||null,semester: r.semester||null,provenance: 'student-reported' };
@@ -88,7 +89,7 @@ function eligibility(item,s,catalog) {
       if(record.semester&&/^\d{4}\/\d{2}-[12]$/.test(record.semester)&&/^\d{4}\/\d{2}-[12]$/.test(s.semester)&&record.semester>s.semester) { blocked=true; reasons.push(`${r.courseId} is recorded after the planned semester.`); continue; }
       if(record.result!=='passed') { blocked=true; reasons.push(`${r.courseId} must be passed before registration.`); continue; }
       if(r.minimumGrade) {
-        const grades=['F','D','D+','C-','C','C+','B-','B','B+','A-','A'];
+        const grades=[...academicGrades].reverse();
         if(!record.grade) reasons.push(`Grade for ${r.courseId} is unknown.`);
         else if(grades.indexOf(record.grade)<grades.indexOf(r.minimumGrade)) { blocked=true; reasons.push(`${r.courseId} requires ${r.minimumGrade} or above.`); }
       }

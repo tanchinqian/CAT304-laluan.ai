@@ -1,3 +1,4 @@
+import { academicGrades, gradeChoice, recordForGradeChoice } from '../../../shared/academic-grades.mjs';
 import { useEffect, useState } from 'react';
 type Result={ courseId: string; result: string; grade: string|null; semester: string|null ;};
 type Planning={ timetableConfirmed?: boolean; weeks: number; otherCredits: number|null; blocks: { day: string; start: string; end: string ;}[]; estimates: Record<string,number>; readyExternal?: string[] ;};
@@ -26,8 +27,14 @@ export default function LearningPlanning({ section,data,courses,completed,activi
   const change=(id: string,patch: Partial<Result>) => setRecords(previous => { const old=previous.find(r => r.courseId===id)||{ courseId: id,result: 'unknown',grade: null,semester: null }; return [...previous.filter(r => r.courseId!==id),{ ...old,...patch }]; });
   function renderResult(id:string){
 const record=records.find(r => r.courseId===id); return <fieldset key={id}><legend>{id} · {courses.find(c => c.id===id)?.name}</legend>
-            <label>Result for {id}<select aria-label={`Result for ${id}`} value={record?.result||'unknown'} onChange={e => change(id,{ result: e.target.value })}>{['unknown','passed','failed','in-progress'].map(x => <option key={x}>{x}</option>)}</select></label>
-            <label>Grade for {id}<select aria-label={`Grade for ${id}`} value={record?.grade||''} onChange={e => change(id,{ grade: e.target.value||null })}><option value="">Unknown</option>{['A','A-','B+','B','B-','C+','C','C-','D+','D','F'].map(x => <option key={x}>{x}</option>)}</select></label>
+            <label>Grade for {id}<select aria-label={`Grade for ${id}`} value={gradeChoice(record)} onChange={e => change(id,recordForGradeChoice(e.target.value))}>
+              <option value="unknown">Unknown</option>
+              <option value="in-progress">In progress</option>
+              {gradeChoice(record)==='saved' && <option value="saved">{record?.grade || 'Grade not recorded'} — saved as {record?.result}</option>}
+              {academicGrades.map(grade => <option key={grade} value={grade}>{grade}</option>)}
+            </select>
+            {record?.grade && record.result==='unknown' && <small>Passing status needs confirmation; no passed credits are added.</small>}
+            </label>
             <label>Completion semester for {id}<input placeholder="2026/27-1" value={record?.semester||''} onChange={e => change(id,{ semester: e.target.value||null })} /></label>
           </fieldset>;
   }

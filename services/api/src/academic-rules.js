@@ -7,7 +7,7 @@ function applyReviewedRules(catalog,overlay) {
     for(const [courseId,rule] of Object.entries(entries)) {
       const course=catalog.courses.find(c => c.id===courseId); requireValue(course&&programme.requirements.some(r => r.courseId===courseId),'Rule course outside programme.');
       requireValue(rule.reviewStatus==='approved'&&typeof rule.reviewedBy==='string'&&rule.reviewedBy.trim()&&rule.source?.pdfPage>0&&typeof rule.source.file==='string','Academic rules need human review and a source page.');
-      requireValue(Array.isArray(rule.prerequisites)&&rule.prerequisites.every(r => programme.requirements.some(c => c.courseId===r.courseId)&&r.courseId!==courseId&&['before','concurrent'].includes(r.relation)&&(!r.minimumGrade||['A','A-','B+','B','B-','C+','C','C-','D+','D'].includes(r.minimumGrade))),'Invalid prerequisite rule.');
+      requireValue(Array.isArray(rule.prerequisites)&&rule.prerequisites.every(r => programme.requirements.some(c => c.courseId===r.courseId)&&r.courseId!==courseId&&['before','concurrent'].includes(r.relation)&&(!r.minimumGrade||['A','A-','B+','B','B-','C+','C','C-','D+','D','D-'].includes(r.minimumGrade))),'Invalid prerequisite rule.');
       (course.academicRules||={})[programmeId]=rule;
     }
     const visit=(id,seen=new Set()) => { requireValue(!seen.has(id),'Prerequisite cycle.'); for(const r of entries[id]?.prerequisites||[]) if(r.relation==='before') visit(r.courseId,new Set([...seen,id])); };

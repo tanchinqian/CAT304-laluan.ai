@@ -271,3 +271,22 @@ This is an application input policy, not an official USM prohibition on repeats 
 advisor-approved adjustments. The handbooks explicitly describe an ideal plan that
 can be adjusted with an Academic Advisor. Existing prerequisite/registration
 eligibility evidence remains separate and unchanged.
+
+### Grade-only academic input (10 December 2026)
+
+Academic results use one Grade selector plus completion semester. The payload and
+stored shape remain `{courseId,result,grade,semester}`; no migration is required.
+For new UI grade choices, A through C set `passed`, F sets `failed`, and C−, D+,
+D and D− set `unknown` (no earned credits) pending reviewed course-specific passing
+requirements. Unknown and In progress are explicit ungraded choices in that same
+selector. These conservative application conversions are not a graduation audit.
+The handbook’s grade-point table (IC PDF 33 / printed 26) supports the letter
+vocabulary, including D−; it does not prove one passing threshold for all courses.
+
+The UI represents existing records that differ from this conversion with a saved
+choice and leaves their grade/result untouched unless the user chooses a new value.
+This includes passed/failed records without grades. Editing only the semester
+preserves the saved grade/result. API clients can still send supported legacy
+result/grade pairs; the existing passed-with-F rejection remains. D− is accepted
+and ordered below D for prerequisite comparison. Other identity, revision and
+completion-sync behaviour is unchanged.
