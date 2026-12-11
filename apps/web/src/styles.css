@@ -6,30 +6,31 @@
     "Segoe UI",
     sans-serif;
   font-synthesis: none;
-  color: #241930;
-  background: #f7f6f9;
+  color: #1c1917;
+  background: #faf8f5;
   --purple: #5f259f;
   --deep: #2c124d;
   --gold: #ffb81c;
-  --muted: #655a70;
-  --line: #e2dce9;
-  --control-border: #c9bfd6;
-  --soft-line: #e7e1ee;
-  --surface: #fff;
-  --ink: #241930;
+  --muted: #5a5360;
+  --line: #e5e0d8;
+  --control-border: #d4cec3;
+  --soft-line: #ede8df;
+  --surface: #ffffff;
+  --ink: #1c1917;
+  --font-serif: "Newsreader", Georgia, "Times New Roman", serif;
   --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  --gold-ink: #241930;
-  --gold-hover: #f2ad14;
+  --gold-ink: #23192d;
+  --gold-hover: #e5a312;
 }
 .planning-scroll { overflow-x: auto; }
 .planning-grid { display: grid; grid-template-columns: 66px repeat(5, minmax(105px, 1fr)); min-width: 620px; border: 1px solid var(--control-border); border-radius: 8px; overflow: hidden; touch-action: none; user-select: none; }
 .planning-row { display: contents; }
-.planning-heading { background: #f1edf5; color: var(--deep); padding: 12px 5px; text-align: center; font-weight: 600; border-bottom: 1px solid var(--control-border); font-size: 12px; }
-.planning-time { padding: 10px 6px; background: #faf7fc; font-size: 12px; border-bottom: 1px solid var(--line); }
+.planning-heading { background: #f4f1ea; color: var(--deep); padding: 12px 5px; text-align: center; font-weight: 600; border-bottom: 1px solid var(--control-border); font-size: 12px; }
+.planning-time { padding: 10px 6px; background: #faf8f5; font-size: 12px; border-bottom: 1px solid var(--line); }
 .planning-time span { display: block; color: var(--muted); margin-top: 5px; }
 .planning-cell { min-height: 65px; padding: 6px; background: white; border: 0; border-left: 1px solid var(--line); border-bottom: 1px solid var(--line); color: var(--deep); }
-.planning-cell:hover { background: #f1edf5; }
+.planning-cell:hover { background: #f4f1ea; }
 .planning-cell.selected { background: #e2cff3; box-shadow: inset 0 0 0 2px var(--purple); }
 .planning-cell.booked { background: #efe6f8; }
 .planning-cell.invalid { background: #ffe1e1; box-shadow: inset 0 0 0 2px #ae2424; }
@@ -207,6 +208,7 @@ input {
   height: 100dvh;
   padding: 24px 12px 16px;
   background: var(--deep);
+  border-right: 1px solid #3f1d6b;
   color: #ffffff;
   display: flex;
   flex-direction: column;
@@ -285,7 +287,7 @@ nav button:hover .icon {
 
 nav button.active {
   border-left-color: var(--gold);
-  background: rgb(255 184 28 / 10%);
+  background: rgba(255, 184, 28, 0.11);
   color: var(--gold);
   font-weight: 650;
 }
@@ -393,12 +395,13 @@ nav button.active .icon {
 }
 
 h1 {
-  font-size: 27px;
+  font-family: var(--font-serif);
+  font-size: 32px;
   line-height: 1.2;
-  font-weight: 700;
-  color: var(--deep);
+  font-weight: 500;
+  color: var(--ink);
   margin: 0;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.02em;
 }
 
 .page-header p,
@@ -432,10 +435,11 @@ h1 {
 
 h2 {
   margin: 0;
-  font-size: 16px;
+  font-family: var(--font-serif);
+  font-size: 19px;
   line-height: 1.35;
   font-weight: 500;
-  letter-spacing: 0;
+  letter-spacing: -0.01em;
   color: var(--ink);
 }
 
@@ -3353,14 +3357,14 @@ select {
     color 140ms ease;
 }
 .year-pill:hover {
-  border-color: var(--purple);
-  background: #faf8fc;
+  border-color: rgba(35, 25, 45, 0.4);
+  background: #faf8f5;
 }
 .year-pill.active {
-  border-color: var(--purple);
-  background: #f3ecfa;
-  color: var(--purple);
-  font-weight: 700;
+  border-color: var(--deep);
+  background: var(--deep);
+  color: #ffffff;
+  font-weight: 600;
 }
 .coursework-toolbar {
   display: grid;
@@ -3425,8 +3429,8 @@ select {
   padding: 3px 8px;
   border: 1px solid var(--line);
   border-radius: 6px;
-  background: #f7f6f9;
-  color: var(--deep);
+  background: #faf8f5;
+  color: var(--muted);
   font-size: 12px;
   font-weight: 650;
   font-variant-numeric: tabular-nums;
@@ -3434,7 +3438,7 @@ select {
 }
 .coursework-item-name {
   font-size: 14px;
-  color: #241930;
+  color: var(--ink);
   font-weight: 500;
   overflow: hidden;
   text-overflow: ellipsis;
