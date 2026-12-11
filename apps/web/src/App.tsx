@@ -1565,29 +1565,70 @@ export default function App() {
                         <h2>Continue learning</h2>
                         <span className="badge">{activeIds.length} active</span>
                       </div>
-                      {nextId && item(nextId) ? (
+                      {nextId && item(nextId) ? (() => {
+                        const nextItem = item(nextId)!;
+                        const totalPlanned = Math.max(
+                          planIds.length,
+                          Object.keys(state.activities).length,
+                        );
+                        const doneCount = completedActivities;
+                        const donePct = totalPlanned
+                          ? Math.round((doneCount / totalPlanned) * 100)
+                          : 0;
+                        const otherActiveCount = Math.max(0, activeIds.length - 1);
+                        return (
                         <>
                           <div className="next-activity">
                             <span className="activity-marker">
                               <Icon name="plan" />
                             </span>
-                            <div>
-                              <span className="muted">
-                                {state.activities[nextId]}
-                              </span>
-                              <h3>{item(nextId)!.name}</h3>
-                              <div className="skill-tags">
-                                {item(nextId)!.skills.map((id) => (
-                                  <span key={id}>{skill(id)}</span>
-                                ))}
+                            <div className="next-activity-body">
+                              <div className="next-activity-meta">
+                                <span className="code-chip">{nextItem.id}</span>
+                                <span className="muted">
+                                  {state.activities[nextId]}
+                                  {nextItem.kind === "course" && nextItem.credits
+                                    ? ` · ${nextItem.credits} credits`
+                                    : nextItem.provider
+                                      ? ` · ${nextItem.provider}`
+                                      : ""}
+                                </span>
                               </div>
+                              <h3>{nextItem.name}</h3>
+                              {nextItem.skills.length > 0 ? (
+                                <div className="skill-tags">
+                                  {nextItem.skills.map((id) => (
+                                    <span key={id}>{skill(id)}</span>
+                                  ))}
+                                </div>
+                              ) : nextItem.outcomes?.length ? (
+                                <p className="next-activity-note">
+                                  {nextItem.outcomes.length} course learning{" "}
+                                  {nextItem.outcomes.length === 1 ? "outcome" : "outcomes"} tracked in your USM plan.
+                                </p>
+                              ) : null}
                             </div>
                           </div>
-                          <div className="actions">
-                            {item(nextId)?.url ? (
+                          <div className="continue-progress-box">
+                            <div className="continue-progress-row">
+                              <span>Plan completion</span>
+                              <strong>
+                                {doneCount} of {totalPlanned} completed
+                                {otherActiveCount > 0 ? ` · +${otherActiveCount} more active` : ""}
+                              </strong>
+                            </div>
+                            <div className="coverage-bar" aria-hidden="true">
+                              <div
+                                className="coverage-bar-fill"
+                                style={{ width: `${Math.min(100, Math.max(0, donePct))}%` }}
+                              />
+                            </div>
+                          </div>
+                          <div className="actions continue-actions">
+                            {nextItem.url ? (
                               <a
                                 className="button button-secondary"
-                                href={item(nextId)!.url}
+                                href={nextItem.url}
                                 target="_blank"
                                 rel="noreferrer"
                               >
@@ -1615,7 +1656,8 @@ export default function App() {
                             </button>
                           </div>
                         </>
-                      ) : (
+                        );
+                      })() : (
                         <div className="empty-state">
                           <Icon name="plan" />
                           <h3>
@@ -3550,25 +3592,38 @@ export default function App() {
                       resourceSkill ||
                       resourceSchedule !== "all"
                         ? "Try clearing one of your filters to see all eligible recommendations."
-                        : "There are no additional eligible recommendations for your current skill gaps."}
+                        : selected.length > 0
+                          ? `There are no additional eligible recommendations for your current skill gaps. You already have ${selected.length} ${selected.length === 1 ? "activity" : "activities"} in your Learning Plan.`
+                          : "There are no additional eligible recommendations for your current skill gaps."}
                     </p>
-                    {(resourceSearch ||
-                      resourceType !== "all" ||
-                      resourceSkill ||
-                      resourceSchedule !== "all") && (
-                      <button
-                        className="button button-secondary"
-                        onClick={() => {
-                          setResourceSearch("");
-                          setResourceType("all");
-                          setResourceSkill("");
-                          setResourceSchedule("all");
-                          setRecTab("all");
-                        }}
-                      >
-                        Reset filters
-                      </button>
-                    )}
+                    <div className="actions">
+                      {(resourceSearch ||
+                        resourceType !== "all" ||
+                        resourceSkill ||
+                        resourceSchedule !== "all") && (
+                        <button
+                          className="button button-secondary"
+                          onClick={() => {
+                            setResourceSearch("");
+                            setResourceType("all");
+                            setResourceSkill("");
+                            setResourceSchedule("all");
+                            setRecTab("all");
+                          }}
+                        >
+                          Reset filters
+                        </button>
+                      )}
+                      {selected.length > 0 && (
+                        <button
+                          type="button"
+                          className="button button-secondary"
+                          onClick={() => setTab(tabs[4])}
+                        >
+                          Open Learning Plan <Icon name="arrow" />
+                        </button>
+                      )}
+                    </div>
                   </section>
                 )}
                 {recommendations.length > 0 && (() => {
@@ -3717,7 +3772,7 @@ export default function App() {
                     </>
                   );
                 })()}
-                {(selected.length > 0 || selectionsDirty) && (
+                {recommendations.length > 0 && (selected.length > 0 || selectionsDirty) && (
                   <div className="rec-bottom-bar">
                     <strong>
                       {selected.length}{" "}
