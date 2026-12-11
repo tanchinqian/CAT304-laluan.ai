@@ -1,60 +1,53 @@
-# Optional synthetic course demo
+# Synthetic course options
 
-The ten SYN-* courses are project-authored examples approved by Elson on
-10 December 2026. They are not USM offerings. Names, outcomes, three demo credits,
-years and prerequisite links are fictional demonstration assumptions. No weekly
-sessions or accepted skill mappings are supplied; the existing NLP processes the
-outcomes. They belong only to `SYN-DEMO-COMPUTING`, named **Synthetic Computing —
-demo only**, and cannot be selected in real USM programmes.
+The ten SYN-* courses are project-authored demo examples, not USM offerings.
+Their outcomes, three demo credits, suggested years and prerequisite links are
+fictional demonstration assumptions approved by the requester. No verified
+institutional offerings or accepted skill assignments are supplied.
 
-The builder clones the loaded default catalogue, including its 47 handbook courses,
-15 active external resources and existing programme metadata. It adds the demo
-programme and ten labelled courses without editing the source catalogue. Its
-output has a distinct catalogue edition and is ignored by Git. Do not point a
-real student session at a different edition: the existing catalogue-reconciliation
-flow archives prior work and requests profile review.
+## Show alongside real courses
 
-## Build and run on this Mac
+Restart the API, refresh the app, and choose your normal programme. In Academic
+Profile or Recommendations, enable **Include synthetic demo courses**. The same
+preference controls both pages and starts off on each page reload.
 
-From the repository root, with CATALOGUE_PATH unset:
+Names and badges identify each example. Official handbook programme requirements
+and the source catalogue file are unchanged: synthetic options are appended only
+to the runtime catalogue. The existing NLP processes their learning outcomes;
+rerun Analysis after updating the catalogue to refresh cached matches.
+
+Turning the preference off hides new demo options. It does not delete saved
+selections, grades, completions or plans. Saved completed examples remain visible
+for review, and their learning evidence may still affect the demo analysis. A
+notice identifies saved synthetic learning. Explicitly remove/revise it through
+the normal saved-learning controls if you want to remove that evidence.
+
+Passed and planned synthetic credits are displayed separately. They are excluded
+from official programme credits, category totals and official load calculations.
+The examples do not confer academic credit or establish registration eligibility.
+
+## Optional standalone demo catalogue
+
+For a fully separate demo programme, run from the root with CATALOGUE_PATH unset:
 
 ```sh
 node scripts/build-synthetic-catalogue.cjs
 ```
 
-Use a separate demo API and browser origin so existing development sessions stay
-separate. These shell overrides leave your private `.env` unchanged and force
-local development identity and file storage (no Firebase login or PostgreSQL):
+This generates ignored `tmp/synthetic-demo/catalogue.json` with programme
+`SYN-DEMO-COMPUTING` and a distinct edition. Use a separate development session and
+browser origin; don't switch a real student's workspace to a different edition.
+To launch a disposable local demo, use two terminals:
 
 ```sh
 CATALOGUE_PATH="$PWD/tmp/synthetic-demo/catalogue.json" DATABASE_URL= AUTH_REQUIRED=false API_PORT=4015 WEB_ORIGIN=http://localhost:5185 npm run dev:api
 ```
 
-In a second terminal:
-
 ```sh
 VITE_API_URL=http://localhost:4015 npm run dev --workspace @laluan/web -- --port 5185 --strictPort
 ```
 
-Open http://localhost:5185 in a fresh browser session. Keep the main app on its
-normal ports. Select the synthetic programme, choose Year 2–4, and use the stated
-demo completion years. The Year 2 web course is the starting selection; later
-courses exercise API integration, accessibility, pipelines, deployment and recovery.
-The demo credits are not graduation credits or a complete study plan.
-
-Skill analysis still needs NLP on port 8000. Reuse an already running NLP service;
-otherwise run `npm run dev:nlp` in another terminal and wait for readiness. Use
-only synthetic student inputs in this demo. The API inherits your usual Gemini
-configuration; cloud generation is optional and is not called by the builder or
-the demo checks. There is no automatic model request at catalogue creation.
-
-Stop the two demo commands with Ctrl+C. The default app does not acquire these
-courses. Rebuild the ignored demo JSON after updating its base catalogue or source
-definitions, then restart the demo API. Do not change `.env` to enable the demo.
-
-## Verification scope
-
-Automated checks use temporary catalogue files and synthetic records. They cover
-unique IDs, unchanged original records, programme membership, year restrictions,
-empty manual skill assignments, prerequisite order, recommendations and reversible
-completion. NLP matches show textual similarity, not educational validation.
+Open http://localhost:5185 and select **Synthetic Computing — demo only**. Enable
+synthetic options if the display toggle is shown. The existing NLP must be running;
+use `npm run dev:nlp` if needed. The builder makes no cloud/model calls and never
+modifies `.env` or student records. Stop demo commands with Ctrl+C.

@@ -2,8 +2,11 @@ const fs = require('node:fs');
 const path = require('node:path');
 const definitions = require('../data/synthetic/courses.json');
 const programmeId = 'SYN-DEMO-COMPUTING';
-function buildDemoCatalogue(base) {
+function buildDemoCatalogue(base, {mixed=false}={}) {
+  if(base.syntheticDemo)throw Error("Synthetic catalogue conflicts with an existing demo edition.");
   const catalogue = structuredClone(base);
+  catalogue.courses = catalogue.courses.filter(row=>!row.synthetic);
+  const membership = mixed ? catalogue.programmes.map(row=>row.id) : [programmeId];
   const ids = new Set([...catalogue.courses, ...catalogue.resources].map(row => row.id));
   const names = new Set(catalogue.courses.map(row => row.name.toLowerCase()));
   for (const row of definitions) {
@@ -17,13 +20,17 @@ function buildDemoCatalogue(base) {
   catalogue.courses.push(...definitions.map(row => ({
     id: row.id, name: `${row.title} (Synthetic demo course)`, synthetic: true,
     credits: row.demoCredits, description: `Synthetic demo course. ${row.outcomes.join(' ')} These outcomes, credits and prerequisites are project-authored assumptions, not an official USM offering.`,
-    outcomes: row.outcomes, programmeIds: [programmeId], skills: [], prerequisites: row.prerequisites,
+    outcomes: row.outcomes, programmeIds: membership, skills: [], prerequisites: row.prerequisites,
     prerequisiteStatus: 'Synthetic demo assumptions', offerings: [], mappingStatus: 'NLP computed',
     source: 'Project-authored synthetic demo; data/synthetic/courses.json; not a USM handbook',
     version: '2026-12-10-synthetic-v1',
-    planningEvidence: [{programmeId, source:'Synthetic demo plan; not handbook evidence', enforceable:false,
-      suggestedSemesters:[{year:row.demoYear,semester:1,source:'Synthetic demo assumption; not a semester offering'}]}],
+    planningEvidence: membership.map(programmeId=>({programmeId, source:'Synthetic demo plan; not handbook evidence', enforceable:false,
+      suggestedSemesters:[{year:row.demoYear,semester:1,source:'Synthetic demo assumption; not a semester offering'}]})),
   })));
+  if(mixed) {
+    catalogue.syntheticAvailable=true;
+    return catalogue;
+  }
   if (catalogue.programmes.some(row => row.id === programmeId)) throw Error('Synthetic programme already exists.');
   catalogue.programmes.push({id:programmeId,name:'Synthetic Computing — demo only',academicYear:'Synthetic demo',synthetic:true,
     requirements:definitions.map(row=>({courseId:row.id,credits:row.demoCredits,category:'synthetic-demo'}))});

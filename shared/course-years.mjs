@@ -1,19 +1,19 @@
-// Application selection policy based on handbook study-plan placements.
-// This does not assert that USM prohibits advisor-approved study-plan changes.
+// Handbook and synthetic placements are advisory, not actual completion dates.
 export function handbookYears(course, programme) {
   return [...new Set((course?.planningEvidence || [])
     .filter(row => row.programmeId === programme)
     .flatMap(row => row.suggestedSemesters.map(entry => entry.year))
     .filter(year => Number.isInteger(year) && year >= 1 && year <= 4))].sort();
 }
-export function completionYearIssue(course, programme, currentYear, completionYear) {
-  // Legacy fixture catalogues have no handbook placement metadata.
-  if (!course || course.planningEvidence === undefined) return null;
+export function courseYearGuidance(course, programme) {
   const years = handbookYears(course, programme);
-  if (!years.length) return 'Handbook year unavailable or unresolved; cannot select this course.';
-  const basis = course.synthetic ? 'demo plan' : 'handbook';
-  const label = years.map(year => `Year ${year}`).join(' / ');
-  if (years.every(year => year > Number(currentYear))) return `${label} in the ${basis}; unavailable in your current year of study.`;
-  if (completionYear && !years.includes(Number(completionYear))) return `Select ${label} as the completion year for this course.`;
+  const basis = course?.synthetic ? 'Demo plan' : 'Handbook';
+  return years.length ? `${basis} suggests ${years.map(year => `Year ${year}`).join(' / ')}; record your actual completion year.` : 'Suggested study year not confirmed.';
+}
+export function completionYearIssue(_course, _programme, currentYear, completionYear) {
+  if (typeof currentYear !== 'string' || !/^[1-4]$/.test(currentYear)) return 'Choose a valid current year of study.';
+  // Undated legacy selections remain supported; placements are guidance only.
+  if (completionYear === undefined || completionYear === '') return null;
+  if (typeof completionYear !== 'string' || !/^[1-4]$/.test(completionYear) || Number(completionYear) > Number(currentYear)) return 'A course completion year must be within your years of study.';
   return null;
 }

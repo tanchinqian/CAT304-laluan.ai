@@ -501,6 +501,7 @@ app.put(
   }),
 );
 app.put('/api/academic-records', mutation(async (s,b) => {
+  const previousRecords=s.academicRecords||[];
   const records = P.validateRecords(b.records, D.catalog, s.profile.programme);
   if(b.selection!==undefined){
     D.check(b.selection&&Array.isArray(b.selection.courses),'Choose valid completed courses.');
@@ -509,12 +510,17 @@ app.put('/api/academic-records', mutation(async (s,b) => {
     D.check(!removedPass, `${removedPass?.courseId} still has a passed result. Update that result before removing its completion.`);
     s.profile={...s.profile,courses:next.courses,...(next.courseYears===undefined?{}:{courseYears:next.courseYears})};
   }
+  // Hidden, unchanged history is retained without reselecting courses or changing trackers.
+  const syncRecords=b.selection===undefined ? records : records.filter(record=>
+    s.profile.courses.includes(record.courseId) || !previousRecords.some(previous=>
+      previous.courseId===record.courseId && previous.result===record.result &&
+      (previous.grade||null)===record.grade && (previous.semester||null)===record.semester));
   const selected = new Set(s.profile.courses);
-  for (const r of records) {
+  for (const r of syncRecords) {
     if (r.result === 'passed') selected.add(r.courseId);
     else if (['failed','in-progress'].includes(r.result)) selected.delete(r.courseId);
   }
-  for(const record of records){if(!Object.hasOwn(s.activities,record.courseId))continue;
+  for(const record of syncRecords){if(!Object.hasOwn(s.activities,record.courseId))continue;
     if(record.result==='passed'){s.activities[record.courseId]='Completed';(s.activityCompletedAt||={})[record.courseId] ||= new Date().toISOString();}
     else if(['failed','in-progress'].includes(record.result)){s.activities[record.courseId]=record.result==='in-progress'?'In Progress':'Pending';delete (s.activityCompletedAt||={})[record.courseId];}
   }

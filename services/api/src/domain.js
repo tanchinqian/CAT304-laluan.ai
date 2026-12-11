@@ -1,7 +1,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const { findCatalogueCareer } = require("../../../shared/career-titles.mjs");
-const catalog = JSON.parse(
+let catalog = JSON.parse(
   fs.readFileSync(
     process.env.CATALOGUE_PATH || path.join(__dirname, "catalogue.json"),
     "utf8",
@@ -19,6 +19,7 @@ if (!process.env.CATALOGUE_PATH) {
     course.planningEvidence = inventory.filter(r => r.courseId === course.id).map(r => ({programmeId:r.programmeId,totalSLTHours:r.derivedTotalSLTHours,source:r.workloadSource,suggestedSemesters:r.studyPlanEntries.map(e=>({year:e.suggestedYear,semester:e.suggestedSemester,source:e.source})),prerequisiteStatus:r.prerequisiteStatus,enforceable:false}));
   }
 }
+if (!process.env.CATALOGUE_PATH) catalog = require('../../../scripts/build-synthetic-catalogue.cjs').buildDemoCatalogue(catalog, {mixed:true});
 const items = [
   ...catalog.courses.map((x) => ({ ...x, kind: "course" })),
   ...catalog.resources.map((x) => ({ ...x, kind: "external" })),
@@ -67,6 +68,8 @@ for (const p of catalog.programmes || []) {
   );
 }
 function courseAllowed(id, programme) {
+  const course=catalog.courses.find(row=>row.id===id);
+  if(course?.synthetic)return !!catalog.programmes?.some(row=>row.id===programme) && course.programmeIds.includes(programme);
   if (!catalog.programmes?.length) return true;
   return !!catalog.programmes
     .find((p) => p.id === programme)
@@ -282,18 +285,9 @@ function validateProfile(p, previousProfile) {
       "Choose a completion year for each dated course.");
     for (const [id, year] of Object.entries(courseYears)) {
       check(p.courses.includes(id), "Completion years must belong to selected courses.");
-      check(typeof year === "string" && /^[1-4]$/.test(year) && Number(year) <= Number(p.year),
-        "A course completion year must be within your years of study.");
-    }
-  }
-  for (const id of p.courses) {
-    const unchanged = previousProfile?.programme === p.programme &&
-      previousProfile.courses.includes(id) &&
-      previousProfile.courseYears?.[id] === courseYears?.[id] &&
-      previousProfile.year === p.year;
-    if (!unchanged) {
-      const issue = completionYearIssue(itemById(id), p.programme, p.year, courseYears?.[id]);
-      check(!issue, `${id}: ${issue}`);
+      const issue = completionYearIssue(itemById(id), p.programme, p.year, year);
+      check(typeof year === 'string' && year !== '' && !issue,
+        issue || 'Choose a completion year within your years of study.');
     }
   }
   const titleSupplied = p.careerTitle !== undefined;

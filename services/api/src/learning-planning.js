@@ -8,7 +8,7 @@ function validateRecords(rows,catalog,programme) {
   const seen=new Set();
   return rows.map(r => {
     check(r&&catalog.courses.some(c => c.id===r.courseId)&&!seen.has(r.courseId),'Choose each recognised course once.'); seen.add(r.courseId);
-    check(!catalog.programmes?.length||catalog.programmes.find(p => p.id===programme)?.requirements.some(q => q.courseId===r.courseId),'Result must belong to your programme.');
+    check(!catalog.programmes?.length||(catalog.programmes.find(p => p.id===programme)?.requirements.some(q => q.courseId===r.courseId)||catalog.courses.some(c=>c.id===r.courseId&&c.synthetic&&c.programmeIds?.includes(programme))),'Result must belong to your programme.');
     check(['passed','failed','in-progress','unknown'].includes(r.result),'Choose a result state.');
     check(r.grade==null||academicGrades.includes(r.grade),'Choose a supported grade or unknown.');
     check(r.semester==null||/^[\w/-]{1,30}$/.test(r.semester),'Choose a valid result semester.');
@@ -36,7 +36,7 @@ function switchProgramme(s,next,catalog){
  if(next.programme===s.profile.programme)return;
  s.academicRecordHistory||={};
  s.academicRecordHistory[s.profile.programme]=structuredClone(s.academicRecords||[]);
- const allowed=new Set(catalog.programmes?.find(p=>p.id===next.programme)?.requirements.map(r=>r.courseId)||[]);
+ const allowed=new Set([...(catalog.programmes?.find(p=>p.id===next.programme)?.requirements.map(r=>r.courseId)||[]),...(catalog.courses||[]).filter(c=>c.synthetic&&c.programmeIds?.includes(next.programme)).map(c=>c.id)]);
  const shared=(s.academicRecords||[]).filter(r=>allowed.has(r.courseId));
  s.academicRecords=[...new Map([...(s.academicRecordHistory[next.programme]||[]).filter(r=>allowed.has(r.courseId)),...shared].map(r=>[r.courseId,r])).values()];
  next.courses=[...new Set([...next.courses,...s.academicRecords.filter(r=>r.result==='passed').map(r=>r.courseId)])];
@@ -60,7 +60,7 @@ function activityStatus(s,id){
 }
 function summary(s){const ids=activityIds(s);const completed=ids.filter(id=>activityStatus(s,id)==='Completed').length;return {ids,total:ids.length,completed,remaining:ids.length-completed};}
 function credits(s,catalog) {
-  const requirements=catalog.programmes?.find(p => p.id===s.profile.programme)?.requirements||[];
+  const requirements=(catalog.programmes?.find(p => p.id===s.profile.programme)?.requirements||[]).filter(r=>!(catalog.courses||[]).find(c=>c.id===r.courseId)?.synthetic);
   const records=s.academicRecords||[]; const passed=new Set(records.filter(r => r.result==='passed').map(r => r.courseId));
   const selected=new Set(activityIds(s).filter(id => s.activities[id]!=='Completed'&&!s.profile.courses.includes(id)&&!passed.has(id)));
   const categories={}; let earned=0,planned=0;
@@ -68,16 +68,20 @@ function credits(s,catalog) {
     if(passed.has(r.courseId)) { earned+=r.credits; (categories[r.category]||={ earned: 0 }).earned+=r.credits; }
     if(selected.has(r.courseId)) planned+=r.credits;
   }
+  const demo=(catalog.courses||[]).filter(c=>c.synthetic&&c.programmeIds?.includes(s.profile.programme));
+  const demoEarned=demo.filter(c=>passed.has(c.id)).reduce((sum,c)=>sum+c.credits,0);
+  const demoPlanned=demo.filter(c=>selected.has(c.id)).reduce((sum,c)=>sum+c.credits,0);
   return {
-earned,planned,categories,otherRegistered: s.planning?.otherCredits??null,totalPlanned: s.planning?.otherCredits==null? null:planned+s.planning.otherCredits,
+earned,planned,demoEarned,demoPlanned,categories,otherRegistered: s.planning?.otherCredits??null,totalPlanned: s.planning?.otherCredits==null? null:planned+s.planning.otherCredits,
     unconfirmed: [...new Set([...s.profile.courses,...Object.keys(s.activities).filter(id=>s.activities[id]==='Completed'&&requirements.some(r=>r.courseId===id))])].filter(id => !records.some(r => r.courseId===id&&['passed','failed','in-progress'].includes(r.result))).length,scope: 'Imported programme courses only; not a graduation audit',loadRuleStatus: 'unverified'
 };
 }
 function eligibility(item,s,catalog) {
   if(item.kind==='external') { const reasons=[]; if(item.reviewStatus!=='source-checked') reasons.push('External source has not been checked.'); if(item.prerequisiteText!=='None listed.'&&!s.planning?.readyExternal?.includes(item.id)) reasons.push('Read the provider prerequisites and confirm your preparation.'); return { status: reasons.length? 'unverified':'eligible',reasons }; }
+  if(item.synthetic)return {status:item.programmeIds?.includes(s.profile.programme)?'unverified':'ineligible',reasons:['Synthetic demo course: credits, prerequisites and year placements are project assumptions, not official USM registration rules.']};
   const reasons=[]; let blocked=false;
   const p=catalog.programmes?.find(p => p.id===s.profile.programme);
-  if(p&&!p.requirements.some(r => r.courseId===item.id)) { reasons.push('Not listed for your programme.'); blocked=true; }
+  if(p&&!p.requirements.some(r => r.courseId===item.id)&&!(item.synthetic&&item.programmeIds?.includes(p.id))) { reasons.push('Not listed for your programme.'); blocked=true; }
   const rule=item.academicRules?.[s.profile.programme];
   if(!rule||rule.reviewStatus!=='approved') reasons.push('Prerequisite and semester rules await verification.');
   else {

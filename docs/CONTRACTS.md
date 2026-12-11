@@ -235,8 +235,8 @@ saved programme/year, applies it and results in the same revision-protected
 transaction, and retains server-owned career/comparison fields. It cannot alter
 programme, year or career. A failed validation rolls back both. Older callers that
 omit selection retain the existing contract. Removing a selected course never
-deletes its recorded grade implicitly; other records remain in a separate results
-disclosure. The main result list and unconfirmed count follow draft course selection;
+deletes its recorded grade implicitly. Records outside the current selection are
+preserved in saved history without rendering extra result fields. The main result list and unconfirmed count follow draft course selection;
 passed/planned credit totals are labelled saved until the mutation succeeds.
 
 `POST /api/profile/reset` accepts revision only and uses the normal identity,
@@ -252,25 +252,21 @@ on a successful response; cancellation or a failed/stale reset preserves saved d
 
 Gemini is the sole LLM provider. `/api/plan` mode `gemini` generates with Gemini; `auto` remains a compatibility alias, and `local` remains the deterministic development preview. Config capability `providerPolicy` is `gemini`; `generationConfigured` requires both Gemini key and model. Local readiness and local-first flags are retired. Previously saved provider metadata and plans remain readable without migration. Generation validation, bounded retries, revision checks and previous-plan preservation remain in place.
 
-### Strict completed-course selection (10 December 2026)
+### Actual completed-course years (revised 12 December 2026)
 
-At the requester’s explicit choice, new completed-course selections and changed
-completion dates follow programme-specific handbook ideal-plan year placements.
-The UI disables new selections outside the selected completion year or beyond the
-student’s current year; selected courses stay removable. Completion-year controls
-disable years outside the course placement. Missing/unresolved placements are
-unavailable for new selections; no year is inferred from a course-code digit.
-`validateProfile` enforces known dated placements and future-year/unknown-placement
-restrictions on new/changed selections, including the academic-record selection
-save path. Undated legacy API inputs remain supported when the course has a known
-placement no later than the current year. Unchanged saved records in the same
-programme/current year are preserved for review, not silently discarded. Fixture
-catalogues without handbook metadata retain their existing behaviour.
+The current requester-approved policy supersedes the 10 December strict lock.
+Completion dates describe when the student actually completed a course, including
+later retakes or advisor-adjusted sequencing. Year 1–4 dates are allowed up to the
+current study year; a future completion date is rejected by UI and API. Programme
+membership and recognised-course validation are unchanged.
 
-This is an application input policy, not an official USM prohibition on repeats or
-advisor-approved adjustments. The handbooks explicitly describe an ideal plan that
-can be adjusted with an Academic Advisor. Existing prerequisite/registration
-eligibility evidence remains separate and unchanged.
+Handbook ideal-plan and synthetic demo years are labelled guidance only. Missing
+or ambiguous placements do not block recording completion. No year is inferred
+from course-code digits. Existing dates are retained, not rewritten; lowering the
+current study year below a saved completion date requires correcting the inputs
+before saving. Undated legacy selections remain supported. Profile and academic-
+record selection saves use the same date validation. This does not prove course
+registration/prerequisite eligibility or verify the student's reported completion.
 
 ### Grade-only academic input (10 December 2026)
 
@@ -311,20 +307,42 @@ recommendations response used by Learning Opportunities excludes them. Saved pla
 activity history and revision/persistence controls remain intact. Grade/status
 mutations and workspace reads recompute recommendations from saved state.
 
-### Optional synthetic catalogue (10 December 2026)
+### Mixed synthetic options (revised 12 December 2026)
 
-`scripts/build-synthetic-catalogue.cjs` generates an ignored opt-in catalogue from
-a clone of the default runtime catalogue. It preserves existing courses, external
-resources and programmes, and appends ten `synthetic:true` courses in programme
-`SYN-DEMO-COMPUTING`. No synthetic course belongs to an official USM programme.
-The demo edition differs from the real edition; normal reconciliation still
-archives previous edition state. Review demos on a separate API/browser origin
-with disposable development sessions as documented in data/synthetic/README.md.
+Default runtime catalogue loading appends ten labelled SYN-* examples in memory.
+The official JSON, real programme requirement lists and catalogue edition are not
+rewritten. `syntheticAvailable:true` enables an off-by-default display preference
+shared between Academic Profile and Recommendations. It is not an eligibility or
+security boundary. Reload resets the preference to off; saved demo selections are
+retained and remain visible for review. Saved synthetic learning can still
+contribute to analysis/plans when its new-option display is hidden, with a visible
+synthetic-data notice. Removing a saved selection uses the existing explicit flow.
 
-Course names and badges explicitly identify synthetic records. Catalogue
-`syntheticDemo:true` triggers a visible demo notice. Three-credit values, year
-placements and prerequisite links are fictional assumptions; no offerings or
-accepted skill arrays are seeded. The existing NLP consumes their project-authored
-outcomes. Course-year errors refer to the demo plan rather than the handbook when
-`synthetic:true`; default handbook behaviour is unchanged. No SQL migration,
-dependency change, default-catalogue modification or private-environment edit.
+Synthetic records have compatible programmeIds for browsing/selection, but do not
+become official programme requirements. API validation accepts their grades and
+completion dates in those programmes. The credit ledger separates `demoEarned`
+and `demoPlanned` from official `earned`, `planned`, categories and totalPlanned.
+Synthetic assumptions never establish official registration eligibility or consume
+the official credit-load allowance. No offerings or manual skill mappings are
+seeded. Existing NLP derives textual matches; a catalogue restart needs Analysis
+to refresh cached input versions. No SQL or dependency changes.
+
+The optional standalone demo builder remains available, with its own programme,
+edition and catalogue-reconciliation behaviour. Original course/programme/resource
+records are retained there; it uses the same ten labelled source definitions.
+
+### Selected-course results only (12 December 2026)
+
+Academic Profile renders grade/semester rows only for the current completed-course
+selection. The former Other saved or planned course results section is removed.
+Rows follow draft selection immediately; the save button is disabled when no
+selected rows exist. Pending activities alone never create result fields.
+
+The component retains the full saved academic-record array and submits it when
+editing visible rows. Selection-aware API saves preserve unchanged hidden records
+without reselecting those courses or changing their trackers. Explicit new/changed
+records and selected records still perform normal completion synchronisation;
+legacy requests without selection keep their previous semantics. Existing passed-
+result removal safeguards, provenance validation, revision checks and atomic rollback
+remain. Reset intentionally clears academic records, retains saved activities and
+does not recreate hidden result fields from those activities. No schema migration.

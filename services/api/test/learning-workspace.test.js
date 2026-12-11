@@ -31,5 +31,8 @@ test('learning workspace saves results/capacity, preserves failed revisions, iso
       assert.equal(s.academicRecords[0].grade,choice==='in-progress'?null:choice);
     }
 
+    await req('/api/academic-records',{revision:s.revision,records:[{courseId:'CCA101',result:'failed',grade:'F'},{courseId:'SYN-WEB201',result:'passed',grade:'B'}]});
+    assert.equal(s.creditLedger.earned,0);assert.equal(s.creditLedger.demoEarned,3);assert.ok(s.profile.courses.includes('SYN-WEB201'));
+    await req('/api/workspace');assert.equal(s.creditLedger.demoEarned,3);assert.ok(s.academicRecords.some(row=>row.courseId==='SYN-WEB201'&&row.grade==='B'));
   } finally { if(server) await new Promise(r => server.close(r)); for(const id of sessions) await fs.rm(path.resolve('.local-data',createHash('sha256').update('dev:'+id).digest('hex')+'.json'),{ force: true }); }
 });

@@ -1,4 +1,4 @@
-import { completionYearIssue } from "../../../shared/course-years.mjs";
+import { completionYearIssue, courseYearGuidance } from "../../../shared/course-years.mjs";
 import ConfirmDialog from "./ConfirmDialog";
 import LearningPlanTracks from "./LearningPlanTracks";
 import LearningPlanning, {type PlanningState} from "./LearningPlanning";
@@ -63,6 +63,7 @@ type Item = {
 };
 type Catalogue = {
   syntheticDemo?: boolean;
+  syntheticAvailable?: boolean;
   programmes?: {
     id: string;
     name: string;
@@ -604,6 +605,8 @@ export default function App() {
   const savedProgramme = catalog?.programmes?.find(
     (p) => p.id === state?.profile.programme,
   );
+  const [includeSynthetic,setIncludeSynthetic]=useState(false);
+  const syntheticToggle = catalog?.syntheticAvailable ? <label className="check-row"><input type="checkbox" checked={includeSynthetic} onChange={event=>setIncludeSynthetic(event.target.checked)}/>Include synthetic demo courses</label> : null;
   const [pickerYear, setPickerYear] = useState("1");
   const studyYears = ["1", "2", "3", "4"].slice(0, Number(profile.year));
   const selectedYear = studyYears.includes(pickerYear) ? pickerYear : profile.year;
@@ -620,6 +623,7 @@ export default function App() {
         !catalog?.programmes?.length ||
         x.programmeIds?.includes(profile.programme),
     )
+    .filter(x=>!x.synthetic || includeSynthetic || profile.courses.includes(x.id))
     .filter((x) =>
       `${x.id} ${x.name}`.toLowerCase().includes(search.trim().toLowerCase()),
     );
@@ -735,7 +739,7 @@ export default function App() {
     state?.recommendations || [],
   );
   const previewItems = (state?.recommendations || []).filter(x => previewIds.includes(x.id));
-  const recommendations = (state?.recommendations || []).filter(
+  const recommendations = (state?.recommendations || []).filter(x=>!x.synthetic || includeSynthetic).filter(
     (x) =>
       `${x.id} ${x.name} ${x.provider || ""}`
         .toLowerCase()
@@ -1187,7 +1191,7 @@ export default function App() {
                 )}
               </div>
             </header>
-            {catalog.syntheticDemo && <p role="note" className="inline-warning">Demo catalogue: SYN-* courses, credits, years and prerequisites are synthetic examples, not official USM offerings.</p>}
+            {(catalog.syntheticDemo || (catalog.syntheticAvailable && (includeSynthetic || state.profile.courses.some(id=>item(id)?.synthetic) || Object.keys(state.activities).some(id=>item(id)?.synthetic)))) && <p role="note" className="inline-warning">SYN-* courses, credits, years and prerequisites are synthetic examples, not official USM offerings. Saved demo learning can contribute to demo analysis; its credits stay separate.</p>}
             {state.profile.comparisonCareerId && role && <section className="panel comparison-context">
               <dl className="metadata">
                 <div><dt>Career goal</dt><dd>{target}</dd></div>
@@ -1672,7 +1676,7 @@ export default function App() {
                                 )?.requirements || [];
                               setProfile({
                                 ...changeCourses(profile.courses.filter((id) =>
-                                  allowed.some((r) => r.courseId === id),
+                                  allowed.some((r) => r.courseId === id) || !!(item(id)?.synthetic && item(id)?.programmeIds?.includes(programmeId)),
                                 )),
                                 programme: programmeId,
                               });
@@ -1831,13 +1835,15 @@ export default function App() {
                   <div className="equal-grid course-selection-grid">
                     <div>
                       <p className="field-description">
-                        Choose courses you have already completed. Select the year you completed them below. This app uses strict course-year selection; courses assigned to other years are unavailable. Synthetic courses use the labelled demo plan.
+                        Choose courses you have already completed and record the year you actually completed them, including later retakes. Handbook and demo year placements are suggestions; completion cannot be later than your current year of study.
                       </p>
                       {!!catalog.programmes?.length && !profile.programme && (
                         <p className="inline-warning">
                           Select your programme to see its courses.
                         </p>
                       )}
+                      {syntheticToggle}
+                      {(includeSynthetic || profile.courses.some(id=>item(id)?.synthetic))&&<p className="panel-note">SYN-* courses are fictional demo examples, not USM offerings. Hiding options preserves saved demo work, which remains available for review.</p>}
                       <label>
                         Completed in
                         <select value={selectedYear} onChange={(e) => setPickerYear(e.target.value)}>
@@ -1902,6 +1908,7 @@ export default function App() {
                                 />
                                 <span>
                                   <strong>{x.id}</strong> {x.name}
+                                  <small>{courseYearGuidance(x, profile.programme)}</small>
                                   {completionYearIssue(x, profile.programme, profile.year, selectedYear) && (
                                     <small>{completionYearIssue(x, profile.programme, profile.year, selectedYear)}</small>
                                   )}
@@ -1913,7 +1920,7 @@ export default function App() {
                                           "field-elective",
                                           "field elective",
                                         )}{" "}
-                                      · {x.credits} credits
+                                      · {x.credits} {x.synthetic ? "demo credits" : "credits"}
                                     </small>
                                   )}
                                 </span>
@@ -1965,7 +1972,7 @@ export default function App() {
                                         disabled={!!completionYearIssue(item(id), profile.programme, profile.year, y)}>Year {y}</option>)}
                                     </select>
                                     {completionYearIssue(item(id), profile.programme, profile.year, year) && (
-                                      <small>{completionYearIssue(item(id), profile.programme, profile.year, year)} Saved selection retained; review or remove it.</small>
+                                      <small>{completionYearIssue(item(id), profile.programme, profile.year, year)} Saved selection retained; choose a valid completion year or review your current year of study.</small>
                                     )}
                                   </div>
                                   <button type="button" className="icon-button" aria-label={`Remove ${id}`}
@@ -2313,6 +2320,7 @@ export default function App() {
                   className="panel filter-panel"
                   aria-label="Recommendation filters"
                 >
+                  {syntheticToggle}
                   <label>
                     Search learning
                     <div className="search-field">
@@ -2685,7 +2693,7 @@ export default function App() {
                     <LearningPlanTracks
                       university={trackItems.filter(x => x.kind === "course").map(x => ({
                         item: x,
-                        category: courseCategories[savedProgramme?.requirements.find(r => r.courseId === x.id)?.category || ""] || "Other USM courses",
+                        category: x.synthetic ? "Synthetic demo courses" : courseCategories[savedProgramme?.requirements.find(r => r.courseId === x.id)?.category || ""] || "Other USM courses",
                       }))}
                       external={trackItems.filter(x => x.kind === "external").map(x => ({
                         ...x,

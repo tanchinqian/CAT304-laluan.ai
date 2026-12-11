@@ -2,7 +2,7 @@ import { academicGrades, gradeChoice, recordForGradeChoice } from '../../../shar
 import { useEffect, useRef, useState } from 'react';
 type Result={ courseId: string; result: string; grade: string|null; semester: string|null ;};
 type Planning={ timetableConfirmed?: boolean; weeks: number; otherCredits: number|null; blocks: { day: string; start: string; end: string ;}[]; estimates: Record<string,number>; readyExternal?: string[] ;};
-export type PlanningState={ academicRecords?: Result[]; planning?: Planning; creditLedger?: { earned: number; planned: number; totalPlanned: number|null; unconfirmed: number; categories: Record<string,{ earned: number ;}> ;}; roadmap?: { allocations?: { activityId: string; week: number; day: string; start: string; end: string ;}[]; status: string; reasons: string[]; hours: number; capacity: number; milestones: { id: string; order: number; hours: number|null; status: string; workloadBasis: string ;}[] ;}; quizAvailable?: string[]; quizAttempts?: { activityId: string; version?: string; answer?: number; correct: boolean; explanation: string; date: string ;}[] ;};
+export type PlanningState={ academicRecords?: Result[]; planning?: Planning; creditLedger?: { earned: number; planned: number; demoEarned?: number; demoPlanned?: number; totalPlanned: number|null; unconfirmed: number; categories: Record<string,{ earned: number ;}> ;}; roadmap?: { allocations?: { activityId: string; week: number; day: string; start: string; end: string ;}[]; status: string; reasons: string[]; hours: number; capacity: number; milestones: { id: string; order: number; hours: number|null; status: string; workloadBasis: string ;}[] ;}; quizAvailable?: string[]; quizAttempts?: { activityId: string; version?: string; answer?: number; correct: boolean; explanation: string; date: string ;}[] ;};
 type Course={ id: string; name: string; credits?: number; durationHours?:number|null; prerequisiteText?: string; url?: string ;};
 type Props={ section: 'records'|'plan'; data: PlanningState; courses: Course[]; completed: string[]; activities: Record<string,string>; busy: boolean; save: (path: string,method: string,body: object) => Promise<unknown>; read: (path: string) => Promise<unknown>;onDirtyChange?:(section:string,dirty:boolean)=>void ;};
 export default function LearningPlanning({ section,data,courses,completed,activities,busy,save,read,onDirtyChange }: Props) {
@@ -27,7 +27,6 @@ export default function LearningPlanning({ section,data,courses,completed,activi
   const draftChanged=JSON.stringify(planning)!==JSON.stringify(data.planning||{weeks:14,otherCredits:null,blocks:[],estimates:{},readyExternal:[]});
   const ledger=data.creditLedger;
   const options=[...new Set(completed)];
-  const otherOptions=[...new Set([...records.map(r=>r.courseId),...Object.keys(activities).filter(id=>courses.some(c=>c.id===id&&c.credits))])].filter(id=>!options.includes(id));
   const unconfirmed=options.filter(id=>!records.some(r=>r.courseId===id&&r.result!=='unknown')).length;
   const recordsChanged=JSON.stringify(records)!==recordsVersion;
   const localDirty=section==='records'?recordsChanged:draftChanged;
@@ -67,15 +66,15 @@ const record=records.find(r => r.courseId===id); return <fieldset key={id}><lege
   }
   return <section className="panel learning-planning">
     <div className="panel-heading"><h2>{section==='records'? 'Academic results & credits':'Roadmap & study capacity'}</h2><span className="badge">{section==='records'? 'Self-reported':data.roadmap?.status||'draft'}</span></div>
+      {!!(ledger?.demoEarned||ledger?.demoPlanned)&&<p className="panel-note">Synthetic demo credits: {ledger?.demoEarned||0} passed · {ledger?.demoPlanned||0} planned. Excluded from official programme totals.</p>}
     {section==='records'? <>
       <dl className="planning-totals"><div><dt>Saved passed credits</dt><dd>{ledger?.earned||0}</dd></div><div><dt>Saved planned credits</dt><dd>{ledger?.planned||0}</dd></div><div><dt>Unconfirmed results</dt><dd>{unconfirmed}</dd></div></dl>
       <p className="panel-note">Imported programme courses only. These totals are not a graduation audit. Credit totals use saved results and learning choices. Course rows and unconfirmed counts follow your current selection.</p>
       {!!ledger&&<p>{Object.entries(ledger.categories).map(([category,value]) => `${category}: ${value.earned} credits`).join(' · ')}</p>}
       <details><summary>Record passed, failed or ongoing courses</summary>
-        {!options.length&&<p>Save your academic profile or select learning activities first.</p>}
+        {!options.length&&<p>Select completed courses in Academic Profile to enter their grades.</p>}
         <div className="academic-results" aria-label="Results for selected courses">{options.map(renderResult)}</div>
-        {!!otherOptions.length&&<details className="other-academic-results"><summary>Other saved or planned course results ({otherOptions.length})</summary><p className="panel-note">These courses are outside your completed-course selection. Saved learning activities are kept when you reset your academic profile, so their result fields remain available here.</p><div className="academic-results">{otherOptions.map(renderResult)}</div></details>}
-        <button type="button" className="button button-primary" disabled={busy||(!options.length&&!otherOptions.length)} onClick={() => void save('/api/academic-records','PUT',{ records })}>Save academic results</button>
+        <button type="button" className="button button-primary" disabled={busy||!options.length} onClick={() => void save('/api/academic-records','PUT',{ records })}>Save academic results</button>
       </details>
     </>:<>
       <dl className="planning-totals"><div><dt>Learning workload</dt><dd>{loads.reduce((sum,row)=>sum+(row.hours||0),0).toFixed(1)} h{loads.some(row=>row.hours==null)?' + unknown':''}</dd></div><div><dt>Study capacity</dt><dd>{Math.max(0,capacity).toFixed(1)} h</dd></div><div><dt>Total planned credits</dt><dd>{ledger?.totalPlanned??'Incomplete'}</dd></div></dl>

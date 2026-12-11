@@ -7,7 +7,7 @@ process.env.GEMINI_API_KEY = "";
 const D = require("../src/domain");
 
 test("USM programmes have distinct requirements and share canonical course IDs", () => {
-  assert.equal(D.catalog.courses.length, 47);
+  assert.equal(D.catalog.courses.filter(c=>!c.synthetic).length, 47);
   const [se, ic, ci] = D.catalog.programmes;
   assert.deepEqual([se, ic, ci].map((p) => p.requirements.length), [34, 28, 28]);
   assert.equal(se.requirements.filter((r) => r.category === "core").length, 22);
@@ -32,7 +32,7 @@ test("USM programmes have distinct requirements and share canonical course IDs",
 test("handbook CLOs keep provenance and do not fabricate accepted mappings or timetables", async () => {
   const variants = require("../../../data/usm/2026-27/source-variants.json");
   assert.equal(variants.length, 89);
-  for (const c of D.catalog.courses) {
+  for (const c of D.catalog.courses.filter(c=>!c.synthetic)) {
     assert.ok(c.description.length > 30 && c.outcomes.length >= 3, c.id);
     assert.ok(c.sources.length && c.sources.every((s) => s.pdfPages.length && s.printedPages.every(Number.isInteger)));
     for (const id of c.skills) {
@@ -124,6 +124,13 @@ test("HTTP saves the selected programme, rejects another programme's courses and
     assert.equal((await req("/api/profile", {revision: saved.data.revision,
       profile: {...profile, courses: ["CKS121"]}})).status, 400);
     assert.deepEqual((await req("/api/workspace")).data.profile, profile);
+    const retake={...profile,year:'4',courses:['CCA101','CKS325'],courseYears:{CCA101:'4',CKS325:'4'}};
+    const retaken=await req('/api/profile',{revision:saved.data.revision,profile:retake});
+    assert.equal(retaken.status,200);assert.deepEqual((await req('/api/workspace')).data.profile,retake);
+    const future=await req('/api/profile',{revision:retaken.data.revision,profile:{...retake,year:'3'}});
+    assert.equal(future.status,400);assert.deepEqual((await req('/api/workspace')).data.profile,retake);
+    const selected=await req('/api/academic-records',{revision:retaken.data.revision,records:[],selection:{courses:retake.courses,courseYears:{CCA101:'3',CKS325:'4'}}});
+    assert.equal(selected.status,200);assert.deepEqual((await req('/api/workspace')).data.profile.courseYears,{CCA101:'3',CKS325:'4'});
   } finally {
     global.fetch = originalFetch;
     if (server) await new Promise((resolve) => server.close(resolve));
@@ -134,20 +141,23 @@ test("HTTP saves the selected programme, rejects another programme's courses and
 });
 
 
-test("completed-course dates follow programme handbook years without erasing saved history", () => {
-  const { completionYearIssue } = require('../../../shared/course-years.mjs');
-  const base = { programme: 'US6481003', year: '2', careerId: 'software', courses: ['CCA101'], courseYears: { CCA101: '1' } };
+test("actual completion years allow retakes and unknown placements while rejecting future dates", () => {
+  const { completionYearIssue, courseYearGuidance } = require('../../../shared/course-years.mjs');
+  const base = { programme: 'US6481003', year: '4', careerId: 'software', courses: ['CCA101'], courseYears: { CCA101: '4' } };
   assert.deepEqual(D.validateProfile(base), base);
-  assert.throws(() => D.validateProfile({ ...base, courseYears: { CCA101: '2' } }), /Year 1/);
-  assert.throws(() => D.validateProfile({ ...base, year: '1', courses: ['CCA201'], courseYears: { CCA201: '1' } }), /Year 2/);
-  assert.throws(() => D.validateProfile({ ...base, courses: ['CIC331'] , courseYears: {} }), /Year 3/);
-  assert.throws(() => D.validateProfile({ ...base, courses: ['CKS325'], courseYears: {} }), /unresolved/);
-  const old = { ...base, courseYears: { CCA101: '2' } };
-  assert.deepEqual(D.validateProfile(old, old), old);
-  assert.deepEqual(D.validateProfile(base, old), base);
-  assert.deepEqual(D.validateProfile({ ...base, courses: [], courseYears: {} }, old).courses, []);
-  const elective = D.itemById('CIC331');
-  assert.equal(completionYearIssue(elective, 'US6481003', '3', '3'), null);
-  assert.match(completionYearIssue(elective, 'US6481002', '3', '3'), /unresolved/);
-  assert.match(completionYearIssue(D.itemById('CCA101'), 'US6481003', '2', '2'), /Year 1/);
+  for (const id of ['CCA101','CIC331','CKS325']) {
+    const profile={...base,courses:[id],courseYears:{[id]:'4'}};
+    assert.deepEqual(D.validateProfile(profile),profile);
+  }
+  assert.deepEqual(D.validateProfile({...base,year:'1',courses:['CCA201'],courseYears:{CCA201:'1'}}).courseYears,{CCA201:'1'});
+  for (const year of ['0','5','bad',2,'']) assert.throws(()=>D.validateProfile({...base,courseYears:{CCA101:year}}),/year/i);
+  assert.throws(()=>D.validateProfile({...base,year:'2',courseYears:{CCA101:'3'}}),/years of study/);
+  const old={...base,courseYears:{CCA101:'1'}};
+  assert.deepEqual(D.validateProfile(old,old),old);
+  assert.deepEqual(D.validateProfile(base,old),base);
+  assert.deepEqual(D.validateProfile({...base,courses:[],courseYears:{}},old).courses,[]);
+  assert.deepEqual(D.validateProfile({...base,courseYears:undefined},old).courseYears,old.courseYears);
+  assert.equal(completionYearIssue(D.itemById('CCA101'),'US6481003','4','4'),null);
+  assert.match(courseYearGuidance(D.itemById('CCA101'),'US6481003'),/suggests Year 1/);
+  assert.equal(courseYearGuidance(D.itemById('CKS325'),'US6481003'),'Suggested study year not confirmed.');
 });
