@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 export type AcademicResult = {
   courseId: string;
@@ -79,7 +79,7 @@ export type PlanningState = {
     milestones: { id: string; order: number; hours: number | null; status: string; workloadBasis: string }[];
   };
   quizAvailable?: string[];
-  quizAttempts?: { activityId: string; correct: boolean; explanation: string; date: string }[];
+  quizAttempts?: { activityId: string; version?: string; answer?: number; correct: boolean; explanation: string; date: string }[];
 };
 
 type Course = {
@@ -88,6 +88,7 @@ type Course = {
   credits?: number;
   durationHours?: number | null;
   prerequisiteText?: string;
+  url?: string;
 };
 
 type Props = {
@@ -120,8 +121,16 @@ export default function LearningPlanning({
   const [planning, setPlanning] = useState<Planning>(
     () => data.planning || { weeks: 14, otherCredits: null, blocks: [], estimates: {}, readyExternal: [] },
   );
-  const [quiz, setQuiz] = useState<{ version: string; activityId: string; question: string; options: string[] } | null>(null);
+  const [quiz, setQuiz] = useState<{ version: string; activityId: string; question: string; options: string[]; source?: string } | null>(null);
   const [answer, setAnswer] = useState<number>(-1);
+  const [submitted,setSubmitted]=useState(false),[openingQuiz,setOpeningQuiz]=useState(false);
+  const resultRef=useRef<HTMLDivElement>(null),questionRef=useRef<HTMLFieldSetElement>(null);
+  const practiceButtons=useRef<Record<string,HTMLButtonElement|null>>({});
+  const quizResult=submitted && quiz ? [...(data.quizAttempts||[])].reverse().find(attempt=>attempt.activityId===quiz.activityId && attempt.version===quiz.version && attempt.answer===answer) : undefined;
+  const material=quiz?.source || courses.find(course=>course.id===quiz?.activityId)?.url;
+  const reviewUrl=material?.startsWith('https://') ? material : undefined;
+  useEffect(()=>{if(quizResult)resultRef.current?.focus();},[quizResult?.date]);
+  useEffect(()=>{if(quiz && !submitted)questionRef.current?.focus();},[quiz,submitted]);
   const [error, setError] = useState('');
   const planningVersion = JSON.stringify(data.planning || null);
 
@@ -177,14 +186,23 @@ export default function LearningPlanning({
 
   async function openQuiz(id: string) {
     try {
-      setError('');
-      setAnswer(-1);
-      setQuiz((await read('/api/quiz/' + encodeURIComponent(id))) as typeof quiz);
-    } catch (e) {
-      setError((e as Error).message);
-    }
+      setOpeningQuiz(true);setError('');setAnswer(-1);setSubmitted(false);setQuiz(null);
+      setQuiz(await read('/api/quiz/'+encodeURIComponent(id)) as typeof quiz);
+    } catch(e) { setError((e as Error).message); }
+    finally { setOpeningQuiz(false); }
   }
-
+  async function checkAnswer() {
+    if(!quiz || busy || submitted || answer<0)return;
+    try {
+      setError('');
+      const saved=await save('/api/quiz','POST',{id:quiz.activityId,version:quiz.version,answer});
+      if(saved)setSubmitted(true);
+    } catch(e) { setError((e as Error).message); }
+  }
+  function closeQuiz() {
+    const id=quiz?.activityId;setQuiz(null);setSubmitted(false);setAnswer(-1);
+    if(id)practiceButtons.current[id]?.focus();
+  }
   return (
     <section className="panel learning-planning">
       <div className="panel-heading">
@@ -460,66 +478,32 @@ export default function LearningPlanning({
               </ul>
             </details>
           )}
-          {Object.keys(activities)
-            .filter(
-              (id) =>
-                activities[id] === 'Completed' &&
-                (data.quizAvailable?.includes(id) || data.quizAttempts?.some((attempt) => attempt.activityId === id)),
-            )
-            .map((id) => (
-              <div className="knowledge-check" key={id}>
-                <strong>{courses.find((c) => c.id === id)?.name || id}</strong>
-                {data.quizAvailable?.includes(id) ? (
-                  <button
-                    className="button button-secondary"
-                    disabled={busy}
-                    onClick={() => void openQuiz(id)}
-                  >
-                    Practice check for {id}
-                  </button>
-                ) : (
-                  <p>No reviewed practice questions yet.</p>
-                )}
-                {data.quizAttempts
-                  ?.filter((a) => a.activityId === id)
-                  .slice(-1)
-                  .map((a) => (
-                    <p key={a.date} role="status">
-                      {a.correct ? 'Correct.' : 'Review the material.'} {a.explanation}
-                    </p>
-                  ))}
-              </div>
-            ))}
-          {quiz && (
-            <fieldset>
-              <legend>Optional practice · {quiz.activityId}</legend>
-              <p>{quiz.question}</p>
-              {quiz.options.map((option, i) => (
-                <label className="check-row" key={option}>
-                  <input
-                    type="radio"
-                    name="practice-answer"
-                    checked={answer === i}
-                    onChange={() => setAnswer(i)}
-                  />
-                  {option}
-                </label>
-              ))}
-              <button
-                className="button button-primary"
-                disabled={busy || answer < 0}
-                onClick={() =>
-                  void save('/api/quiz', 'POST', { id: quiz.activityId, version: quiz.version, answer }).then(
-                    (saved) => {
-                      if (saved) setQuiz(null);
-                    },
-                  )
-                }
-              >
-                Check answer
-              </button>
-            </fieldset>
-          )}
+      {Object.keys(activities).filter(id => activities[id]==='Completed' && (data.quizAvailable?.includes(id) || data.quizAttempts?.some(attempt=>attempt.activityId===id))).map(id => {
+        const last=[...(data.quizAttempts||[])].reverse().find(attempt=>attempt.activityId===id);
+        const name=courses.find(course=>course.id===id)?.name||id;
+        return <div className="knowledge-check" key={id}>
+          <div className="practice-course"><strong>{name}</strong><small>{id} · Optional practice</small></div>
+          {last&&<span className={`practice-outcome ${last.correct?'is-correct':'is-incorrect'}`}>Latest practice: {last.correct?'Correct':'Review recommended'}</span>}
+          {data.quizAvailable?.includes(id)? <button ref={button=>{practiceButtons.current[id]=button;}} className="button button-secondary" disabled={busy||openingQuiz} aria-label={`Quick practice for ${name}`} onClick={() => void openQuiz(id)}>Quick practice</button>:<p>No reviewed practice questions yet.</p>}
+        </div>;
+      })}
+      {openingQuiz&&<p role="status">Opening practice…</p>}
+      {quiz&&<fieldset ref={questionRef} tabIndex={-1} className={`practice-question ${quizResult ? quizResult.correct?'is-correct':'is-incorrect':''}`}>
+        <legend>Quick practice · {courses.find(course=>course.id===quiz.activityId)?.name||quiz.activityId}</legend>
+        <p>{quiz.question}</p>
+        <div className="practice-options">{quiz.options.map((option,i) => <label className={`practice-option ${quizResult && answer===i ? quizResult.correct?'is-correct':'is-incorrect':''}`} key={option}><input type="radio" name="practice-answer" checked={answer===i} disabled={busy||submitted} onChange={() => setAnswer(i)} /><span>{option}</span></label>)}</div>
+        {quizResult ? <div ref={resultRef} tabIndex={-1} role="status" className={`practice-feedback ${quizResult.correct?'is-correct':'is-incorrect'}`}>
+          <h3>{quizResult.correct?'Nice work!':'Let’s review this'}</h3>
+          <p><strong>You chose:</strong> {quiz.options[answer]}</p>
+          <div className="practice-explanation"><h4>Why?</h4><p>{quizResult.explanation}</p></div>
+        </div> : <button className="button button-primary" disabled={busy||answer<0||submitted} onClick={() => void checkAnswer()}>Check answer</button>}
+        {quizResult&&<div className="practice-actions">
+          {!quizResult.correct&&<button className="button button-primary" disabled={busy||openingQuiz} onClick={()=>void openQuiz(quiz.activityId)}>Try again</button>}
+          {reviewUrl&&<a className="button button-secondary" href={reviewUrl} target="_blank" rel="noreferrer" aria-label="Review learning material (opens in a new tab)">Review learning material</a>}
+          <button className="button button-secondary" onClick={closeQuiz}>Done</button>
+        </div>}
+      </fieldset>}
+
           {error && <p role="alert">{error}</p>}
       </>
     </section>
