@@ -1384,20 +1384,20 @@ export default function App() {
               <p>Scores and recommendations use this profile’s skills.</p>
             </section>}
             {profileDirty && tab !== tabs[1] && (
-              <section className="panel context-note">
-                <Icon name="profile" />
-                <div>
+              <section className="panel context-note unsaved-banner">
+                <div className="unsaved-banner-copy">
+                  <Icon name="profile" />
                   <p>
                     Your academic profile has unsaved edits. Results still use
                     your saved selections.
                   </p>
-                  <button
-                    className="button button-quiet"
-                    onClick={() => setTab(tabs[1])}
-                  >
-                    Review changes <Icon name="arrow" />
-                  </button>
                 </div>
+                <button
+                  className="button button-quiet"
+                  onClick={() => setTab(tabs[1])}
+                >
+                  Review changes <Icon name="arrow" />
+                </button>
               </section>
             )}
             {tab === tabs[0] && (() => {
@@ -3331,8 +3331,7 @@ export default function App() {
                   </>
                 )}
 
-                <section className="panel sketch-host">
-                  <BackgroundSketch variant="books" placement="top-right" />
+                <section className="panel">
                   <div className="panel-heading">
                     <h2>Course matching details</h2>
                     {reviewCourse && (

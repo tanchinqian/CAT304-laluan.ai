@@ -669,8 +669,16 @@ form>.panel+.equal-grid {
 .button-secondary {
   background: var(--surface);
   color: var(--ink);
-  border-color: var(--control-border);
+  border: 1px solid var(--control-border);
   box-shadow: var(--shadow-sm);
+}
+
+.strip-actions .button-secondary {
+  min-height: 32px;
+  padding: 5px 12px;
+  font-size: 13px;
+  background: var(--bg);
+  color: var(--deep);
 }
 
 .button-secondary:hover:not(:disabled) {
@@ -760,8 +768,9 @@ form>.panel+.equal-grid {
 }
 
 .save-state {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 12px;
+  font-variant-numeric: tabular-nums;
   color: var(--muted);
 }
 
@@ -1116,8 +1125,8 @@ input[type="checkbox"] {
 
 .summary-strip strong {
   display: flex;
-  align-items: baseline;
-  gap: 8px;
+  align-items: center;
+  gap: 12px;
   font-size: 24px;
   line-height: 1.15;
   font-weight: 500;
@@ -1128,11 +1137,17 @@ input[type="checkbox"] {
 }
 
 .summary-strip small {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 12px;
-  font-weight: 400;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
   color: var(--muted);
   letter-spacing: 0;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  line-height: 1.4;
 }
 
 .summary-strip>div:nth-child(2) strong {
@@ -1361,6 +1376,38 @@ input[type="checkbox"] {
 
 .context-note .button {
   margin-top: 12px;
+}
+
+.unsaved-banner {
+  padding: 10px 16px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  background: #fef9ee;
+  border-color: #e8d5a8;
+}
+
+.unsaved-banner-copy {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #5c4308;
+  font-size: 13px;
+}
+
+.unsaved-banner-copy>.icon {
+  color: var(--purple);
+  flex-shrink: 0;
+}
+
+.unsaved-banner .button {
+  margin-top: 0;
+  min-height: 32px;
+  padding: 4px 8px;
+  font-size: 13px;
+  font-weight: 600;
+  flex-shrink: 0;
 }
 
 .empty-state {
@@ -1699,7 +1746,7 @@ blockquote {
 }
 
 .matching-summary-strip strong {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 14px;
   font-weight: 600;
   color: var(--ink);
@@ -1779,7 +1826,7 @@ blockquote {
 }
 
 .matching-metrics strong {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 13px;
   font-weight: 500;
   color: var(--ink);
@@ -3741,7 +3788,7 @@ select {
   user-select: none;
   z-index: 0;
   color: var(--ink);
-  opacity: 0.16;
+  opacity: 0.055;
   display: block;
 }
 
@@ -3751,7 +3798,7 @@ select {
   transform: translateY(-50%);
   width: 210px;
   height: auto;
-  opacity: 0.13;
+  opacity: 0.05;
 }
 
 .bg-sketch--top-right {
@@ -3766,7 +3813,7 @@ select {
   left: -16px;
   width: 192px;
   height: auto;
-  opacity: 0.13;
+  opacity: 0.05;
 }
 
 .bg-sketch--bottom-right {
@@ -3784,33 +3831,33 @@ select {
 }
 
 .bg-sketch--soft {
-  opacity: 0.11;
+  opacity: 0.04;
 }
 
 .auth-panel .bg-sketch--bottom-right {
   width: 220px;
   right: -20px;
   bottom: -22px;
-  opacity: 0.15;
+  opacity: 0.06;
 }
 
 .auth-panel .bg-sketch--top-left {
   width: 176px;
   left: -24px;
   top: -22px;
-  opacity: 0.12;
+  opacity: 0.05;
 }
 
 .readiness-panel .bg-sketch--bottom-right {
   width: 184px;
   right: -16px;
   bottom: -18px;
-  opacity: 0.15;
+  opacity: 0.055;
 }
 
 .empty-state .bg-sketch {
   width: 216px;
-  opacity: 0.15;
+  opacity: 0.06;
 }
 
 @media (max-width: 768px) {
@@ -3821,7 +3868,7 @@ select {
   }
   .bg-sketch {
     width: 148px;
-    opacity: 0.11;
+    opacity: 0.04;
   }
 }
 
