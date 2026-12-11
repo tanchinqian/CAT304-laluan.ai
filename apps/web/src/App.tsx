@@ -364,7 +364,7 @@ export default function App() {
   const [reviewCourseId, setReviewCourseId] = useState("");
   const heading = useRef<HTMLHeadingElement>(null);
   const picker = useRef<HTMLDetailsElement>(null);
-  const sessionCourse = useRef<HTMLInputElement>(null);
+  const sessionCourse = useRef<HTMLSelectElement>(null);
   const sessionAdd = useRef<HTMLButtonElement>(null);
   const identityEpoch = useRef(0);
   const loadSequence = useRef(0);
@@ -990,6 +990,37 @@ export default function App() {
     setSessionError("");
     setSessionFormOpen(true);
   }
+  const inProgressTimetableChoices = (() => {
+    const seen = new Set<string>();
+    const choices: { value: string; label: string }[] = [];
+    const add = (value: string, label: string) => {
+      const key = value.toLowerCase();
+      if (seen.has(key)) return;
+      seen.add(key);
+      choices.push({ value, label });
+    };
+    const recordMap = new Map(recordsDraft.map((r) => [r.courseId, r.result]));
+    for (const r of recordsDraft) {
+      if (r.result !== "in-progress") continue;
+      const c = catalog?.courses.find((x) => x.id === r.courseId);
+      add(r.courseId, c ? `${c.id} · ${c.name}` : r.courseId);
+    }
+    for (const [id, status] of Object.entries(state?.activities || {})) {
+      if (status === "Completed") continue;
+      const recResult = recordMap.get(id);
+      if (recResult === "passed" || recResult === "failed") continue;
+      const c = catalog?.courses.find((x) => x.id === id);
+      if (c) {
+        add(c.id, `${c.id} · ${c.name}`);
+        continue;
+      }
+      const res = catalog?.resources.find((x) => x.id === id);
+      if (res) {
+        add(res.name, `External · ${res.name}`);
+      }
+    }
+    return choices;
+  })();
   function saveSession(event: FormEvent) {
     event.preventDefault();
     if (entry.end <= entry.start) {
@@ -998,7 +1029,17 @@ export default function App() {
     }
     const value = { ...entry, course: entry.course.trim(), semester };
     if (!value.course) {
-      setSessionError("Enter a course code or name.");
+      setSessionError("Select an in-progress course.");
+      return;
+    }
+    const isAllowedChoice = inProgressTimetableChoices.some(
+      (c) => c.value.toLowerCase() === value.course.toLowerCase(),
+    );
+    const isExistingCourse =
+      editingSession !== null &&
+      sessions[editingSession]?.course.trim().toLowerCase() === value.course.toLowerCase();
+    if (!isAllowedChoice && !isExistingCourse) {
+      setSessionError("Only in-progress courses can be added to the timetable.");
       return;
     }
     if (sessions.some((session, index) =>
@@ -2658,13 +2699,11 @@ export default function App() {
                       </div>
                       <form className="session-form" onSubmit={saveSession}>
                         <label>
-                          Course
-                          <input
+                          Course (In progress)
+                          <select
                             ref={sessionCourse}
                             aria-label="Course"
                             required
-                            list="timetable-courses"
-                            maxLength={100}
                             value={entry.course}
                             onChange={(e) => {
                               const nextCourse = e.target.value;
@@ -2672,49 +2711,33 @@ export default function App() {
                               const existing = courseColors[courseColorKey(nextCourse)];
                               if (existing) setEntryColor(existing);
                             }}
-                          />
-                          <datalist id="timetable-courses">
-                            {(() => {
-                              const seen = new Set<string>();
-                              const choices: { value: string; label: string }[] = [];
-                              const addChoice = (value: string, label: string) => {
-                                const key = value.toLowerCase();
-                                if (seen.has(key)) return;
-                                seen.add(key);
-                                choices.push({ value, label });
-                              };
-                              // 1. Current-year core courses not yet completed
-                              for (const c of catalog.courses) {
-                                if (timetableYearCourses.has(c.id) && !state.profile.courses.includes(c.id)) {
-                                  addChoice(c.id, `Year ${state.profile.year} core · ${c.name}`);
-                                }
-                              }
-                              // 2. Chosen USM courses & electives (in active plan / activities)
-                              const chosenIds = new Set([
-                                ...Object.keys(state.activities).filter(id => state.activities[id] !== "Completed"),
-                                ...((!state.planCareerId || state.planCareerId === effectiveCareerId)
-                                  ? state.plan.map(row => row.id)
-                                  : []),
-                              ]);
-                              for (const c of catalog.courses) {
-                                if (chosenIds.has(c.id) && !state.profile.courses.includes(c.id)) {
-                                  addChoice(c.id, `Chosen elective/course · ${c.name}`);
-                                }
-                              }
-                              // 3. Chosen external courses (in active plan / activities)
-                              for (const r of catalog.resources) {
-                                if (chosenIds.has(r.id) && state.activities[r.id] !== "Completed") {
-                                  addChoice(r.name, `External · ${r.provider || r.id}`);
-                                }
-                              }
-                              return choices.map((choice) => (
-                                <option key={choice.value} value={choice.value}>
-                                  {choice.label}
+                          >
+                            <option value="" disabled>
+                              {inProgressTimetableChoices.length
+                                ? "Select an in-progress course"
+                                : "No in-progress courses yet"}
+                            </option>
+                            {inProgressTimetableChoices.map((choice) => (
+                              <option key={choice.value} value={choice.value}>
+                                {choice.label}
+                              </option>
+                            ))}
+                            {editingSession !== null &&
+                              entry.course &&
+                              !inProgressTimetableChoices.some(
+                                (c) => c.value.toLowerCase() === entry.course.trim().toLowerCase(),
+                              ) && (
+                                <option value={entry.course}>
+                                  {entry.course} (saved)
                                 </option>
-                              ));
-                            })()}
-                          </datalist>
+                              )}
+                          </select>
                         </label>
+                        {!inProgressTimetableChoices.length && editingSession === null && (
+                          <p className="panel-note">
+                            Mark a course as <strong>In progress</strong> in Academic Profile (or add one to your Learning Plan) before scheduling it here.
+                          </p>
+                        )}
                         <label>
                           Class group
                           <input
