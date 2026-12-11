@@ -628,7 +628,7 @@ label {
   min-width: 0;
 }
 
-input:not([type="checkbox"]),
+input:not([type="checkbox"]):not([type="radio"]),
 select {
   width: 100%;
   min-width: 0;
@@ -641,7 +641,7 @@ select {
   font-size: 14px;
 }
 
-input:not([type="checkbox"]):hover,
+input:not([type="checkbox"]):not([type="radio"]):hover,
 select:hover {
   border-color: var(--control-border-hover);
 }
@@ -655,7 +655,8 @@ input[aria-invalid="true"] {
   border-color: var(--danger-ink);
 }
 
-input[type="checkbox"] {
+input[type="checkbox"],
+input[type="radio"] {
   width: 18px;
   height: 18px;
   accent-color: var(--purple);
@@ -709,7 +710,7 @@ input[type="checkbox"] {
   color: var(--muted);
 }
 
-.search-field input:not([type="checkbox"]) {
+.search-field input:not([type="checkbox"]):not([type="radio"]) {
   border: 0;
   padding-left: 0;
 }
@@ -2337,7 +2338,7 @@ blockquote {
 button,
 summary,
 a.button,
-input:not([type="checkbox"]),
+input:not([type="checkbox"]):not([type="radio"]),
 select {
   transition:
     background-color 150ms var(--ease),
@@ -2580,7 +2581,7 @@ select {
     grid-template-columns: minmax(0, 2fr) minmax(80px, 1fr);
   }
 
-  input:not([type="checkbox"]),
+  input:not([type="checkbox"]):not([type="radio"]),
   select {
     font-size: 16px;
     min-height: 44px;
@@ -2970,6 +2971,16 @@ select {
 .roadmap-milestones { list-style: none; padding: 0; margin: 1rem 0; }
 .roadmap-milestones li { border-left: 3px solid var(--line); border-bottom: 1px solid var(--line); padding: 1rem; display: flex; flex-wrap: wrap; gap: 1rem; justify-content: space-between; }
 .roadmap-milestones p { margin: .3rem 0; }
+/* Keep answer controls beside their text, including when long answers wrap. */
+.practice-question { min-width: 0; margin: 1rem 0 0; padding: 1rem; border: 1px solid var(--line); border-radius: 10px; }
+.practice-question legend { padding-inline: .4rem; font-weight: 600; }
+.practice-question > p { margin: 0 0 1rem; }
+.practice-options { display: grid; gap: .5rem; max-width: 46rem; margin-bottom: 1rem; }
+.practice-option { display: grid; grid-template-columns: 18px minmax(0, 1fr); align-items: start; gap: .75rem; min-height: 44px; margin: 0; padding: .75rem; border: 1px solid var(--line); border-radius: 8px; cursor: pointer; }
+.practice-option input[type="radio"] { margin-top: 1px; }
+.practice-option span { overflow-wrap: anywhere; }
+.practice-option:has(input:checked) { border-color: var(--purple); }
+.practice-option:focus-within { outline: 2px solid var(--purple); outline-offset: 2px; }
 .knowledge-check { margin-block: .75rem; display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; }
 @media(max-width:600px) { .planning-totals { grid-template-columns: 1fr; } }
 
@@ -3105,4 +3116,27 @@ form > .academic-records-grid { align-items: stretch; margin-bottom: 0; }
     border-block-start: 1px solid var(--line);
     padding: 20px 0 0;
   }
+}
+
+/* Optional practice: server-checked feedback with readable colour/text cues. */
+.practice-course { display: grid; gap: .25rem; flex: 1 1 220px; min-width: 0; }
+.practice-course small { color: var(--muted); overflow-wrap: anywhere; }
+.practice-outcome { border: 1px solid; border-radius: 999px; padding: .3rem .65rem; font-size: .8rem; }
+.practice-question.is-correct, .practice-option.is-correct:has(input:checked) { border-color: var(--positive-ink); }
+.practice-question.is-incorrect, .practice-option.is-incorrect:has(input:checked) { border-color: var(--danger-ink); }
+.practice-option.is-correct { background: var(--positive-bg); }
+.practice-option.is-incorrect { background: var(--danger-bg); }
+.practice-option:has(input:disabled) { cursor: default; }
+.practice-feedback { max-width: 46rem; padding: 1rem; margin-top: 1rem; border: 1px solid; border-radius: 10px; }
+.practice-feedback.is-correct, .practice-outcome.is-correct { background: var(--positive-bg); border-color: var(--positive-ink); color: var(--positive-ink); }
+.practice-feedback.is-incorrect, .practice-outcome.is-incorrect { background: var(--danger-bg); border-color: var(--danger-ink); color: var(--danger-ink); }
+.practice-feedback h3 { margin: 0 0 .65rem; }
+.practice-feedback p { color: var(--ink); margin: .4rem 0; overflow-wrap: anywhere; }
+.practice-explanation { border-top: 1px solid currentColor; margin-top: 1rem; padding-top: .75rem; }
+.practice-explanation h4 { margin: 0; }
+.practice-actions { display: flex; flex-wrap: wrap; gap: .65rem; margin-top: 1rem; }
+.learning-planning .practice-actions .button { margin: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .practice-feedback { animation: practice-reveal 160ms ease-out; }
+  @keyframes practice-reveal { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
 }
