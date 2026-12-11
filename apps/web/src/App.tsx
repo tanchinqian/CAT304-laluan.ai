@@ -320,7 +320,7 @@ export default function App() {
   }
 
   const [skillFilter, setSkillFilter] = useState<"all" | "missing" | "covered">("all");
-  const [recTab, setRecTab] = useState<"all" | "courses" | "selected">("all");
+  const [recTab, setRecTab] = useState<"all" | "courses" | "external" | "selected">("all");
   const [recordsDraft, setRecordsDraft] = useState<AcademicResult[]>([]);
   const [search, setSearch] = useState("");
   const [user, setUser] = useState<User | null>(null);
@@ -1476,85 +1476,155 @@ export default function App() {
                     </ol>
                   </details>
                   <section
-                    className="summary-strip panel"
+                    className="overview-kpi-grid"
                     aria-label="Learning summary"
                   >
-                    <div>
-                      <span>Completed courses</span>
+                    <article className="panel kpi-card">
+                      <div className="kpi-card-head">
+                        <span>Completed courses</span>
+                        <Icon name="check" />
+                      </div>
                       <strong>{state.completedCourseIds?.length ?? state.profile.courses.length}</strong>
-                    </div>
-                    <div>
-                      <span>Career skills covered</span>
+                      <p className="kpi-card-sub">
+                        {state.profile.year ? `Recorded up to Year ${state.profile.year}` : "Recorded in your profile"}
+                      </p>
+                    </article>
+                    <article className="panel kpi-card">
+                      <div className="kpi-card-head">
+                        <span>Career skills covered</span>
+                        <Icon name="analysis" />
+                      </div>
                       <strong>
-                        {a
-                          ? `${a.covered.length} / ${a.required}`
-                          : "Awaiting analysis"}
-                        {a && <small>{a.score}%</small>}
+                        {a ? `${a.covered.length} / ${a.required}` : "Awaiting"}
                       </strong>
-                    </div>
-                    <div>
-                      <span>Activities in progress</span>
-                      <strong>
-                        {
-                          Object.values(state.activities).filter(
-                            (x) => x === "In Progress",
-                          ).length
-                        }
-                      </strong>
-                    </div>
-                    <div>
-                      <span>Timetable conflicts</span>
-                      <strong>
-                        {conflictingCourses.length}
-                        <small>{uncheckedCourses.length} unchecked</small>
-                      </strong>
-                    </div>
+                      <p className="kpi-card-sub">
+                        {a ? `${a.score}% of target role` : "Run analysis to calculate"}
+                      </p>
+                    </article>
+                    <article className="panel kpi-card">
+                      <div className="kpi-card-head">
+                        <span>Activities in progress</span>
+                        <Icon name="plan" />
+                      </div>
+                      <strong>{activeIds.length}</strong>
+                      <p className="kpi-card-sub">
+                        {activeIds.length
+                          ? activeIds.slice(0, 2).join(", ") + (activeIds.length > 2 ? ` +${activeIds.length - 2}` : "")
+                          : "None active yet"}
+                      </p>
+                    </article>
+                    <article className="panel kpi-card">
+                      <div className="kpi-card-head">
+                        <span>Timetable conflicts</span>
+                        <Icon name="calendar" />
+                      </div>
+                      <strong>{conflictingCourses.length}</strong>
+                      <p className="kpi-card-sub">
+                        {conflictingCourses.length > 0
+                          ? `${conflictingCourses.length} ${conflictingCourses.length === 1 ? "clash" : "clashes"} found`
+                          : uncheckedCourses.length > 0
+                            ? `${uncheckedCourses.length} unchecked`
+                            : "No clashes detected"}
+                      </p>
+                    </article>
                   </section>
-                  <div className="overview-focal-grid">
+                  <div className="overview-hero-split">
                     <section className="panel readiness-panel sketch-host">
                       <BackgroundSketch
                         variant="graduation"
                         placement="bottom-right"
                       />
                       <div className="panel-heading">
-                        <h2>Career readiness</h2>
-                        <Icon name="analysis" />
+                        <div>
+                          <h2>Career readiness</h2>
+                          <p className="hero-card-sub">
+                            Target role: {state.profile.comparisonCareerId ? role?.name : target}
+                          </p>
+                        </div>
+                        <span className="badge readiness-badge">
+                          {a ? `${a.score}% Ready` : "Unavailable"}
+                        </span>
                       </div>
-                      <p className="career-name">{state.profile.comparisonCareerId ? role?.name : target}</p>
-                      <strong
-                        className={`score ${!a ? "score-unavailable" : ""}`}
-                      >
-                        {a ? `${a.score}%` : "Unavailable"}
-                      </strong>
-                      <p>
-                        {a
-                          ? `${a.covered.length} of ${a.required} career skills covered`
-                          : analysisFeedback.message}
-                      </p>
-                      {a && (
-                        <div className="coverage-track">
-                          <span
-                            style={{ transform: `scaleX(${a.score / 100})` }}
-                          />
+                      {a ? (
+                        <>
+                          <div className="readiness-alignment">
+                            <div className="continue-progress-row">
+                              <span>Role skill alignment</span>
+                              <strong>
+                                {a.covered.length} of {a.required} skills
+                              </strong>
+                            </div>
+                            <div className="coverage-track">
+                              <span
+                                style={{ transform: `scaleX(${a.score / 100})` }}
+                              />
+                            </div>
+                          </div>
+                          <div className="readiness-skills-split">
+                            <div>
+                              <span className="readiness-group-label">
+                                Covered skills ({a.covered.length})
+                              </span>
+                              <div className="readiness-chip-list">
+                                {a.covered.slice(0, 4).map((id) => (
+                                  <span className="readiness-chip is-covered" key={id}>
+                                    <span className="chip-dot" aria-hidden="true" />
+                                    {skill(id)}
+                                  </span>
+                                ))}
+                                {a.covered.length > 4 && (
+                                  <span className="readiness-chip is-more">
+                                    +{a.covered.length - 4} more
+                                  </span>
+                                )}
+                                {!a.covered.length && (
+                                  <span className="muted">None matched yet</span>
+                                )}
+                              </div>
+                            </div>
+                            <div>
+                              <span className="readiness-group-label">
+                                Priority missing skills ({a.missing.length})
+                              </span>
+                              <div className="readiness-chip-list">
+                                {a.missing.slice(0, 4).map((id) => (
+                                  <span className="readiness-chip" key={id}>
+                                    {skill(id)}
+                                  </span>
+                                ))}
+                                {a.missing.length > 4 && (
+                                  <span className="readiness-chip is-more">
+                                    +{a.missing.length - 4} more
+                                  </span>
+                                )}
+                                {!a.missing.length && (
+                                  <span className="muted">All listed skills covered</span>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                        </>
+                      ) : (
+                        <div className="readiness-empty-body">
+                          <strong className="score score-unavailable">Unavailable</strong>
+                          <p>{analysisFeedback.message}</p>
                         </div>
                       )}
-                      <button
-                        className="button button-quiet"
-                        onClick={() => setTab(tabs[2])}
-                      >
-                        View Skill Breakdown <Icon name="arrow" />
-                      </button>
-                      {role && (
+                      <div className="readiness-footer">
                         <p className="panel-note">
-                          Based on {role.name}. Recorded coverage does not
-                          verify proficiency.
+                          {a && a.missing.length
+                            ? `Next focus: ${skill(a.missing[0])} · Recorded coverage does not verify proficiency.`
+                            : role
+                              ? `Based on ${role.name}. Recorded coverage does not verify proficiency.`
+                              : "Recorded coverage does not verify proficiency."}
                         </p>
-                      )}
-                      {a && (
-                        <p className="panel-note">
-                          Last calculated {dateLabel(a.date, true)}
-                        </p>
-                      )}
+                        <button
+                          className="button button-quiet"
+                          onClick={() => setTab(tabs[2])}
+                        >
+                          View Skill-Gap Analysis <Icon name="arrow" />
+                        </button>
+                      </div>
                     </section>
                     <section className="panel sketch-host continue-panel">
                       <BackgroundSketch
@@ -1562,7 +1632,10 @@ export default function App() {
                         placement="bottom-right"
                       />
                       <div className="panel-heading">
-                        <h2>Continue learning</h2>
+                        <div>
+                          <h2>Continue learning</h2>
+                          <p className="hero-card-sub">Active semester coursework</p>
+                        </div>
                         <span className="badge">{activeIds.length} active</span>
                       </div>
                       {nextId && item(nextId) ? (() => {
@@ -1682,249 +1755,271 @@ export default function App() {
                       )}
                     </section>
                   </div>
-                  <div className="overview-secondary-grid">
-                    <div className="main-column">
-                      <section className="panel sketch-host">
-                        <BackgroundSketch
-                          variant="compass"
-                          placement="top-right"
-                          className="bg-sketch--soft"
-                        />
-                        <div className="panel-heading">
-                          <h2>Progress for {role?.name || target}</h2>
-                          <span className="badge">
-                            {chartHistory.length > 1
-                              ? `${chartHistory.length} milestones`
-                              : "Baseline"}
-                          </span>
+                  <div className="overview-bento-grid">
+                    <section className="panel sketch-host bento-card">
+                      <BackgroundSketch
+                        variant="compass"
+                        placement="top-right"
+                        className="bg-sketch--soft"
+                      />
+                      <div className="panel-heading">
+                        <div>
+                          <h2>Progress</h2>
+                          <p className="hero-card-sub">
+                            Skill coverage trend for {role?.name || target}
+                          </p>
                         </div>
-                        {chartHistory.length > 1 ? (
-                          <>
-                            <svg
-                              className="progress-chart"
-                              viewBox="0 0 640 195"
-                              role="img"
-                              aria-label="Recorded skill coverage over time, for the selected career"
-                            >
-                              <title>Recorded skill coverage for {role?.name || target}</title>
-                              <desc>
-                                {chartHistory
-                                  .map((x) => `${dateLabel(x.date)}: ${x.score}%`)
-                                  .join("; ")}
-                              </desc>
-                              <defs>
-                                <linearGradient
-                                  id="progress-area-fill"
-                                  x1="0"
-                                  y1="0"
-                                  x2="0"
-                                  y2="1"
-                                >
-                                  <stop
-                                    offset="0%"
-                                    stopColor="var(--purple)"
-                                    stopOpacity="0.14"
-                                  />
-                                  <stop
-                                    offset="100%"
-                                    stopColor="var(--purple)"
-                                    stopOpacity="0"
-                                  />
-                                </linearGradient>
-                              </defs>
-                              {[0, 25, 50, 75, 100].map((n) => (
-                                <g key={n}>
-                                  <line
-                                    x1="42"
-                                    y1={150 - n * 1.2}
-                                    x2="620"
-                                    y2={150 - n * 1.2}
-                                  />
-                                  <text x="0" y={154 - n * 1.2}>
-                                    {n}%
-                                  </text>
-                                </g>
-                              ))}
-                              <polygon
-                                fill="url(#progress-area-fill)"
-                                points={`42,150 ${chartHistory
-                                  .map(
-                                    (h, i) =>
-                                      `${42 + (i * 578) / (chartHistory.length - 1)},${150 - h.score * 1.2}`,
-                                  )
-                                  .join(" ")} 620,150`}
-                              />
-                              <polyline
-                                fill="none"
-                                stroke="var(--purple)"
-                                strokeWidth="2.25"
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                points={chartHistory
-                                  .map(
-                                    (h, i) =>
-                                      `${42 + (i * 578) / (chartHistory.length - 1)},${150 - h.score * 1.2}`,
-                                  )
-                                  .join(" ")}
-                              />
-                              {chartHistory.map((h, i) => {
-                                const isLatest = i === chartHistory.length - 1;
-                                return (
-                                  <circle
-                                    key={i}
-                                    cx={42 + (i * 578) / (chartHistory.length - 1)}
-                                    cy={150 - h.score * 1.2}
-                                    r={isLatest ? 5 : 4}
-                                    fill={isLatest ? "var(--gold)" : "var(--purple)"}
-                                    stroke={isLatest ? "var(--deep)" : "#ffffff"}
-                                    strokeWidth="2"
-                                  >
-                                    <title>
-                                      {dateLabel(h.date)}: {h.score}%
-                                    </title>
-                                  </circle>
-                                );
-                              })}
-                              <text x="42" y="180">
-                                {dateLabel(chartHistory[0].date)}
-                              </text>
-                              <text x="620" y="180" textAnchor="end">
-                                {dateLabel(chartHistory.at(-1)!.date)}
-                              </text>
-                            </svg>
-                          </>
-                        ) : (
-                          <div className="baseline">
-                            <strong>
-                              {a ? `${a.score}%` : "Not calculated"}
-                            </strong>
-                            <p>
-                              {chartHistory.length === 1
-                                ? "Your starting point. Future changes in skill coverage will appear here."
-                                : analysisFeedback.message}
-                            </p>
-                          </div>
-                        )}
-                        {history.length > 0 && (
-                          <details className="resource-details">
-                            <summary>Recent changes</summary>
-                            <ol className="milestones">
-                              {history
-                                .slice(-5)
-                                .reverse()
-                                .map((h, i) => (
-                                  <li key={i}>
-                                    <span>
-                                      <strong>{h.reason}</strong>
-                                      <time>{dateLabel(h.date, true)}</time>
-                                    </span>
-                                    <span className="badge">
-                                      {h.score}% · {h.covered}{" "}
-                                      {h.covered === 1 ? "skill" : "skills"}
-                                    </span>
-                                  </li>
-                                ))}
-                            </ol>
-                          </details>
-                        )}
-                      </section>
-                    </div>
-                    <div className="side-column">
-                      <section className="panel sketch-host">
-                        <BackgroundSketch
-                          variant="deskclock"
-                          placement="bottom-right"
-                        />
-                        <div className="panel-heading">
-                          <h2>This week</h2>
-                          <Icon name="check" />
-                        </div>
-                        <p className="muted">
-                          Week of {dateLabel(thisWeek + "T12:00:00")}
-                        </p>
-                        {goal && (
-                          <>
-                            <p className="goal-progress">
-                              <strong>{weeklyCompleted}</strong> / {goal.target}{" "}
-                              activities completed
-                            </p>
-                            <div className="coverage-track">
-                              <span
-                                style={{
-                                  transform: `scaleX(${Math.min(1, weeklyCompleted / goal.target)})`,
-                                }}
-                              />
-                            </div>
-                          </>
-                        )}
-                        <form
-                          className="goal-form"
-                          onSubmit={(e) => {
-                            e.preventDefault();
-                            void action("/api/goal", "PUT", {
-                              goal: { target: goalTarget, weekStart: thisWeek },
-                            });
-                          }}
+                        <span className="badge">
+                          {chartHistory.length > 1
+                            ? `${chartHistory.length} milestones`
+                            : "Baseline"}
+                        </span>
+                      </div>
+                      {chartHistory.length > 1 ? (
+                        <svg
+                          className="progress-chart"
+                          viewBox="0 0 640 195"
+                          role="img"
+                          aria-label="Recorded skill coverage over time, for the selected career"
                         >
-                          <label>
-                            Weekly activity target
-                            <input
-                              type="number"
-                              min="1"
-                              max="20"
-                              step="1"
-                              required
-                              value={goalTarget}
-                              onChange={(e) =>
-                                setGoalTarget(Number(e.target.value))
-                              }
-                            />
-                          </label>
-                          <button
-                            className="button button-secondary"
-                            disabled={busy}
-                          >
-                            {goal ? "Update goal" : "Set goal"}
-                          </button>
-                        </form>
-                        <p className="panel-note">
-                          Counts activities you mark completed this week.
-                        </p>
-                      </section>
-                      <section className="panel sketch-host">
-                        <BackgroundSketch
-                          variant="skilltree"
-                          placement="bottom-right"
-                        />
-                        <div className="panel-heading">
-                          <h2>Semester checks</h2>
-                          <Icon name="calendar" />
-                        </div>
-                        <p>
-                          {state.timetable.length} saved{" "}
-                          {state.timetable.length === 1 ? "session" : "sessions"}{" "}
-                          · {uncheckedCourses.length}{" "}
-                          {uncheckedCourses.length === 1
-                            ? "recommendation"
-                            : "recommendations"}{" "}
-                          unchecked
-                        </p>
-                        <details className="resource-details">
-                          <summary>
-                            Timetable checks for recommended courses
-                          </summary>
-                          {courseChecks.map((x) => (
-                            <div className="check-result" key={x.id}>
-                              <strong>{x.name}</strong>
-                              {x.eligibility && <details><summary>{x.eligibility.status === 'eligible' ? 'Eligibility checked' : x.eligibility.status === 'ineligible' ? 'Not eligible' : 'Eligibility needs checking'}</summary><ul>{x.eligibility.reasons.map(reason => <li key={reason}>{reason}</li>)}</ul></details>}
-                              <p>{x.recommendationReason} {x.kind === 'course' ? `${x.category || 'Course'} · ${x.credits} credits · ${(x.credits || 0) * 40} total SLT hours` : x.cost === 'free' ? 'Free learning' : 'Check provider pricing'}</p>
-                              {warnings(x.conflicts)}
-                            </div>
+                          <title>Recorded skill coverage for {role?.name || target}</title>
+                          <desc>
+                            {chartHistory
+                              .map((x) => `${dateLabel(x.date)}: ${x.score}%`)
+                              .join("; ")}
+                          </desc>
+                          <defs>
+                            <linearGradient
+                              id="progress-area-fill"
+                              x1="0"
+                              y1="0"
+                              x2="0"
+                              y2="1"
+                            >
+                              <stop
+                                offset="0%"
+                                stopColor="var(--purple)"
+                                stopOpacity="0.14"
+                              />
+                              <stop
+                                offset="100%"
+                                stopColor="var(--purple)"
+                                stopOpacity="0"
+                              />
+                            </linearGradient>
+                          </defs>
+                          {[0, 25, 50, 75, 100].map((n) => (
+                            <g key={n}>
+                              <line
+                                x1="42"
+                                y1={150 - n * 1.2}
+                                x2="620"
+                                y2={150 - n * 1.2}
+                              />
+                              <text x="0" y={154 - n * 1.2}>
+                                {n}%
+                              </text>
+                            </g>
                           ))}
-                          {!courseChecks.length && (
-                            <p>No recommended course sessions to check.</p>
-                          )}
+                          <polygon
+                            fill="url(#progress-area-fill)"
+                            points={`42,150 ${chartHistory
+                              .map(
+                                (h, i) =>
+                                  `${42 + (i * 578) / (chartHistory.length - 1)},${150 - h.score * 1.2}`,
+                              )
+                              .join(" ")} 620,150`}
+                          />
+                          <polyline
+                            fill="none"
+                            stroke="var(--purple)"
+                            strokeWidth="2.25"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            points={chartHistory
+                              .map(
+                                (h, i) =>
+                                  `${42 + (i * 578) / (chartHistory.length - 1)},${150 - h.score * 1.2}`,
+                              )
+                              .join(" ")}
+                          />
+                          {chartHistory.map((h, i) => {
+                            const isLatest = i === chartHistory.length - 1;
+                            return (
+                              <circle
+                                key={i}
+                                cx={42 + (i * 578) / (chartHistory.length - 1)}
+                                cy={150 - h.score * 1.2}
+                                r={isLatest ? 5 : 4}
+                                fill={isLatest ? "var(--gold)" : "var(--purple)"}
+                                stroke={isLatest ? "var(--deep)" : "#ffffff"}
+                                strokeWidth="2"
+                              >
+                                <title>
+                                  {dateLabel(h.date)}: {h.score}%
+                                </title>
+                              </circle>
+                            );
+                          })}
+                          <text x="42" y="180">
+                            {dateLabel(chartHistory[0].date)}
+                          </text>
+                          <text x="620" y="180" textAnchor="end">
+                            {dateLabel(chartHistory.at(-1)!.date)}
+                          </text>
+                        </svg>
+                      ) : (
+                        <div className="baseline">
+                          <strong>
+                            {a ? `${a.score}%` : "Not calculated"}
+                          </strong>
+                          <p>
+                            {chartHistory.length === 1
+                              ? "Your starting point. Future changes in skill coverage will appear here."
+                              : analysisFeedback.message}
+                          </p>
+                        </div>
+                      )}
+                      {history.length > 0 && (
+                        <details className="resource-details">
+                          <summary>Recent changes</summary>
+                          <ol className="milestones">
+                            {history
+                              .slice(-5)
+                              .reverse()
+                              .map((h, i) => (
+                                <li key={i}>
+                                  <span>
+                                    <strong>{h.reason}</strong>
+                                    <time>{dateLabel(h.date, true)}</time>
+                                  </span>
+                                  <span className="badge">
+                                    {h.score}% · {h.covered}{" "}
+                                    {h.covered === 1 ? "skill" : "skills"}
+                                  </span>
+                                </li>
+                              ))}
+                          </ol>
                         </details>
+                      )}
+                    </section>
+                    <section className="panel sketch-host bento-card">
+                      <BackgroundSketch
+                        variant="deskclock"
+                        placement="bottom-right"
+                      />
+                      <div className="panel-heading">
+                        <h2>This week</h2>
+                        {goal ? (
+                          <span className="badge">
+                            {weeklyCompleted} / {goal.target}
+                          </span>
+                        ) : (
+                          <Icon name="check" />
+                        )}
+                      </div>
+                      <p className="hero-card-sub">
+                        Week of {dateLabel(thisWeek + "T12:00:00")}
+                      </p>
+                      {goal && (
+                        <div className="bento-goal-bar">
+                          <div className="coverage-track">
+                            <span
+                              style={{
+                                transform: `scaleX(${Math.min(1, weeklyCompleted / goal.target)})`,
+                              }}
+                            />
+                          </div>
+                          <div className="continue-progress-row">
+                            <span>
+                              {Math.max(0, goal.target - weeklyCompleted)} remaining
+                            </span>
+                            <strong>
+                              {Math.min(100, Math.round((weeklyCompleted / goal.target) * 100))}%
+                            </strong>
+                          </div>
+                        </div>
+                      )}
+                      <form
+                        className="goal-form bento-goal-form"
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          void action("/api/goal", "PUT", {
+                            goal: { target: goalTarget, weekStart: thisWeek },
+                          });
+                        }}
+                      >
+                        <label>
+                          Weekly activity target
+                          <input
+                            type="number"
+                            min="1"
+                            max="20"
+                            step="1"
+                            required
+                            value={goalTarget}
+                            onChange={(e) =>
+                              setGoalTarget(Number(e.target.value))
+                            }
+                          />
+                        </label>
+                        <button
+                          className="button button-secondary"
+                          disabled={busy}
+                        >
+                          {goal ? "Update" : "Set goal"}
+                        </button>
+                      </form>
+                      <p className="panel-note bento-footer-note">
+                        Counts activities you mark completed this week.
+                      </p>
+                    </section>
+                    <section className="panel sketch-host bento-card">
+                      <BackgroundSketch
+                        variant="skilltree"
+                        placement="bottom-right"
+                      />
+                      <div className="panel-heading">
+                        <h2>Semester checks</h2>
+                        <span className="badge">{state.semester || semester}</span>
+                      </div>
+                      <ul className="semester-check-list">
+                        <li>
+                          <span>Timetable sessions</span>
+                          <strong>
+                            {state.timetable.length} saved
+                          </strong>
+                        </li>
+                        <li>
+                          <span>Clash status</span>
+                          <strong>
+                            {conflictingCourses.length > 0
+                              ? `${conflictingCourses.length} ${conflictingCourses.length === 1 ? "clash" : "clashes"}`
+                              : "0 clashes"}
+                          </strong>
+                        </li>
+                        <li>
+                          <span>Unchecked courses</span>
+                          <strong>{uncheckedCourses.length}</strong>
+                        </li>
+                      </ul>
+                      <details className="resource-details">
+                        <summary>
+                          Timetable checks for recommended courses
+                        </summary>
+                        {courseChecks.map((x) => (
+                          <div className="check-result" key={x.id}>
+                            <strong>{x.name}</strong>
+                            {x.eligibility && <details><summary>{x.eligibility.status === 'eligible' ? 'Eligibility checked' : x.eligibility.status === 'ineligible' ? 'Not eligible' : 'Eligibility needs checking'}</summary><ul>{x.eligibility.reasons.map(reason => <li key={reason}>{reason}</li>)}</ul></details>}
+                            <p>{x.recommendationReason} {x.kind === 'course' ? `${x.category || 'Course'} · ${x.credits} credits · ${(x.credits || 0) * 40} total SLT hours` : x.cost === 'free' ? 'Free learning' : 'Check provider pricing'}</p>
+                            {warnings(x.conflicts)}
+                          </div>
+                        ))}
+                        {!courseChecks.length && (
+                          <p>No recommended course sessions to check.</p>
+                        )}
+                      </details>
+                      <div className="bento-footer-action">
                         <button
                           type="button"
                           className="button button-quiet"
@@ -1932,8 +2027,8 @@ export default function App() {
                         >
                           View timetable <Icon name="arrow" />
                         </button>
-                      </section>
-                    </div>
+                      </div>
+                    </section>
                   </div>
                 </>
               );
@@ -1958,6 +2053,7 @@ export default function App() {
                   </div>
                 )}
                 <div className="profile-workspace">
+                  <div className="profile-main-col">
                   <section className="panel">
                     <div className="panel-heading">
                       <h2>Degree &amp; goal</h2>
@@ -2646,6 +2742,92 @@ export default function App() {
                       Passed and in-progress courses are excluded from Recommendations; failed courses remain eligible to retake. Handbook prerequisites not yet transcribed remain unverified.
                     </p>
                   </section>
+                  </div>
+                  <aside className="profile-snapshot-rail" aria-label="Academic snapshot and timetable summary">
+                    <section className="panel snapshot-card">
+                      <div className="rail-card-head">
+                        <h2>Academic Snapshot</h2>
+                        <span className="snapshot-semester">{semester}</span>
+                      </div>
+                      <div className="snapshot-kpi-pair">
+                        <div className="snapshot-kpi-box">
+                          <span>Passed credits</span>
+                          <strong>{state.creditLedger?.earned || 0} <small>cr</small></strong>
+                        </div>
+                        <div className="snapshot-kpi-box">
+                          <span>Planned credits</span>
+                          <strong>{state.creditLedger?.planned || 0} <small>cr</small></strong>
+                        </div>
+                      </div>
+                      <div className="snapshot-match-box">
+                        <div className="continue-progress-row">
+                          <span>Target career match</span>
+                          <strong>{a ? `${a.score}%` : "—"}</strong>
+                        </div>
+                        <div className="coverage-track">
+                          <span
+                            style={{
+                              transform: `scaleX(${a ? Math.min(1, Math.max(0, a.score / 100)) : 0})`,
+                            }}
+                          />
+                        </div>
+                        <p className="snapshot-match-note">
+                          {a
+                            ? `Aligned with ${role?.name || target}`
+                            : "Save profile and run analysis to calculate match."}
+                        </p>
+                      </div>
+                    </section>
+                    <section className="panel snapshot-timetable-card">
+                      <div className="rail-card-head">
+                        <h2>My Semester Timetable</h2>
+                        <span className="snapshot-semester">Mon–Fri</span>
+                      </div>
+                      {sessions.length > 0 ? (() => {
+                        const dayOrder = ["Mon", "Tue", "Wed", "Thu", "Fri"];
+                        const sortedSessions = [...sessions].sort(
+                          (x, y) =>
+                            dayOrder.indexOf(x.day) - dayOrder.indexOf(y.day) ||
+                            x.start.localeCompare(y.start),
+                        );
+                        return (
+                          <ul className="snapshot-session-list">
+                            {sortedSessions.slice(0, 6).map((s, idx) => {
+                              const cInfo = item(s.course);
+                              return (
+                                <li key={`${s.course}-${s.day}-${s.start}-${idx}`}>
+                                  <span className="snapshot-day">{s.day.toUpperCase()}</span>
+                                  <div className="snapshot-session-copy">
+                                    <strong>
+                                      {s.course}
+                                      {cInfo?.name ? ` · ${cInfo.name}` : ""}
+                                    </strong>
+                                    <span>
+                                      {s.start}–{s.end}
+                                      {s.group ? ` · ${s.group}` : ""}
+                                    </span>
+                                  </div>
+                                </li>
+                              );
+                            })}
+                          </ul>
+                        );
+                      })() : (
+                        <p className="panel-note">
+                          No weekly classes saved yet. Add your in-progress courses below to check elective clashes.
+                        </p>
+                      )}
+                      <div className="snapshot-timetable-footer">
+                        <button
+                          type="button"
+                          className="button button-quiet"
+                          onClick={openTimetable}
+                        >
+                          Edit weekly timetable <Icon name="arrow" />
+                        </button>
+                      </div>
+                    </section>
+                  </aside>
                 </div>
               </form>
                 <section
@@ -3348,6 +3530,144 @@ export default function App() {
                             proficiency.
                           </p>
                         </section>
+                        <section className="panel clo-inspector-card">
+                          <div className="rail-card-head">
+                            <h2>Course matching details</h2>
+                            {reviewCourse && (
+                              <span className="badge">
+                                {reviewCourse.id} · {reviewCourse.outcomes?.length || 0}{" "}
+                                {reviewCourse.outcomes?.length === 1 ? "CLO" : "CLOs"}
+                              </span>
+                            )}
+                          </div>
+                          {reviewCourses.length ? (() => {
+                            const comparisons =
+                              state.nlpMappings?.comparisons?.[reviewCourse?.id || ""] || [];
+                            const matchedCount = comparisons.filter((c) => c.matched).length;
+                            const sortedComparisons = [...comparisons].sort(
+                              (x, y) => Number(y.matched) - Number(x.matched),
+                            );
+                            return (
+                              <>
+                                <div className="matching-header-bar rail-matching-bar">
+                                  <label>
+                                    Course to inspect
+                                    <select
+                                      value={reviewCourse?.id || ""}
+                                      onChange={(e) => setReviewCourseId(e.target.value)}
+                                    >
+                                      {reviewCourses.map((course) => (
+                                        <option key={course.id} value={course.id}>
+                                          {course.id} — {course.name}
+                                        </option>
+                                      ))}
+                                    </select>
+                                  </label>
+                                  <div className="matching-summary-strip" aria-label="Course matching summary">
+                                    <div>
+                                      <span>CLOs analysed</span>
+                                      <strong>{reviewCourse?.outcomes?.length || 0}</strong>
+                                    </div>
+                                    <div>
+                                      <span>Matched skills</span>
+                                      <strong>
+                                        {matchedCount} / {comparisons.length}
+                                      </strong>
+                                    </div>
+                                  </div>
+                                </div>
+                                <div className="matching-breakdown rail-matching-breakdown" role="region" aria-label="Skill comparisons" tabIndex={0}>
+                                  {sortedComparisons.map((comparison) => {
+                                    const scorePercent = comparison.method === "phrase"
+                                      ? comparison.phraseCoverage
+                                      : comparison.semanticSimilarity !== null
+                                        ? Math.round(comparison.semanticSimilarity * 1000) / 10
+                                        : comparison.phraseCoverage;
+                                    const pillLabel = comparison.matched
+                                      ? `${comparison.method === "phrase" ? "Phrase" : "Semantic"} · ${scorePercent}%`
+                                      : comparison.semanticSimilarity === null
+                                        ? "Not assessed"
+                                        : `${scorePercent}%`;
+                                    return (
+                                      <details
+                                        className={`rail-match-row ${comparison.matched ? "is-matched" : ""}`}
+                                        key={comparison.name}
+                                      >
+                                        <summary>
+                                          <div className="rail-match-top">
+                                            <strong className="rail-match-name">
+                                              {comparison.name}
+                                            </strong>
+                                            <span className="rail-match-right">
+                                              <span
+                                                className={`rail-match-pill ${comparison.matched ? "is-matched" : ""}`}
+                                              >
+                                                {pillLabel}
+                                              </span>
+                                              <span className="rail-match-chevron" aria-hidden="true">▾</span>
+                                            </span>
+                                          </div>
+                                          <div className="rail-match-bar" aria-hidden="true">
+                                            <span
+                                              className={comparison.matched ? "is-matched" : ""}
+                                              style={{
+                                                width: `${Math.min(100, Math.max(0, scorePercent))}%`,
+                                              }}
+                                            />
+                                          </div>
+                                        </summary>
+                                        <div className="detail-body">
+                                          <div className="matching-metrics">
+                                            <div>
+                                              <span>Phrase coverage</span>
+                                              <strong>
+                                                {comparison.phraseCoverage}% ({comparison.phraseCloCount}/{comparison.cloCount} CLOs)
+                                              </strong>
+                                            </div>
+                                            <div>
+                                              <span>Semantic similarity</span>
+                                              <strong>
+                                                {comparison.semanticSimilarity === null
+                                                  ? "Unavailable"
+                                                  : `${(comparison.semanticSimilarity * 100).toFixed(1)}%`}
+                                                <small> (min {(comparison.threshold * 100).toFixed(0)}%)</small>
+                                              </strong>
+                                            </div>
+                                          </div>
+                                          {comparison.closestEvidence && (
+                                            <div className="matching-evidence">
+                                              <p className="matching-evidence-label">Supporting CLO evidence</p>
+                                              <blockquote>{comparison.closestEvidence}</blockquote>
+                                            </div>
+                                          )}
+                                          {!comparison.matched && (
+                                            <p className="panel-note">
+                                              This comparison contributes no skill coverage.
+                                            </p>
+                                          )}
+                                        </div>
+                                      </details>
+                                    );
+                                  })}
+                                  {!comparisons.length && (
+                                    <div className="empty-state compact">
+                                      <Icon name="analysis" />
+                                      <p>Run Analysis to load the matching breakdown for this course.</p>
+                                    </div>
+                                  )}
+                                </div>
+                              </>
+                            );
+                          })() : (
+                            <div className="empty-state compact">
+                              <Icon name="profile" />
+                              <p>Select completed courses on Academic Profile to inspect their matches.</p>
+                            </div>
+                          )}
+                          <p className="panel-note rail-provenance-note">
+                            Phrase coverage is the percentage of CLOs containing the skill or an alias. Semantic similarity compares meaning. These percentages do not measure proficiency or confidence.
+                          </p>
+                        </section>
                         <section className="panel">
                           <div className="rail-card-head">
                             <h2>Close your top gaps</h2>
@@ -3373,141 +3693,25 @@ export default function App() {
                   </>
                 )}
 
-                <section className="panel">
-                  <div className="panel-heading">
-                    <h2>Course matching details</h2>
-                    {reviewCourse && (
-                      <span className="badge">
-                        {reviewCourse.id} · {reviewCourse.outcomes?.length || 0}{" "}
-                        {reviewCourse.outcomes?.length === 1 ? "CLO" : "CLOs"}
-                      </span>
-                    )}
-                  </div>
-                  <p className="panel-note">
-                    Phrase coverage is the percentage of CLOs containing the skill
-                    or an alias. Semantic similarity compares meaning. These
-                    percentages do not measure proficiency or confidence.
-                  </p>
-                  {reviewCourses.length ? (() => {
-                    const comparisons =
-                      state.nlpMappings?.comparisons?.[reviewCourse?.id || ""] || [];
-                    const matchedCount = comparisons.filter((c) => c.matched).length;
-                    return (
-                      <>
-                        <div className="matching-header-bar">
-                          <label>
-                            Course matching breakdown
-                            <select
-                              value={reviewCourse?.id || ""}
-                              onChange={(e) => setReviewCourseId(e.target.value)}
-                            >
-                              {reviewCourses.map((course) => (
-                                <option key={course.id} value={course.id}>
-                                  {course.id} — {course.name}
-                                </option>
-                              ))}
-                            </select>
-                          </label>
-                          <div className="matching-summary-strip" aria-label="Course matching summary">
-                            <div>
-                              <span>CLOs analysed</span>
-                              <strong>{reviewCourse?.outcomes?.length || 0}</strong>
-                            </div>
-                            <div>
-                              <span>Matched skills</span>
-                              <strong>
-                                {matchedCount} / {comparisons.length}
-                              </strong>
-                            </div>
-                          </div>
-                        </div>
-                        <div className="matching-breakdown" role="region" aria-label="Skill comparisons" tabIndex={0}>
-                          {comparisons.map((comparison) => {
-                            const scorePercent = comparison.method === "phrase"
-                              ? comparison.phraseCoverage
-                              : comparison.semanticSimilarity !== null
-                                ? Math.round(comparison.semanticSimilarity * 1000) / 10
-                                : comparison.phraseCoverage;
-                            return (
-                              <details
-                                className={`skill-row matching-card ${comparison.matched ? "is-matched" : ""}`}
-                                key={comparison.name}
-                              >
-                                <summary>
-                                  <strong className="matching-skill-name">
-                                    {comparison.name}
-                                  </strong>
-                                  <div className="matching-badges">
-                                    <span
-                                      className={`badge ${comparison.matched ? "badge-success" : ""}`}
-                                    >
-                                      {comparison.matched
-                                        ? comparison.method === "phrase"
-                                          ? "Phrase match"
-                                          : "Semantic match"
-                                        : comparison.semanticSimilarity === null
-                                          ? "Not assessed"
-                                          : "Below threshold"}
-                                    </span>
-                                    <span className="badge matching-score-pill">
-                                      {scorePercent}%
-                                    </span>
-                                  </div>
-                                </summary>
-                                <div className="detail-body">
-                                  <div className="matching-metrics">
-                                    <div>
-                                      <span>Phrase coverage</span>
-                                      <strong>
-                                        {comparison.phraseCoverage}% ({comparison.phraseCloCount}/{comparison.cloCount} CLOs)
-                                      </strong>
-                                    </div>
-                                    <div>
-                                      <span>Semantic similarity</span>
-                                      <strong>
-                                        {comparison.semanticSimilarity === null
-                                          ? "Unavailable"
-                                          : `${(comparison.semanticSimilarity * 100).toFixed(1)}%`}
-                                        <small> (min {(comparison.threshold * 100).toFixed(0)}%)</small>
-                                      </strong>
-                                    </div>
-                                  </div>
-                                  <div className="matching-meter" aria-hidden="true">
-                                    <span
-                                      className={comparison.matched ? "is-matched" : ""}
-                                      style={{
-                                        transform: `scaleX(${Math.min(1, Math.max(0, scorePercent / 100))})`,
-                                      }}
-                                    />
-                                  </div>
-                                  {comparison.closestEvidence && (
-                                    <div className="matching-evidence">
-                                      <p className="matching-evidence-label">Supporting CLO evidence</p>
-                                      <blockquote>{comparison.closestEvidence}</blockquote>
-                                    </div>
-                                  )}
-                                  {!comparison.matched && (
-                                    <p className="panel-note">
-                                      This comparison contributes no skill coverage.
-                                    </p>
-                                  )}
-                                </div>
-                              </details>
-                            );
-                          })}
-                          {!comparisons.length && (
-                            <div className="empty-state compact">
-                              <Icon name="analysis" />
-                              <p>Run Analysis to load the matching breakdown for this course.</p>
-                            </div>
-                          )}
-                        </div>
-                      </>
-                    );
-                  })() : (
+                {!a && (
+                  <section className="panel">
+                    <div className="panel-heading">
+                      <h2>Course matching details</h2>
+                      {reviewCourse && (
+                        <span className="badge">
+                          {reviewCourse.id} · {reviewCourse.outcomes?.length || 0}{" "}
+                          {reviewCourse.outcomes?.length === 1 ? "CLO" : "CLOs"}
+                        </span>
+                      )}
+                    </div>
+                    <p className="panel-note">
+                      Phrase coverage is the percentage of CLOs containing the skill
+                      or an alias. Semantic similarity compares meaning. These
+                      percentages do not measure proficiency or confidence.
+                    </p>
                     <div className="empty-state compact">
                       <Icon name="profile" />
-                      <p>Select completed courses on Academic Profile to inspect their matches.</p>
+                      <p>Select completed courses on Academic Profile and run analysis to inspect their matches.</p>
                       <button
                         type="button"
                         className="button button-quiet"
@@ -3516,57 +3720,130 @@ export default function App() {
                         Open Academic Profile <Icon name="arrow" />
                       </button>
                     </div>
-                  )}
-                </section>
+                  </section>
+                )}
               </>
             )}
-            {tab === tabs[3] && (
-              <>
-                <section
-                  className="rec-filter-bar"
-                  aria-label="Recommendation filters"
-                >
-                  <label>
-                    Search learning
-                    <div className="search-field">
-                      <Icon name="search" />
-                      <input
-                        type="search"
-                        placeholder="Filter courses or skills..."
-                        value={resourceSearch}
-                        onChange={(e) => setResourceSearch(e.target.value)}
-                      />
+            {tab === tabs[3] && (() => {
+              const hasActiveFilters = Boolean(
+                resourceSearch ||
+                resourceType !== "all" ||
+                resourceSkill ||
+                resourceSchedule !== "all" ||
+                recTab !== "all",
+              );
+              const resetRecFilters = () => {
+                setResourceSearch("");
+                setResourceType("all");
+                setResourceSkill("");
+                setResourceSchedule("all");
+                setRecTab("all");
+              };
+              const visibleRecs = recommendations.filter((x) => {
+                if (recTab === "courses") return x.kind === "course";
+                if (recTab === "external") return x.kind === "external";
+                if (recTab === "selected") return selected.includes(x.id);
+                return true;
+              });
+              return (
+              <div className="rec-workspace">
+                <aside className="rec-filter-rail" aria-label="Recommendation filters">
+                  <section className="panel rec-filter-card">
+                    <div className="rail-card-head">
+                      <h2>Filter &amp; Refine</h2>
+                      {hasActiveFilters && (
+                        <button
+                          type="button"
+                          className="button button-quiet rec-reset-btn"
+                          onClick={resetRecFilters}
+                        >
+                          Reset
+                        </button>
+                      )}
                     </div>
-                  </label>
-                  <label>
-                    Skill gap
-                    <select
-                      value={resourceSkill}
-                      onChange={(e) => setResourceSkill(e.target.value)}
-                    >
-                      <option value="">
-                        All missing skills{a ? ` (${a.missing.length})` : ""}
-                      </option>
-                      {a?.missing.map((id) => (
-                        <option key={id} value={id}>
-                          {skill(id)}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <label>
-                    Timetable
-                    <select
-                      value={resourceSchedule}
-                      onChange={(e) => setResourceSchedule(e.target.value)}
-                    >
-                      <option value="all">All statuses</option>
-                      <option value="clear">No conflict detected</option>
-                      <option value="conflict">Has a conflict</option>
-                      <option value="unchecked">Not checked</option>
-                    </select>
-                  </label>
-                </section>
+                    <div className="rec-filter-stack">
+                      <label>
+                        <span className="rec-filter-label">Search</span>
+                        <div className="search-field">
+                          <Icon name="search" />
+                          <input
+                            type="search"
+                            placeholder="Courses, skills, or providers..."
+                            value={resourceSearch}
+                            onChange={(e) => setResourceSearch(e.target.value)}
+                          />
+                        </div>
+                      </label>
+                      <label>
+                        <span className="rec-filter-label">Skill gap</span>
+                        <select
+                          value={resourceSkill}
+                          onChange={(e) => setResourceSkill(e.target.value)}
+                        >
+                          <option value="">
+                            All missing skills{a ? ` (${a.missing.length})` : ""}
+                          </option>
+                          {a?.missing.map((id) => (
+                            <option key={id} value={id}>
+                              {skill(id)}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      <fieldset className="rec-radio-group">
+                        <legend className="rec-filter-label">Timetable status</legend>
+                        {[
+                          { value: "all", label: "All statuses" },
+                          { value: "clear", label: "No conflict detected" },
+                          { value: "conflict", label: "Has a conflict" },
+                          { value: "unchecked", label: "Not checked" },
+                        ].map((opt) => (
+                          <label className="rec-radio-row" key={opt.value}>
+                            <input
+                              type="radio"
+                              name="rec-timetable-status"
+                              value={opt.value}
+                              checked={resourceSchedule === opt.value}
+                              onChange={() => setResourceSchedule(opt.value)}
+                            />
+                            <span>{opt.label}</span>
+                          </label>
+                        ))}
+                      </fieldset>
+                    </div>
+                  </section>
+                  {(selected.length > 0 || selectionsDirty) && (
+                    <section className="panel rec-selected-card">
+                      <div className="rec-selected-head">
+                        <div>
+                          <strong>Selected ({selected.length})</strong>
+                          <span>
+                            {selectionsDirty ? "Unsaved changes" : "Ready for your plan"}
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          className="button button-quiet"
+                          onClick={() => setTab(tabs[4])}
+                        >
+                          Open Learning Plan <Icon name="arrow" />
+                        </button>
+                      </div>
+                      {selectionsDirty && (
+                        <button
+                          type="button"
+                          className="button button-quiet rec-reset-selection"
+                          onClick={() =>
+                            setSelected(Object.keys(state.activities))
+                          }
+                        >
+                          Reset selection
+                        </button>
+                      )}
+                    </section>
+                  )}
+                </aside>
+                <div className="rec-feed-col">
                 {!a && (
                   <section className="panel empty-state">
                     <h2>Run skill-gap analysis first</h2>
@@ -3587,29 +3864,17 @@ export default function App() {
                   <section className="panel empty-state">
                     <h2>No matching learning found</h2>
                     <p>
-                      {resourceSearch ||
-                      resourceType !== "all" ||
-                      resourceSkill ||
-                      resourceSchedule !== "all"
+                      {hasActiveFilters
                         ? "Try clearing one of your filters to see all eligible recommendations."
                         : selected.length > 0
                           ? `There are no additional eligible recommendations for your current skill gaps. You already have ${selected.length} ${selected.length === 1 ? "activity" : "activities"} in your Learning Plan.`
                           : "There are no additional eligible recommendations for your current skill gaps."}
                     </p>
                     <div className="actions">
-                      {(resourceSearch ||
-                        resourceType !== "all" ||
-                        resourceSkill ||
-                        resourceSchedule !== "all") && (
+                      {hasActiveFilters && (
                         <button
                           className="button button-secondary"
-                          onClick={() => {
-                            setResourceSearch("");
-                            setResourceType("all");
-                            setResourceSkill("");
-                            setResourceSchedule("all");
-                            setRecTab("all");
-                          }}
+                          onClick={resetRecFilters}
                         >
                           Reset filters
                         </button>
@@ -3626,13 +3891,7 @@ export default function App() {
                     </div>
                   </section>
                 )}
-                {recommendations.length > 0 && (() => {
-                  const visibleRecs = recommendations.filter((x) => {
-                    if (recTab === "courses") return x.kind === "course";
-                    if (recTab === "selected") return selected.includes(x.id);
-                    return true;
-                  });
-                  return (
+                {recommendations.length > 0 && (
                     <>
                       <div className="underline-tabs" role="tablist" aria-label="Recommendation categories">
                         <button
@@ -3645,7 +3904,7 @@ export default function App() {
                             setResourceType("all");
                           }}
                         >
-                          All eligible{" "}
+                          All{" "}
                           <span className="underline-tab-count">
                             {recommendations.length}
                           </span>
@@ -3660,6 +3919,18 @@ export default function App() {
                           USM courses{" "}
                           <span className="underline-tab-count">
                             {recommendations.filter((x) => x.kind === "course").length}
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          role="tab"
+                          aria-selected={recTab === "external"}
+                          className={recTab === "external" ? "underline-tab active" : "underline-tab"}
+                          onClick={() => setRecTab("external")}
+                        >
+                          External{" "}
+                          <span className="underline-tab-count">
+                            {recommendations.filter((x) => x.kind === "external").length}
                           </span>
                         </button>
                         <button
@@ -3686,11 +3957,11 @@ export default function App() {
                           Select all available
                         </button>
                       </div>
-                      <section className="panel rec-list-panel">
+                      <div className="rec-card-feed">
                         {!visibleRecs.length && (
-                          <div className="empty-state compact">
-                            <p>No courses in this view yet.</p>
-                          </div>
+                          <section className="panel empty-state compact">
+                            <p>No activities in this category yet.</p>
+                          </section>
                         )}
                         {visibleRecs.map((x) => {
                           const isChecked = selected.includes(x.id);
@@ -3698,8 +3969,8 @@ export default function App() {
                             <article
                               className={
                                 isChecked
-                                  ? "learning-row is-selected"
-                                  : "learning-row"
+                                  ? "panel learning-row rec-feed-card is-selected"
+                                  : "panel learning-row rec-feed-card"
                               }
                               key={x.id}
                             >
@@ -3717,8 +3988,12 @@ export default function App() {
                                       )
                                     }
                                   />
-                                  {x.kind === "course" && (
+                                  {x.kind === "course" ? (
                                     <span className="code-chip">{x.id}</span>
+                                  ) : (
+                                    <span className="external-pill">
+                                      EXTERNAL{x.provider ? ` · ${x.provider.toUpperCase()}` : ""}
+                                    </span>
                                   )}
                                   <strong>{x.name}</strong>
                                   {state.academicRecords?.some((r) => r.courseId === x.id && r.result === 'failed') && (
@@ -3739,7 +4014,7 @@ export default function App() {
                                 <span className="muted">
                                   {x.kind === "course"
                                     ? "USM course"
-                                    : x.provider || "External resource"}
+                                    : "Self-paced"}
                                 </span>
                               </div>
                               <div className="learning-description">
@@ -3768,41 +4043,13 @@ export default function App() {
                             </article>
                           );
                         })}
-                      </section>
+                      </div>
                     </>
-                  );
-                })()}
-                {recommendations.length > 0 && (selected.length > 0 || selectionsDirty) && (
-                  <div className="rec-bottom-bar">
-                    <strong>
-                      {selected.length}{" "}
-                      {selected.length === 1 ? "activity" : "activities"} selected
-                      {selectionsDirty ? " (unsaved)" : ""}
-                    </strong>
-                    <div className="actions">
-                      {selectionsDirty && (
-                        <button
-                          type="button"
-                          className="button button-quiet"
-                          onClick={() =>
-                            setSelected(Object.keys(state.activities))
-                          }
-                        >
-                          Reset selection
-                        </button>
-                      )}
-                      <button
-                        type="button"
-                        className="button button-quiet"
-                        onClick={() => setTab(tabs[4])}
-                      >
-                        Open Learning Plan <Icon name="arrow" />
-                      </button>
-                    </div>
-                  </div>
                 )}
-              </>
-            )}
+                </div>
+              </div>
+              );
+            })()}
             {tab === tabs[4] && (
               <>
                 <section className="panel plan-toolbar">

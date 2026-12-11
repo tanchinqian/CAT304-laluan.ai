@@ -213,6 +213,31 @@ export default function LearningPlanning({
               <dd>{ledger?.totalPlanned ?? 'Incomplete'}</dd>
             </div>
           </dl>
+          <div className="weekly-availability-strip" aria-label="Weekly study availability by day">
+            {(['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'] as const).map((day) => {
+              const dayBlocks = planning.blocks.filter((b) => b.day === day);
+              const dayHours = dayBlocks.reduce((sum, b) => sum + durationHours(b.start, b.end), 0);
+              return (
+                <div className={`availability-day-cell${dayBlocks.length ? ' is-allocated' : ''}`} key={day}>
+                  <div className="availability-day-head">
+                    <strong>{day.slice(0, 3)}</strong>
+                    <span>{dayHours > 0 ? `${dayHours % 1 === 0 ? dayHours : dayHours.toFixed(1)} h` : '0 h'}</span>
+                  </div>
+                  {dayBlocks.length ? (
+                    <div className="availability-day-slots">
+                      {dayBlocks.map((b, idx) => (
+                        <span className="availability-slot-chip" key={`${day}-${idx}`}>
+                          {b.start}–{b.end}
+                        </span>
+                      ))}
+                    </div>
+                  ) : (
+                    <span className="availability-day-empty">Open</span>
+                  )}
+                </div>
+              );
+            })}
+          </div>
           <details className="planning-disclosure" open={draftChanged || hasBlockConflicts || !planning.blocks.length}>
             <summary>
               Set study availability and workload ({weeklyHours.toFixed(1)} h / wk across {planning.blocks.length}{' '}
