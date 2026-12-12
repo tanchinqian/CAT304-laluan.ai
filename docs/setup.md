@@ -4,7 +4,7 @@ For a first-time teammate installation, start with [the Windows team setup guide
 
 ## Local development without credentials
 
-Use the Node version in `.node-version` (24.23.0 LTS at this review; dependency minimum 24.12). From the root run `npm ci`, copy `.env.example` to `.env` only if no environment file already exists, then run `npm run dev`. Open http://localhost:5173. The API uses port 4000 and binds to loopback. Individual commands are `npm run dev:web` and `npm run dev:api`. See PROGRESS.md for current checks and docs/SECURITY.md for dependency findings and pending security releases.
+Use the Node version in `.node-version` (24.23.0 LTS at this review; dependency minimum 24.12). From the root run `npm ci`, copy `.env.example` to `.env` only if no environment file already exists, then run `npm run dev`. Open http://localhost:5173. The API uses port 4000 and binds to loopback. `npm run dev` starts NLP, API and web together; wait for NLP model loading before running Analysis. Individual commands are `npm run dev:web`, `npm run dev:api` and `npm run dev:nlp`. See PROGRESS.md for current checks and docs/SECURITY.md for dependency findings and pending security releases.
 
 With `AUTH_REQUIRED=false` and blank `DATABASE_URL`, the browser creates a development session and the API persists its data in ignored `.local-data/` files. Clearing browser storage starts another workspace. This is a single-computer development mode, not account authentication or a public deployment.
 
@@ -15,7 +15,7 @@ Install Python 3.12+ and run from the project root:
 ```powershell
 python -m venv .venv
 .venv\Scripts\python.exe -m pip install -r services/nlp/requirements.txt
-.venv\Scripts\python.exe -m uvicorn main:app --app-dir services/nlp --host 127.0.0.1 --port 8000
+npm.cmd run dev
 ```
 
 The first start downloads sentence-transformers/all-MiniLM-L6-v2. Network access is needed for installation/download. To reuse an existing model, set SENTENCE_TRANSFORMER_MODEL in .env to its absolute folder path. Do not commit weights. ENABLE_EMBEDDINGS=false runs phrase matching only. http://127.0.0.1:8000/health reports whether embeddings loaded. For sourced careers, validated NLP course matches determine coverage and recommendations. An unavailable NLP service rejects a fresh sourced-career refresh and preserves prior saved state. Legacy fixtures still exercise stored catalogue mappings. See [current contracts](CONTRACTS.md).
@@ -77,3 +77,52 @@ The single career picker saves `profile.careerTitle` and resolves recognised tit
 Run `npm test` and `npm run build:web`. Keep .env, service-account files, .local-data, model caches, reference/, nlp_benchmark/ and tmp/ out of Git. plan.md records scenario coverage and actual checks. Sample scores and clashes must not be reported as real USM or industry findings.
 
 With a separate development-mode API (`AUTH_REQUIRED=false`, `DATABASE_URL=`), set `CATALOGUE_PATH` to the absolute path of `services/api/test/fixtures/catalogue.json` for the original fixture HTTP/browser workflow tests. Run the separate frontend and NLP service, then `npm run test:browser`. It requires Microsoft Edge by default. On other platforms run `npx playwright install chromium` and set `BROWSER_CHANNEL=chromium`. Set `BROWSER_TEST_URL` if the frontend uses a different address. Screenshots are saved under ignored `tmp/validation`. Set `API_TEST_URL` to that development API address before `npm test` to include the HTTP integration test; otherwise it is skipped. `node scripts/validate-programmes.cjs` checks the new programme UI using isolated mock responses. These tests do not automate real Firebase sign-in and must not be pointed at a shared production environment.
+
+## Local-first AI planning
+
+Learning-plan generation uses Gemini only. Set `GEMINI_API_KEY` and `GEMINI_MODEL` in your private root `.env`, then restart the API. No local LLM service or model download is required.
+
+## Start NLP on macOS
+
+Skill analysis requires a separate Python NLP process in addition to the web/API services. In the project root:
+
+```sh
+python3 -m venv .venv
+.venv/bin/python -m pip install -r services/nlp/requirements.txt
+npm run dev
+```
+
+Keep that terminal open. `npm run dev` starts all three services; do not also start a second NLP process on port 8000. For API/web started separately, use `npm run dev:nlp` in another terminal. The launcher waits for NLP readiness before starting API/web, reuses only a compatible ready NLP service and does not retry failed model loads automatically. Ctrl+C stops owned development services and leaves reused NLP running. This is local development supervision, not a login/background service. First startup downloads the configured Sentence Transformer model and may take longer. Check `http://127.0.0.1:8000/health`: `embeddingAvailable:true` confirms semantic matching loaded. API `/api/health` must also report `nlp:true`. If the model fails to load, the service reports phrase-only availability; Gemini cannot substitute for semantic matching.
+
+On the current Mac, the environment was created from `/opt/anaconda3/bin/python` with `--system-site-packages` to reuse its existing PyTorch installation. The launcher always uses the project `.venv` rather than whichever Python is active in the shell.
+
+After restoring the service, reload the saved workspace if requested and run analysis again. The failed request preserves the saved profile and results.
+
+## NLP startup and port conflicts
+
+Use `npm run dev` for the combined workflow. Do not also run Uvicorn separately.
+The launcher reads root `.env` and honours exported environment overrides,
+including `NLP_API_URL`, model, embedding mode and similarity threshold.
+
+- Free local address: use the project `.venv`, start NLP once, and wait up to three
+  minutes for its model and configured matching mode. API/web start only afterward.
+- Existing compatible service: verify `/health` and `/openapi.json` (project title,
+  version/endpoints, pipeline version, model, threshold and embedding readiness),
+  then reuse it. No new model process starts; Ctrl+C leaves that service running.
+- Occupied or unresponsive/incompatible address: stop with a clear conflict message.
+  Inspect the listener yourself. Stop only a service you recognise, or correct
+  `NLP_API_URL` and restart. No unknown process is killed. A still-loading existing
+  NLP process may need more time before the launcher can verify it; wait for its
+  readiness and retry the command rather than starting another copy.
+- Missing `.venv` or dependencies: follow the Python installation steps above.
+  An existing compatible service can be reused without a local Python environment.
+- Model/embedding failure or owned-service crash: inspect the Python logs and model
+  access/settings, fix the cause, then rerun. No automatic full-model restart loop.
+  Phrase-only mode is ready only when `ENABLE_EMBEDDINGS=false` is explicitly set.
+- Remote/unavailable NLP: start that endpoint separately or correct the URL; the
+  launcher never creates a local replacement for an unavailable remote service.
+
+For separate terminals use `npm run dev:nlp`, `npm run dev:api`, `npm run dev:web`.
+The standalone NLP command exits with success after verified reuse; it does not
+stop that listener. Ctrl+C cleans up an NLP process only if this invocation owns it.
+These are development commands, not background/login services.

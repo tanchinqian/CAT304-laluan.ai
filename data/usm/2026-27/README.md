@@ -76,3 +76,14 @@ Offerings remain course records with semester, group and actual session arrays;
 only an authorised verified offering may have `verificationStatus: verified`.
 Never label student-entered sessions institutionally verified. The startup validator
 rejects unknown/out-of-programme IDs, unreviewed rules and prerequisite cycles.
+
+## Completed-course input policy (revised 12 December 2026)
+
+The requester-approved policy now records actual completion years, including later
+retakes and adjusted study sequences. The earlier strict handbook-year lock is
+superseded. Valid dates are Year 1–4, no later than the student's current study year.
+Programme membership remains enforced. Handbook ideal-plan years appear only as
+guidance, and missing/ambiguous placements do not block new completion records.
+Saved dates remain intact; an invalid future date must be corrected before saving.
+The handbook permits Academic Advisor adjustments, so the app does not treat
+suggested placements as an institutional prohibition on later completion.

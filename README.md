@@ -4,6 +4,8 @@ Help USM computing students choose courses relevant to a target career. Students
 
 The catalogue has 47 courses from the three USM 2026/27 programmes. This Hz integration expands it to 30 careers and 31 skill concepts; the added occupational profiles still need traceable source verification. Unknown titles can search official eMASCO profiles. Source statements are fetched and quotations checked before the result is cached in PostgreSQL. Related occupations require confirmation and extracted profiles require human review. Approved custom profiles currently support NLP suggestions only, without aggregate readiness or recommendations. See [retrieval and review steps](docs/CAREER_RETRIEVAL.md). Coverage measures recorded learning exposure, not proficiency. See [current integration status](PROGRESS.md) and [earlier source baseline](docs/career-data.md).
 
+The normal course picker also offers **Include synthetic demo courses**, off by default. These ten labelled SYN-* examples use separate demo-credit totals and do not alter official programme requirements. See [demo-course behaviour](data/synthetic/README.md).
+
 ## Stack and folders
 
 | Location | Responsibility |
@@ -14,7 +16,7 @@ The catalogue has 47 courses from the three USM 2026/27 programmes. This Hz inte
 | `services/api/src/catalogue.json`, `data/usm` | Runtime catalogue and handbook provenance |
 | `database`, `docker-compose.yml` | PostgreSQL 16 schema and local database container |
 
-Firebase Authentication provides identity. Gemini generates validated plans. Both are required for the **1 January 2027** demo. The runtime also supports development identity and a local preview for isolated checks. A future local LLM migration is planned; no replacement is implemented yet. PostgreSQL stores student workspaces as JSONB; development can use local files instead.
+Firebase Authentication provides identity. Gemini generates validated plans. Both are required for the **1 January 2027** demo. The runtime also supports development identity and a local preview for isolated checks. Gemini is the sole LLM provider. PostgreSQL stores student workspaces as JSONB; development can use local files instead.
 
 ## First setup (Windows PowerShell)
 
@@ -52,19 +54,25 @@ docker compose up -d db
 docker compose ps db
 ```
 
-Terminal 1, keep NLP running:
-
-```powershell
-.\.venv\Scripts\python.exe -m uvicorn main:app --app-dir services/nlp --host 127.0.0.1 --port 8000
-```
-
-Terminal 2, keep the frontend and main API running:
+Start web, API and NLP together in one terminal:
 
 ```powershell
 npm.cmd run dev
 ```
 
-Open **http://localhost:5173**. `dev` starts Vite (5173) and Express (4000), not Python (8000) or PostgreSQL (5432). The NLP model downloads on first start unless `SENTENCE_TRANSFORMER_MODEL` points to an installed model folder. A CPU is sufficient. Wait for startup and check:
+Open **http://localhost:5173** after the launcher reports NLP ready. `dev` starts or
+reuses NLP (8000), then starts Express (4000) and Vite (5173). PostgreSQL (5432)
+still needs Docker. Do not start Uvicorn separately for this combined workflow.
+A reused NLP service must match the project's health/OpenAPI identity, pipeline,
+model, similarity threshold and embedding mode. Unknown/incompatible port owners
+are left running and reported with recovery instructions; model loads are not
+retried automatically. Ctrl+C stops only services owned by this run.
+
+For separate terminals, use `npm.cmd run dev:nlp`, `npm.cmd run dev:api` and
+`npm.cmd run dev:web` instead. The standalone NLP command exits successfully if
+it reuses an existing compatible endpoint. See [startup troubleshooting](docs/setup.md#nlp-startup-and-port-conflicts).
+
+The NLP model downloads on first start unless `SENTENCE_TRANSFORMER_MODEL` points to an installed model folder. A CPU is sufficient. Wait for startup and check:
 
 ```powershell
 Invoke-RestMethod http://127.0.0.1:4000/api/health
@@ -121,7 +129,15 @@ node scripts/verify-handbook-audit.cjs
 node scripts/verify-learning-planning.cjs
 ```
 
-The browser check owns its API and disposable file-backed users; NLP is mocked.
+The browser check owns its API/web ports and disposable file-backed users; NLP is mocked.
+Install its default Chromium once with `npx playwright install chromium` (Linux CI
+uses `--with-deps`). `BROWSER_CHANNEL` optionally selects another installed supported
+browser. It covers 1365px, 1440px, 1920px and 390px, including grade save/reload,
+ongoing-learning preview, one/12-course layouts, the interactive tree and practice.
+CI is configured to run this check and `node scripts/verify-practice-dismissal.cjs`
+after API tests and the web build on Ubuntu, macOS and Windows. Linux installs
+Chromium system dependencies; macOS/Windows install the browser only. Neither
+check uses live student accounts or Gemini.
 `node scripts/verify-learning-live.cjs --live` instead creates and deletes a real
 Firebase test account and PostgreSQL row, calls the running NLP service and makes
 bounded Gemini calls using private local credentials. It requires explicit consent

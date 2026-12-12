@@ -235,8 +235,8 @@ saved programme/year, applies it and results in the same revision-protected
 transaction, and retains server-owned career/comparison fields. It cannot alter
 programme, year or career. A failed validation rolls back both. Older callers that
 omit selection retain the existing contract. Removing a selected course never
-deletes its recorded grade implicitly; other records remain in a separate results
-disclosure. The main result list and unconfirmed count follow draft course selection;
+deletes its recorded grade implicitly. Records outside the current selection are
+preserved in saved history without rendering extra result fields. The main result list and unconfirmed count follow draft course selection;
 passed/planned credit totals are labelled saved until the mutation succeeds.
 
 `POST /api/profile/reset` accepts revision only and uses the normal identity,
@@ -247,3 +247,192 @@ identity, timetable, semester, study availability, saved activities, completion 
 and quiz history. Existing saved learning may still appear as personal draft learning;
 this is not an account/workspace deletion. The UI resets unsaved result drafts only
 on a successful response; cancellation or a failed/stale reset preserves saved data.
+
+### Gemini-only generation (9 December 2026)
+
+Gemini is the sole LLM provider. `/api/plan` mode `gemini` generates with Gemini; `auto` remains a compatibility alias, and `local` remains the deterministic development preview. Config capability `providerPolicy` is `gemini`; `generationConfigured` requires both Gemini key and model. Local readiness and local-first flags are retired. Previously saved provider metadata and plans remain readable without migration. Generation validation, bounded retries, revision checks and previous-plan preservation remain in place.
+
+### Actual completed-course years (revised 12 December 2026)
+
+The current requester-approved policy supersedes the 10 December strict lock.
+Completion dates describe when the student actually completed a course, including
+later retakes or advisor-adjusted sequencing. Year 1–4 dates are allowed up to the
+current study year; a future completion date is rejected by UI and API. Programme
+membership and recognised-course validation are unchanged.
+
+Handbook ideal-plan and synthetic demo years are labelled guidance only. Missing
+or ambiguous placements do not block recording completion. No year is inferred
+from course-code digits. Existing dates are retained, not rewritten; lowering the
+current study year below a saved completion date requires correcting the inputs
+before saving. Undated legacy selections remain supported. Profile and academic-
+record selection saves use the same date validation. This does not prove course
+registration/prerequisite eligibility or verify the student's reported completion.
+
+### Grade-only academic input (10 December 2026)
+
+Academic results use one Grade selector plus completion semester. The payload and
+stored shape remain `{courseId,result,grade,semester}`; no migration is required.
+For new UI grade choices, A through C set `passed`, F sets `failed`, and C−, D+,
+D and D− set `unknown` (no earned credits) pending reviewed course-specific passing
+requirements. Unknown and In progress are explicit ungraded choices in that same
+selector. These conservative application conversions are not a graduation audit.
+The handbook’s grade-point table (IC PDF 33 / printed 26) supports the letter
+vocabulary, including D−; it does not prove one passing threshold for all courses.
+
+The UI represents existing records that differ from this conversion with a saved
+choice and leaves their grade/result untouched unless the user chooses a new value.
+This includes passed/failed records without grades. Editing only the semester
+preserves the saved grade/result. API clients can still send supported legacy
+result/grade pairs; the existing passed-with-F rejection remains. D− is accepted
+and ordered below D for prerequisite comparison. Other identity, revision and
+completion-sync behaviour is unchanged.
+
+### Previously taken learning in recommendations (10 December 2026)
+
+Completed learning includes profile selections, Completed tracker items and passed
+academic records, even when legacy checkbox/tracker state has not synchronised.
+Failed and in-progress academic records override stale completed flags through
+the existing activity-status precedence. Unknown/unconfirmed grades alone do not
+establish completion; a separate completed-course declaration still does.
+
+Browse recommendations exclude completed and ongoing items, including ongoing
+external learning. Failed courses remain subject to normal missing-skill, programme
+and eligibility checks and carry additive `retake:true` metadata for a visible
+retake label. A failed result does not guarantee enrolment eligibility. Grades below
+C keep the user-approved unconfirmed treatment introduced in improvement 1.
+
+Internal planning/generation calls include ongoing items so new-opportunity
+filtering cannot drop active work from a regenerated plan. The default
+recommendations response used by Learning Opportunities excludes them. Saved plans,
+activity history and revision/persistence controls remain intact. Grade/status
+mutations and workspace reads recompute recommendations from saved state.
+
+### Mixed synthetic options (revised 12 December 2026)
+
+Default runtime catalogue loading appends ten labelled SYN-* examples in memory.
+The official JSON, real programme requirement lists and catalogue edition are not
+rewritten. `syntheticAvailable:true` enables an off-by-default display preference
+shared between Academic Profile and Recommendations. It is not an eligibility or
+security boundary. Reload resets the preference to off; saved demo selections are
+retained and remain visible for review. Saved synthetic learning can still
+contribute to analysis/plans when its new-option display is hidden, with a visible
+synthetic-data notice. Removing a saved selection uses the existing explicit flow.
+
+Synthetic records have compatible programmeIds for browsing/selection, but do not
+become official programme requirements. API validation accepts their grades and
+completion dates in those programmes. The credit ledger separates `demoEarned`
+and `demoPlanned` from official `earned`, `planned`, categories and totalPlanned.
+Synthetic assumptions never establish official registration eligibility or consume
+the official credit-load allowance. No offerings or manual skill mappings are
+seeded. Existing NLP derives textual matches; a catalogue restart needs Analysis
+to refresh cached input versions. No SQL or dependency changes.
+
+The optional standalone demo builder remains available, with its own programme,
+edition and catalogue-reconciliation behaviour. Original course/programme/resource
+records are retained there; it uses the same ten labelled source definitions.
+
+### Selected-course results only (12 December 2026)
+
+Academic Profile renders grade/semester rows only for the current completed-course
+selection. The former Other saved or planned course results section is removed.
+Rows follow draft selection immediately; the save button is disabled when no
+selected rows exist. Pending activities alone never create result fields.
+
+The component retains the full saved academic-record array and submits it when
+editing visible rows. Selection-aware API saves preserve unchanged hidden records
+without reselecting those courses or changing their trackers. Explicit new/changed
+records and selected records still perform normal completion synchronisation;
+legacy requests without selection keep their previous semantics. Existing passed-
+result removal safeguards, provenance validation, revision checks and atomic rollback
+remain. Reset intentionally clears academic records, retains saved activities and
+does not recreate hidden result fields from those activities. No schema migration.
+
+### Practice dismissal (12 December 2026)
+
+Quick practice exposes Close before submission and after failed saves, and Done
+after successful feedback. Closing the inline fieldset submits no request and
+does not remove attempt history. Focus returns to its launch button, waiting for
+that button to become enabled if a save is already in flight. A previously
+submitted request may finish and update saved history; its late response cannot
+reopen or modify the dismissed question. Retrying still refetches the current
+question/version and clears the local answer. No modal role or focus trap is used.
+
+Run `node scripts/verify-practice-dismissal.cjs` with an installed Playwright
+Chromium browser (or BROWSER_CHANNEL for an installed supported browser). It owns
+a temporary Vite port and uses mocked API data; it never calls the real student
+API or writes student records. It covers desktop/mobile close paths, failed saves,
+late responses, keyboard focus, retry and history reload. CI wiring and restoration
+of the existing learning-planning runner remain separate P2 work.
+
+
+### Discarded-plan generation details (12 December 2026)
+
+`planGeneration` describes the current generated plan only. Profile reset,
+comparison/source-profile invalidation, loss of valid analysis and catalogue
+reconciliation clear it when discarding a plan. Successful mutations also remove
+it when no plan rows remain (including deselecting the final saved activity).
+Local previews and no-gap/no-resource outcomes continue to clear AI provenance.
+Workspace responses omit stale provenance for legacy empty plans and plans hidden
+because their NLP mappings are outdated; reads do not rewrite saved records.
+Generation failures retaining a previous plan retain its generation details.
+No endpoint or schema change; existing revision and rollback rules apply.
+
+
+### Consistent assessment career in planning (12 December 2026)
+
+Selection coverage previews, remaining generated-plan gaps and the Gemini prompt's
+`career` use the effective assessment career: exact `profile.careerId`, otherwise
+the selected `profile.comparisonCareerId`. The student's custom career title is
+retained. Preview analysis and plan ownership must still match this assessment
+career; outdated mapping checks remain in effect. No comparison means no
+comparison-based preview. The generation fingerprint already includes the full
+profile, so changing/removing a comparison changes the fingerprint without a new
+format or migration. These previews indicate mapped skill coverage, not verified
+competence or coverage for the original custom goal.
+
+
+### Preview eligibility and the primary plan view (12 December 2026)
+
+Workspace responses add `planningOptions`: the same current mapped/eligible-status
+recommendation rows as generation uses, including ongoing work. `recommendations`
+continues to exclude ongoing/completed learning for new-opportunity browsing.
+The selection preview uses planningOptions (falling back to recommendations for
+older APIs), excludes `eligibility.status === "ineligible"` from activity/skill
+counts, and reports blocked/missing IDs without deleting selections. Available
+blocked rows show their supplied eligibility reasons. Unverified rows remain
+possible learning with existing prerequisite/schedule advisories; they are not
+confirmed registration approval. Ongoing work remains previewable without
+increasing readiness; completed work leaves the prospective preview.
+
+The Learning Plan has one primary USM/external activity display with the existing
+interactive tree/list/search. Activity cards retain milestone order/workload,
+status controls and course outcomes; completed cards host their optional practice
+and feedback. Capacity settings and study allocations remain in disclosures;
+there is no second flat roadmap/completion list. Availability drafts, navigation
+confirmation, persisted history and practice dismissal semantics remain intact.
+Academic result panels stretch consistently, while selected-course columns adapt
+to their panel width rather than monitor-wide breakpoints.
+
+`node scripts/verify-learning-planning.cjs` owns temporary API/web ports and
+file-backed disposable students, with NLP mocked and AI generation disabled.
+It defaults to installed Playwright Chromium, supports optional BROWSER_CHANNEL,
+and cleans up its own processes and student files. CI installs Chromium and runs
+it plus the practice dismissal check; production services are not acceptance
+claims from these fixture runs. GitHub CI execution requires a push/PR run.
+
+
+### Practice recovery and CI platforms (12 December 2026)
+
+Practice Close/Done is placed beside the question, above the answer controls, so
+bottom error notifications do not cover the dismissal action on narrow/short
+screens. The regression clicks Close while a failed-save notification remains
+visible, verifies focus returns without recording an attempt, and retains the
+keyboard/retry/history/in-flight-response checks. Viewports include 1365×900,
+390×900, 390×640 and 320×640. No force clicks or prior toast dismissal are used
+for the failed-save Close assertion.
+
+CI uses an independent Ubuntu/macOS/Windows matrix (`fail-fast: false`), the pinned
+Node version, API tests, the production web build and both owned browser runners.
+Chromium system dependencies are installed on Linux; other platforms install
+Chromium directly. The workflow configuration is locally checked; actual remote
+OS results are available only after a pushed PR/workflow run.

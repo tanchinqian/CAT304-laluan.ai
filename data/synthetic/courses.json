@@ -1,0 +1,138 @@
+[
+  {
+    "id": "SYN-WEB201",
+    "title": "Full-Stack Web Application Development",
+    "demoYear": 2,
+    "demoCredits": 3,
+    "prerequisites": [],
+    "outcomes": [
+      "Build a responsive web interface using HTML, CSS and JavaScript.",
+      "Implement REST APIs with input validation and error handling.",
+      "Integrate a relational database and test an end-to-end application workflow."
+    ]
+  },
+  {
+    "id": "SYN-MOB301",
+    "title": "Mobile Application Development",
+    "demoYear": 3,
+    "demoCredits": 3,
+    "prerequisites": [
+      "SYN-WEB201"
+    ],
+    "outcomes": [
+      "Construct mobile application interfaces with reusable components.",
+      "Implement application state management and local offline storage.",
+      "Integrate remote APIs and handle network failures in a mobile application."
+    ]
+  },
+  {
+    "id": "SYN-DATA301",
+    "title": "Data Engineering and Pipelines",
+    "demoYear": 3,
+    "demoCredits": 3,
+    "prerequisites": [],
+    "outcomes": [
+      "Construct extract-transform-load pipelines for structured datasets.",
+      "Implement database schema validation and data quality checks.",
+      "Schedule repeatable data-processing workflows and investigate pipeline failures."
+    ]
+  },
+  {
+    "id": "SYN-DEV301",
+    "title": "DevOps and Continuous Delivery",
+    "demoYear": 3,
+    "demoCredits": 3,
+    "prerequisites": [],
+    "outcomes": [
+      "Containerise software applications and configure runtime dependencies.",
+      "Implement continuous integration pipelines that run automated software tests.",
+      "Build deployment and rollback workflows with version-controlled configuration."
+    ]
+  },
+  {
+    "id": "SYN-REL401",
+    "title": "Site Reliability Engineering",
+    "demoYear": 4,
+    "demoCredits": 3,
+    "prerequisites": [
+      "SYN-DEV301"
+    ],
+    "outcomes": [
+      "Instrument distributed services with logs, metrics and traces.",
+      "Define service-level indicators and reliability objectives.",
+      "Investigate service incidents and evaluate recovery through controlled failure exercises."
+    ]
+  },
+  {
+    "id": "SYN-ML401",
+    "title": "Machine Learning Operations",
+    "demoYear": 4,
+    "demoCredits": 3,
+    "prerequisites": [
+      "SYN-DATA301",
+      "SYN-DEV301"
+    ],
+    "outcomes": [
+      "Version datasets, trained machine learning models and experiment configurations.",
+      "Deploy a prediction API with automated model validation.",
+      "Monitor prediction performance and data drift and design a model rollback process."
+    ]
+  },
+  {
+    "id": "SYN-API301",
+    "title": "API Design and Integration",
+    "demoYear": 3,
+    "demoCredits": 3,
+    "prerequisites": [
+      "SYN-WEB201"
+    ],
+    "outcomes": [
+      "Design versioned API contracts and document request and response schemas.",
+      "Implement API authentication, authorisation and rate limiting.",
+      "Integrate multiple services with timeout, error handling and contract tests."
+    ]
+  },
+  {
+    "id": "SYN-ACC301",
+    "title": "Accessible Frontend Engineering",
+    "demoYear": 3,
+    "demoCredits": 3,
+    "prerequisites": [
+      "SYN-WEB201"
+    ],
+    "outcomes": [
+      "Construct semantic web interfaces supporting keyboard navigation and focus management.",
+      "Implement accessible forms with clear validation feedback.",
+      "Evaluate interface accessibility through automated tests and manual assistive-technology checks."
+    ]
+  },
+  {
+    "id": "SYN-DB401",
+    "title": "Database Performance and Reliability",
+    "demoYear": 4,
+    "demoCredits": 3,
+    "prerequisites": [
+      "SYN-DATA301"
+    ],
+    "outcomes": [
+      "Analyse SQL query execution plans and optimise database indexes.",
+      "Evaluate transaction isolation and concurrent database updates.",
+      "Test database backup restoration and recovery procedures using disposable datasets."
+    ]
+  },
+  {
+    "id": "SYN-DIST401",
+    "title": "Event-Driven Application Development",
+    "demoYear": 4,
+    "demoCredits": 3,
+    "prerequisites": [
+      "SYN-API301",
+      "SYN-DEV301"
+    ],
+    "outcomes": [
+      "Construct message-based services using asynchronous event processing.",
+      "Implement idempotent consumers that handle duplicate events.",
+      "Evaluate retries, dead-letter queues and failure recovery in distributed applications."
+    ]
+  }
+]

@@ -317,9 +317,9 @@ nav button:focus-visible,
 /* Main workspace shell */
 .page {
   width: calc(100% - 248px);
-  max-width: 1480px;
+  max-width: none;
   margin-left: 248px;
-  padding: 24px clamp(20px, 2.5vw, 32px) 40px;
+  padding: 24px clamp(18px, 2.2vw, 36px) 36px;
   min-width: 0;
 }
 
@@ -628,7 +628,7 @@ label {
   min-width: 0;
 }
 
-input:not([type="checkbox"]),
+input:not([type="checkbox"]):not([type="radio"]),
 select {
   width: 100%;
   min-width: 0;
@@ -641,7 +641,7 @@ select {
   font-size: 14px;
 }
 
-input:not([type="checkbox"]):hover,
+input:not([type="checkbox"]):not([type="radio"]):hover,
 select:hover {
   border-color: var(--control-border-hover);
 }
@@ -655,7 +655,8 @@ input[aria-invalid="true"] {
   border-color: var(--danger-ink);
 }
 
-input[type="checkbox"] {
+input[type="checkbox"],
+input[type="radio"] {
   width: 18px;
   height: 18px;
   accent-color: var(--purple);
@@ -709,7 +710,7 @@ input[type="checkbox"] {
   color: var(--muted);
 }
 
-.search-field input:not([type="checkbox"]) {
+.search-field input:not([type="checkbox"]):not([type="radio"]) {
   border: 0;
   padding-left: 0;
 }
@@ -1675,7 +1676,7 @@ blockquote {
   min-width: 144px;
 }
 
-.plan-activity.is-completed h3::after {
+.plan-activity.is-completed > .plan-activity-heading > div > h3::after {
   content: "Completed";
   font-family: var(--font-mono);
   font-size: 11px;
@@ -2337,7 +2338,7 @@ blockquote {
 button,
 summary,
 a.button,
-input:not([type="checkbox"]),
+input:not([type="checkbox"]):not([type="radio"]),
 select {
   transition:
     background-color 150ms var(--ease),
@@ -2580,7 +2581,7 @@ select {
     grid-template-columns: minmax(0, 2fr) minmax(80px, 1fr);
   }
 
-  input:not([type="checkbox"]),
+  input:not([type="checkbox"]):not([type="radio"]),
   select {
     font-size: 16px;
     min-height: 44px;
@@ -2810,6 +2811,44 @@ select {
   }
 }
 
+/* Use the available monitor width without stretching short profile forms. */
+@media (min-width: 1400px) {
+  .page {
+    padding-inline: 28px;
+  }
+  #academic-profile > .academic-context-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+}
+
+/* Columns follow the panel width; never nest monitor-sized columns in a half panel. */
+#academic-profile .selected-courses { max-height: 28rem; }
+#academic-profile .selected-course-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 0 20px;
+}
+#academic-profile .selected-course { min-width: 0; padding-block: 10px; }
+#academic-profile .selected-course select { width: 100%; min-width: 0; }
+
+/* The planner owns the page width; recommendation checks sit below it. */
+.timetable-layout { grid-template-columns: minmax(0, 1fr); }
+.timetable-layout > section:last-child .empty-state { padding: 12px; min-height: 0; }
+.planning-grid { position: relative; grid-template-rows: 42px repeat(11, 65px); }
+.planning-events { position: absolute; left: 66px; right: 0; top: 42px; height: 715px; pointer-events: none; }
+.planning-event { position: absolute; pointer-events: auto; border: 1px solid var(--purple); border-left: 4px solid var(--purple); border-radius: 7px; background: #eee3f7; color: var(--deep); padding: 10px; text-align: left; overflow: hidden; box-shadow: 0 2px 6px rgb(57 21 99 / 8%); }
+.planning-event strong, .planning-event span { display: block; font-size: 12px; overflow-wrap: anywhere; }
+.planning-event span { margin-top: 5px; }
+.session-popover { position: fixed; z-index: 60; width: 360px; max-height: calc(100dvh - 24px); overflow-y: auto; margin: 0; padding: 20px; box-shadow: 0 12px 36px rgb(57 21 99 / 20%); border-color: var(--control-border); }
+.session-popover .session-form { grid-template-columns: repeat(2,minmax(0,1fr)); }
+.session-popover .session-form label:first-child { grid-column: 1 / -1; }
+.session-popover .session-form label:nth-child(4), .session-popover .session-form label:nth-child(5) { grid-column: auto; }
+.session-popover .panel-heading h2 { font-size: 17px; }
+.session-popover .panel-note { margin-bottom: 0; }
+@media(max-width:760px) {
+  .session-popover { left: 12px !important; right: 12px; top: auto !important; bottom: 12px; width: auto; max-height: 80dvh; }
+}
 /* Editorial monochrome fine-line background sketches */
 .sketch-host {
   position: relative;
@@ -2923,6 +2962,16 @@ select {
 .roadmap-milestones { list-style: none; padding: 0; margin: 1rem 0; }
 .roadmap-milestones li { border-left: 3px solid var(--line); border-bottom: 1px solid var(--line); padding: 1rem; display: flex; flex-wrap: wrap; gap: 1rem; justify-content: space-between; }
 .roadmap-milestones p { margin: .3rem 0; }
+/* Keep answer controls beside their text, including when long answers wrap. */
+.practice-question { min-width: 0; margin: 1rem 0 0; padding: 1rem; border: 1px solid var(--line); border-radius: 10px; }
+.practice-question legend { padding-inline: .4rem; font-weight: 600; }
+.practice-question > p { margin: 0 0 1rem; }
+.practice-options { display: grid; gap: .5rem; max-width: 46rem; margin-bottom: 1rem; }
+.practice-option { display: grid; grid-template-columns: 18px minmax(0, 1fr); align-items: start; gap: .75rem; min-height: 44px; margin: 0; padding: .75rem; border: 1px solid var(--line); border-radius: 8px; cursor: pointer; }
+.practice-option input[type="radio"] { margin-top: 1px; }
+.practice-option span { overflow-wrap: anywhere; }
+.practice-option:has(input:checked) { border-color: var(--purple); }
+.practice-option:focus-within { outline: 2px solid var(--purple); outline-offset: 2px; }
 .knowledge-check { margin-block: .75rem; display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; }
 @media(max-width:600px) { .planning-totals { grid-template-columns: 1fr; } }
 
@@ -3059,3 +3108,37 @@ form > .academic-records-grid { align-items: stretch; margin-bottom: 0; }
     padding: 20px 0 0;
   }
 }
+
+/* Optional practice: server-checked feedback with readable colour/text cues. */
+.practice-course { display: grid; gap: .25rem; flex: 1 1 220px; min-width: 0; }
+.practice-course small { color: var(--muted); overflow-wrap: anywhere; }
+.practice-outcome { border: 1px solid; border-radius: 999px; padding: .3rem .65rem; font-size: .8rem; }
+.practice-question.is-correct, .practice-option.is-correct:has(input:checked) { border-color: var(--positive-ink); }
+.practice-question.is-incorrect, .practice-option.is-incorrect:has(input:checked) { border-color: var(--danger-ink); }
+.practice-option.is-correct { background: var(--positive-bg); }
+.practice-option.is-incorrect { background: var(--danger-bg); }
+.practice-option:has(input:disabled) { cursor: default; }
+.practice-feedback { max-width: 46rem; padding: 1rem; margin-top: 1rem; border: 1px solid; border-radius: 10px; }
+.practice-feedback.is-correct, .practice-outcome.is-correct { background: var(--positive-bg); border-color: var(--positive-ink); color: var(--positive-ink); }
+.practice-feedback.is-incorrect, .practice-outcome.is-incorrect { background: var(--danger-bg); border-color: var(--danger-ink); color: var(--danger-ink); }
+.practice-feedback h3 { margin: 0 0 .65rem; }
+.practice-feedback p { color: var(--ink); margin: .4rem 0; overflow-wrap: anywhere; }
+.practice-explanation { border-top: 1px solid currentColor; margin-top: 1rem; padding-top: .75rem; }
+.practice-explanation h4 { margin: 0; }
+.practice-actions { display: flex; flex-wrap: wrap; gap: .65rem; margin-top: 1rem; }
+.learning-planning .practice-actions .button { margin: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .practice-feedback { animation: practice-reveal 160ms ease-out; }
+  @keyframes practice-reveal { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+}
+
+/* Compact availability editing; activity cards are the sole status/practice surface. */
+.workload-estimates { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 12px; margin-block: 16px; }
+.workload-estimates .planning-fields { margin: 0; padding: 12px; border: 1px solid var(--line); border-radius: 8px; align-content: start; }
+.workload-estimates small { display: block; color: var(--muted); }
+.plan-activity > .knowledge-check { margin-top: 12px; }
+
+/* Keep dismissal near the question, above bottom notifications and answer controls. */
+.practice-question-heading { display: flex; align-items: flex-start; gap: 16px; }
+.practice-question-heading > p { flex: 1; min-width: 0; margin-top: 0; overflow-wrap: anywhere; }
+.practice-question-heading > .button { flex: 0 0 auto; }

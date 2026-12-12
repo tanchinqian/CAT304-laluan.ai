@@ -179,23 +179,21 @@ You can leave both Gemini variables blank and use **Preview without AI**. This p
 
 After pulling the source-verification changes, restart the frontend/API launcher. It creates the two career-profile cache tables and immutable-version guard automatically; do not delete or recreate the PostgreSQL volume. **Find official career profile** uses eMASCO, validates source evidence and saves a shared draft. An authorised teammate must review/approve it with the [review CLI](CAREER_RETRIEVAL.md#review-and-refresh-commands) before custom NLP suggestions can run. Custom aggregate scoring remains separate work.
 
-Keep Docker Desktop and the database running. Open two PowerShell terminals in the repository root.
-
-**Terminal 1 — NLP service:**
-
-```powershell
-.venv\Scripts\python.exe -m uvicorn main:app --app-dir services/nlp --host 127.0.0.1 --port 8000
-```
-
-Wait for `Application startup complete`.
-
-**Terminal 2 — frontend and API:**
+Keep Docker Desktop and the database running. In one PowerShell terminal:
 
 ```powershell
 npm.cmd run dev
 ```
 
-Open **http://localhost:5173**. Both terminals must remain running. The expected ports are frontend 5173, API 4000, NLP 8000 and PostgreSQL 5432.
+This checks NLP first, starts it when needed, waits for model readiness, then starts
+frontend/API. Open **http://localhost:5173**. Keep that terminal running. Do not also
+start Uvicorn for this workflow. Ports are frontend 5173, API 4000, NLP 8000 and
+PostgreSQL 5432. Only an identified compatible ready NLP endpoint is reused; it is
+left running after Ctrl+C. Conflicts stop with instructions rather than repeated
+model loading. See [startup troubleshooting](setup.md#nlp-startup-and-port-conflicts).
+
+To run services separately instead, use `npm.cmd run dev:nlp`,
+`npm.cmd run dev:api` and `npm.cmd run dev:web` in separate terminals.
 
 After editing `.env`, press Ctrl+C in the relevant terminals and restart the services. The combined launcher uses a fixed frontend port and reports a startup error if an earlier server still occupies it.
 
@@ -203,7 +201,7 @@ After editing `.env`, press Ctrl+C in the relevant terminals and restart the ser
 
 ### Service checks
 
-In a third PowerShell terminal:
+In another PowerShell terminal:
 
 ```powershell
 docker compose ps db

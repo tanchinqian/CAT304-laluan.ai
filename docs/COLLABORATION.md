@@ -75,7 +75,7 @@ After the gate, A can strengthen API checks, B can work on interface-only tasks,
 - Dependencies/files: coordinator-supplied private configuration, running database, Gemini quota/model access. Likely `docs/team-setup.md`, `docs/validation.md`, test scripts and PROGRESS.md. Record actual results without tokens, email addresses or provider response dumps.
 - Overlap: coordinate test runs with A to avoid duplicate accounts/calls; agree doc edits and any API fixes. No independent auth/schema redesign.
 
-### T08 — Evaluate a local LLM migration without replacing Gemini yet
+### T08 — Local LLM evaluation (cancelled 9 December 2026)
 
 - **Owner C**, branch `codex/local-llm-evaluation`, after T03; only after required demo blockers are covered.
 - Behaviour/checks: propose a local model/runtime against actual demo-machine RAM/CPU/GPU, model licence, structured-output validity, latency and offline operation. Use the existing eligible-activity input/output contract and plan validation. Compare a small fixed set of plans; document limitations and keep Gemini working.
@@ -109,4 +109,4 @@ Use AGENTS.md's handoff format. Each owner edits their own progress entry; A rec
 
 ## Unresolved decisions
 
-Remaining: real names, final demo machine, submission time on January 1, Gemini quota/model access and the local LLM's hardware/model/licence choice. Team size, date and current Firebase/Gemini requirements are confirmed. Preserve existing features and keep the local migration behind a separate decision.
+Remaining: real names, final demo machine, submission time on January 1, Gemini quota/model access. Team size, date and current Firebase/Gemini requirements are confirmed. Gemini is the sole LLM provider following Elson’s 9 December decision; T08 is cancelled.

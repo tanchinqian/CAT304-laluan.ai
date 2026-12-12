@@ -167,3 +167,7 @@ Minimum acceptance requires a real saved-profile → NLP → matched/missing ski
 Keep this module guide aligned with implementation. Older entries in plan.md and validation notes describe earlier mapping-based behaviour. Verify current code, docs/CONTRACTS.md and PROGRESS.md before repeating those claims. Keep setup commands in README.md authoritative when guides differ.
 
 Complete requested work within scope, preserve the use-case baseline and report decisions and limitations clearly. Commit or push only when the user requests it.
+
+## Local-first planning update (4 December 2026)
+
+Learning-plan generation uses Gemini only. Configure GEMINI_API_KEY and GEMINI_MODEL as described in docs/setup.md. Legacy local mode is a deterministic preview; auto mode is a compatibility alias for Gemini. Generation runs outside persistence transactions, and revision conflicts discard stale drafts. Provider metadata is optional workspace state. Dynamic occupational retrieval/extraction remains deferred; custom titles do not create sourced skill profiles.
