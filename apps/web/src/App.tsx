@@ -201,7 +201,6 @@ const tabs = [
   "Skill-Gap Analysis",
   "Recommendations",
   "Learning Plan",
-  "My Semester Timetable",
 ];
 const icons = [
   "overview",
@@ -209,7 +208,6 @@ const icons = [
   "analysis",
   "recommendations",
   "plan",
-  "calendar",
 ] as const;
 const tabSketches: SketchVariant[] = [
   "compass",
@@ -217,7 +215,13 @@ const tabSketches: SketchVariant[] = [
   "magnifying",
   "compass",
   "roadmap",
-  "skilltree",
+];
+const tabSubtitles = [
+  "Track your career readiness, active learning, and semester checks at a glance.",
+  "Manage your USM programme, coursework grades, target career, and weekly semester timetable.",
+  "Compare your completed USM course outcomes against your target career’s required skills.",
+  "Filter USM electives and free external resources ranked by the missing skills they cover.",
+  "Set weekly study capacity, follow your roadmap, and track learning progress.",
 ];
 const weekdays = [
   "Monday",
@@ -226,6 +230,18 @@ const weekdays = [
   "Thursday",
   "Friday",
 ];
+const sessionColors = [
+  { id: "purple", label: "Purple", swatch: "#5f259f" },
+  { id: "gold", label: "Amber", swatch: "#b4780c" },
+  { id: "blue", label: "Blue", swatch: "#1d4ed8" },
+  { id: "teal", label: "Teal", swatch: "#0f766e" },
+  { id: "green", label: "Green", swatch: "#166534" },
+  { id: "rose", label: "Rose", swatch: "#be123c" },
+  { id: "orange", label: "Orange", swatch: "#c2410c" },
+  { id: "slate", label: "Slate", swatch: "#3f3f46" },
+] as const;
+const courseColorKey = (course: string) =>
+  course.normalize("NFKC").trim().replace(/\s+/g, " ").toLowerCase();
 const blankSession = (): Session => ({
   course: "",
   group: "A",
@@ -323,6 +339,15 @@ export default function App() {
   const [semester, setSemester] = useState("2026/27-1");
   const [sessions, setSessions] = useState<Session[]>([]);
   const [entry, setEntry] = useState<Session>(blankSession());
+  const [courseColors, setCourseColors] = useState<Record<string, string>>(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem("laluan-timetable-colors") || "{}");
+      return saved && typeof saved === "object" ? saved : {};
+    } catch {
+      return {};
+    }
+  });
+  const [entryColor, setEntryColor] = useState<string>("purple");
   const [sessionFormOpen, setSessionFormOpen] = useState(false);
   const [editingSession, setEditingSession] = useState<number | null>(null);
   const [sessionError, setSessionError] = useState("");
@@ -363,8 +388,16 @@ export default function App() {
     setSessionError("");
   }, [tab]);
   useEffect(() => {
-    if (sessionFormOpen && (tab === tabs[1] || tab === tabs[5])) sessionCourse.current?.focus({preventScroll: true});
+    if (sessionFormOpen && tab === tabs[1]) sessionCourse.current?.focus({preventScroll: true});
   }, [sessionFormOpen, tab]);
+  function openTimetable() {
+    setTab(tabs[1]);
+    window.setTimeout(() => {
+      document
+        .getElementById("semester-timetable")
+        ?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 60);
+  }
   useEffect(() => {
     if (!message || failed || toastPaused || busy) return;
     const timer = window.setTimeout(() => setMessage(""), 5500);
@@ -942,12 +975,18 @@ export default function App() {
     sessionAdd.current?.focus();
   }
   function openSession(index: number | null = null, anchor?: {x: number; y: number}) {
+    const host = document.getElementById("semester-timetable")?.getBoundingClientRect();
+    const hostWidth = host?.width || window.innerWidth;
+    const rawLeft = anchor && host ? anchor.x - host.left + 10 : Math.max(12, hostWidth - 372);
+    const rawTop = anchor && host ? anchor.y - host.top : 140;
     setSessionPosition({
-      left: Math.max(12, Math.min((anchor?.x ?? window.innerWidth / 2) + 10, window.innerWidth - 380)),
-      top: Math.max(12, Math.min(anchor?.y ?? 160, window.innerHeight - 540)),
+      left: Math.max(12, Math.min(rawLeft, Math.max(12, hostWidth - 372))),
+      top: Math.max(12, rawTop),
     });
     setEditingSession(index);
-    setEntry(index === null ? blankSession() : { ...sessions[index] });
+    const nextEntry = index === null ? blankSession() : { ...sessions[index] };
+    setEntry(nextEntry);
+    setEntryColor(courseColors[courseColorKey(nextEntry.course)] || "purple");
     setSessionError("");
     setSessionFormOpen(true);
   }
@@ -968,6 +1007,13 @@ export default function App() {
     )) {
       setSessionError("This time overlaps an existing session. Choose a free time.");
       return;
+    }
+    const nextColors = { ...courseColors, [courseColorKey(value.course)]: entryColor };
+    setCourseColors(nextColors);
+    try {
+      localStorage.setItem("laluan-timetable-colors", JSON.stringify(nextColors));
+    } catch {
+      // ignore storage quota errors
     }
     setSessions(
       editingSession === null
@@ -1012,28 +1058,30 @@ export default function App() {
   const entryStudyOverlaps = entry.start && entry.end && entry.end > entry.start
     ? (state?.planning?.blocks || []).filter((b) => slotsOverlap(b, entry))
     : [];
-  function renderTimetableSection(embedded: boolean) {
+  function renderTimetableSection() {
     if (!state || !catalog) return null;
     return (
-      <div className={embedded ? "embedded-timetable" : undefined}>
-        {embedded && (
-          <div className="embedded-section-head">
-            <div>
-              <h2>Semester timetable</h2>
-              <p className="field-description">
-                Shared with Recommendations and Learning Plan study blocks to prevent class clashes.
-              </p>
-            </div>
-            <button
-              type="button"
-              className="button button-primary"
-              disabled={busy}
-              onClick={() => void action("/api/timetable", "PUT", { semester, timetable: sessions })}
-            >
-              Save timetable &amp; check conflicts
-            </button>
+      <section
+        id="semester-timetable"
+        className="embedded-timetable timetable-section"
+        aria-labelledby="semester-timetable-heading"
+      >
+        <div className="embedded-section-head">
+          <div>
+            <h2 id="semester-timetable-heading">Semester timetable</h2>
+            <p className="field-description">
+              Shared with Recommendations and Learning Plan study blocks to prevent class clashes.
+            </p>
           </div>
-        )}
+          <button
+            type="button"
+            className="button button-primary"
+            disabled={busy}
+            onClick={() => void action("/api/timetable", "PUT", { semester, timetable: sessions })}
+          >
+            Save timetable &amp; check conflicts
+          </button>
+        </div>
         <section className="panel timetable-toolbar">
           <label className="inline-label">
             Semester
@@ -1076,18 +1124,6 @@ export default function App() {
             </button>
           </div>
         </section>
-        <TimetableCourseChecklist
-          courses={catalog.courses.filter(course => timetableYearCourses.has(course.id) ||
-            (!state.profile.courses.includes(course.id) && state.activities[course.id] !== "Completed" &&
-            (Object.hasOwn(state.activities, course.id) || ((!state.planCareerId || state.planCareerId === effectiveCareerId) && state.plan.some(row => row.id === course.id)))))
-            .map(course => ({...course, yearSuggested: timetableYearCourses.has(course.id)}))}
-          year={state.profile.year}
-          programme={savedProgramme?.name || state.profile.programme}
-          sessions={sessions}
-          saved={state.timetable.map(row => ({...row, semester: row.semester || state.semester}))}
-          semester={semester}
-          onAdd={id => { openSession(); setEntry({...blankSession(), course: id, start: "09:00", end: "11:00"}); }}
-        />
         {sessionFormOpen && (
           <section className="panel session-editor session-popover" role="dialog" aria-label="Session editor"
             style={sessionPosition}
@@ -1121,14 +1157,50 @@ export default function App() {
                   maxLength={100}
                   placeholder="e.g. CCA202"
                   value={entry.course}
-                  onChange={(e) => setEntry({ ...entry, course: e.target.value })}
+                  onChange={(e) => {
+                    const nextCourse = e.target.value;
+                    setEntry({ ...entry, course: nextCourse });
+                    const existing = courseColors[courseColorKey(nextCourse)];
+                    if (existing) setEntryColor(existing);
+                  }}
                 />
                 <datalist id="timetable-courses">
-                  {catalog.courses.map((x) => (
-                    <option key={x.id} value={x.id}>
-                      {x.name}
-                    </option>
-                  ))}
+                  {(() => {
+                    const seen = new Set<string>();
+                    const choices: { value: string; label: string }[] = [];
+                    const addChoice = (value: string, label: string) => {
+                      const key = value.toLowerCase();
+                      if (seen.has(key)) return;
+                      seen.add(key);
+                      choices.push({ value, label });
+                    };
+                    for (const c of catalog.courses) {
+                      if (timetableYearCourses.has(c.id) && !state.profile.courses.includes(c.id)) {
+                        addChoice(c.id, `Year ${state.profile.year} core · ${c.name}`);
+                      }
+                    }
+                    const chosenIds = new Set([
+                      ...Object.keys(state.activities).filter(id => state.activities[id] !== "Completed"),
+                      ...((!state.planCareerId || state.planCareerId === effectiveCareerId)
+                        ? state.plan.map(row => row.id)
+                        : []),
+                    ]);
+                    for (const c of catalog.courses) {
+                      if (chosenIds.has(c.id) && !state.profile.courses.includes(c.id)) {
+                        addChoice(c.id, `Chosen elective/course · ${c.name}`);
+                      }
+                    }
+                    for (const r of catalog.resources) {
+                      if (chosenIds.has(r.id) && state.activities[r.id] !== "Completed") {
+                        addChoice(r.name, `External · ${r.provider || r.id}`);
+                      }
+                    }
+                    return choices.map((choice) => (
+                      <option key={choice.value} value={choice.value}>
+                        {choice.label}
+                      </option>
+                    ));
+                  })()}
                 </datalist>
               </label>
               <label>
@@ -1174,6 +1246,34 @@ export default function App() {
                   onChange={(e) => setEntry({ ...entry, end: e.target.value })}
                 />
               </label>
+              <div className="session-color-field">
+                <span className="session-color-label">Course colour</span>
+                <div
+                  className="color-swatch-row"
+                  role="radiogroup"
+                  aria-label="Course colour"
+                >
+                  {sessionColors.map((c) => (
+                    <button
+                      key={c.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={entryColor === c.id}
+                      aria-label={c.label}
+                      title={c.label}
+                      className="color-swatch"
+                      style={{ backgroundColor: c.swatch }}
+                      onClick={() => setEntryColor(c.id)}
+                    >
+                      {entryColor === c.id && (
+                        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                          <path d="M3.5 8.5 6.5 11.5 12.5 4.5" />
+                        </svg>
+                      )}
+                    </button>
+                  ))}
+                </div>
+              </div>
               {entryClassOverlaps.length > 0 && (
                 <p className="field-error" role="alert">
                   Overlaps existing class: {entryClassOverlaps.map((s) => `${s.course} (${s.start}–${s.end})`).join(", ")}.
@@ -1193,6 +1293,18 @@ export default function App() {
                 <button className="button button-primary" disabled={entryClassOverlaps.length > 0}>
                   {editingSession === null ? "Add to timetable" : "Update class"}
                 </button>
+                {editingSession !== null && (
+                  <button
+                    type="button"
+                    className="button button-quiet button-danger"
+                    onClick={() => {
+                      setSessions(sessions.filter((_, idx) => idx !== editingSession));
+                      closeSession();
+                    }}
+                  >
+                    Delete
+                  </button>
+                )}
                 <button type="button" className="button button-quiet" onClick={closeSession}>
                   Cancel
                 </button>
@@ -1204,16 +1316,42 @@ export default function App() {
           </section>
         )}
         <div className="timetable-layout">
-          <section className="panel">
+          <TimetableCourseChecklist
+            courses={catalog.courses
+              .filter(course =>
+                timetableYearCourses.has(course.id) &&
+                !state.profile.courses.includes(course.id)
+              )
+              .map(course => ({ ...course, yearSuggested: true }))}
+            year={state.profile.year}
+            programme={savedProgramme?.name || state.profile.programme}
+            sessions={sessions}
+            saved={state.timetable.map(row => ({ ...row, semester: row.semester || state.semester }))}
+            semester={semester}
+          />
+          <section className="panel sketch-host">
+            <BackgroundSketch
+              variant="skilltree"
+              placement="top-right"
+            />
             <div className="panel-heading">
               <h2>Weekly schedule</h2>
               <span className="badge">
                 {sessions.length} {sessions.length === 1 ? "session" : "sessions"} · {totalClassHours.toFixed(1)} h / wk
               </span>
             </div>
+            {!sessions.length && (
+              <div className="timetable-empty-hint">
+                <Icon name="calendar" />
+                <p>
+                  Add your current semester classes to automatically detect clashes with recommended USM electives and study blocks.
+                </p>
+              </div>
+            )}
             {timetableView === "week" ? (
               <TimetableGrid
                 sessions={sessions}
+                courseColors={courseColors}
                 onEdit={openSession}
                 onSelect={(range, anchor) => {
                   openSession(null, anchor);
@@ -1226,7 +1364,10 @@ export default function App() {
               <ul className="session-list">
                 {sessions.map((s, i) => (
                   <li key={i}>
-                    <div className="session-day">
+                    <div
+                      className="session-day"
+                      data-color={courseColors[courseColorKey(s.course)] || "purple"}
+                    >
                       <strong>{s.day.slice(0, 3)}</strong>
                       <span>{s.start}</span>
                     </div>
@@ -1259,7 +1400,11 @@ export default function App() {
               </ul>
             )}
           </section>
-          <section className="panel">
+          <section className="panel sketch-host">
+            <BackgroundSketch
+              variant="deskclock"
+              placement="bottom-right"
+            />
             <div className="panel-heading">
               <h2>Recommendation checks</h2>
               <span className="badge">{conflictingCourses.length} conflicts</span>
@@ -1285,7 +1430,7 @@ export default function App() {
             )}
           </section>
         </div>
-      </div>
+      </section>
     );
   }
   return (
@@ -1474,12 +1619,15 @@ export default function App() {
                     {tab}
                   </h1>
                 </div>
-                <p>
+                <p className="page-meta">
                   {savedProgramme?.name ||
                     state.profile.programme ||
                     "Programme not selected"}
                   <span className="meta-separator">/</span>
                   {state.semester}
+                </p>
+                <p className="page-subtitle">
+                  {tabSubtitles[tabs.indexOf(tab)]}
                 </p>
               </div>
               <div className="header-actions">
@@ -1560,20 +1708,6 @@ export default function App() {
                     Generate learning plan <Icon name="plan" />
                   </button>
                 )}
-                {tab === tabs[5] && (
-                  <button
-                    className="button button-primary"
-                    disabled={busy}
-                    onClick={() =>
-                      void action("/api/timetable", "PUT", {
-                        semester,
-                        timetable: sessions,
-                      })
-                    }
-                  >
-                    Save timetable & check conflicts
-                  </button>
-                )}
               </div>
             </header>
             {state.profile.comparisonCareerId && role && <section className="panel comparison-context">
@@ -1600,8 +1734,81 @@ export default function App() {
                 </div>
               </section>
             )}
-            {tab === tabs[0] && (
+            {tab === tabs[0] && (() => {
+              const setupStepsDone = [
+                Boolean(state.profile.programme && state.profile.courses.length),
+                Boolean(effectiveCareerId || state.profile.careerTitle),
+                Boolean(a),
+                Boolean(planIds.length),
+              ].filter(Boolean).length;
+              return (
               <>
+                <details
+                  className="panel getting-started sketch-host"
+                  open={setupStepsDone < 4}
+                  aria-label="Getting started checklist"
+                >
+                  <summary className="getting-started-summary">
+                    <div>
+                      <h2>Getting started</h2>
+                      <span className="muted">
+                        {setupStepsDone === 4
+                          ? "All 4 workspace setup steps are complete."
+                          : "Follow these steps to set up your USM profile, skill analysis, and learning plan."}
+                      </span>
+                    </div>
+                    <span className={`badge ${setupStepsDone === 4 ? "badge-success" : ""}`}>
+                      {setupStepsDone} / 4 ready
+                    </span>
+                  </summary>
+                  <BackgroundSketch
+                    variant="notebook"
+                    placement="bottom-right"
+                    className="bg-sketch--soft"
+                  />
+                  <ol className="getting-started-steps">
+                    <li className={state.profile.programme && state.profile.courses.length ? "is-done" : ""}>
+                      <span className="step-num">1</span>
+                      <div>
+                        <strong>Set programme, courses &amp; timetable</strong>
+                        <p>Choose your USM programme, completed courses, and weekly classes.</p>
+                      </div>
+                      <button type="button" className="button button-quiet step-action" onClick={() => setTab(tabs[1])}>
+                        Academic Profile <Icon name="arrow" />
+                      </button>
+                    </li>
+                    <li className={effectiveCareerId || state.profile.careerTitle ? "is-done" : ""}>
+                      <span className="step-num">2</span>
+                      <div>
+                        <strong>Choose target career</strong>
+                        <p>Pick a Malaysian ICT profile or search for a related role.</p>
+                      </div>
+                      <button type="button" className="button button-quiet step-action" onClick={() => setTab(tabs[1])}>
+                        Set career <Icon name="arrow" />
+                      </button>
+                    </li>
+                    <li className={a ? "is-done" : ""}>
+                      <span className="step-num">3</span>
+                      <div>
+                        <strong>Run skill-gap analysis</strong>
+                        <p>Match your completed course outcomes against career skills.</p>
+                      </div>
+                      <button type="button" className="button button-quiet step-action" onClick={() => setTab(tabs[2])}>
+                        Analyse skills <Icon name="arrow" />
+                      </button>
+                    </li>
+                    <li className={planIds.length ? "is-done" : ""}>
+                      <span className="step-num">4</span>
+                      <div>
+                        <strong>Build learning plan</strong>
+                        <p>Add electives or external resources and schedule your study weeks.</p>
+                      </div>
+                      <button type="button" className="button button-quiet step-action" onClick={() => setTab(tabs[4])}>
+                        Learning Plan <Icon name="arrow" />
+                      </button>
+                    </li>
+                  </ol>
+                </details>
                 <section
                   className="summary-strip panel"
                   aria-label="Learning summary"
@@ -1637,91 +1844,138 @@ export default function App() {
                     </strong>
                   </div>
                 </section>
-                <div className="workspace-grid">
-                  <div className="main-column">
-                    <section className="panel sketch-host">
-                      <BackgroundSketch
-                        variant="roadmap"
-                        placement="bottom-right"
-                      />
-                      <div className="panel-heading">
-                        <h2>Continue learning</h2>
-                        <span className="badge">{activeIds.length} active</span>
+                <div className="overview-focal-grid">
+                  <section className="panel readiness-panel sketch-host">
+                    <BackgroundSketch
+                      variant="graduation"
+                      placement="bottom-right"
+                    />
+                    <div className="panel-heading">
+                      <h2>Career readiness</h2>
+                      <Icon name="analysis" />
+                    </div>
+                    <p className="career-name">{state.profile.comparisonCareerId ? role?.name : target}</p>
+                    <strong
+                      className={`score ${!a ? "score-unavailable" : ""}`}
+                    >
+                      {a ? `${a.score}%` : "Unavailable"}
+                    </strong>
+                    <p>
+                      {a
+                        ? `${a.covered.length} of ${a.required} career skills covered`
+                        : analysisFeedback.message}
+                    </p>
+                    {a && (
+                      <div className="coverage-track">
+                        <span
+                          style={{ transform: `scaleX(${a.score / 100})` }}
+                        />
                       </div>
-                      {nextId && item(nextId) ? (
-                        <>
-                          <div className="next-activity">
-                            <span className="activity-marker">
-                              <Icon name="plan" />
+                    )}
+                    <button
+                      className="button button-quiet"
+                      onClick={() => setTab(tabs[2])}
+                    >
+                      View Skill Breakdown <Icon name="arrow" />
+                    </button>
+                    {role && (
+                      <p className="panel-note">
+                        Based on {role.name}. Recorded coverage does not
+                        verify proficiency.
+                      </p>
+                    )}
+                    {a && (
+                      <p className="panel-note">
+                        Last calculated {dateLabel(a.date, true)}
+                      </p>
+                    )}
+                  </section>
+                  <section className="panel sketch-host continue-panel">
+                    <BackgroundSketch
+                      variant="roadmap"
+                      placement="bottom-right"
+                    />
+                    <div className="panel-heading">
+                      <h2>Continue learning</h2>
+                      <span className="badge">{activeIds.length} active</span>
+                    </div>
+                    {nextId && item(nextId) ? (
+                      <>
+                        <div className="next-activity">
+                          <span className="activity-marker">
+                            <Icon name="plan" />
+                          </span>
+                          <div>
+                            <span className="muted">
+                              {state.activities[nextId]}
                             </span>
-                            <div>
-                              <span className="muted">
-                                {state.activities[nextId]}
-                              </span>
-                              <h3>{item(nextId)!.name}</h3>
-                              <div className="skill-tags">
-                                {item(nextId)!.skills.map((id) => (
-                                  <span key={id}>{skill(id)}</span>
-                                ))}
-                              </div>
+                            <h3>{item(nextId)!.name}</h3>
+                            <div className="skill-tags">
+                              {item(nextId)!.skills.map((id) => (
+                                <span key={id}>{skill(id)}</span>
+                              ))}
                             </div>
                           </div>
-                          <div className="actions">
-                            {item(nextId)?.url ? (
-                              <a
-                                className="button button-secondary"
-                                href={item(nextId)!.url}
-                                target="_blank"
-                                rel="noreferrer"
-                              >
-                                Continue learning <Icon name="arrow" />
-                              </a>
-                            ) : (
-                              <button
-                                className="button button-secondary"
-                                onClick={() => setTab(tabs[4])}
-                              >
-                                View activity <Icon name="arrow" />
-                              </button>
-                            )}
-                            <button
-                              className="button button-quiet"
-                              disabled={busy}
-                              onClick={() =>
-                                void action("/api/activity", "PATCH", {
-                                  id: nextId,
-                                  status: "Completed",
-                                })
-                              }
+                        </div>
+                        <div className="actions">
+                          {item(nextId)?.url ? (
+                            <a
+                              className="button button-secondary"
+                              href={item(nextId)!.url}
+                              target="_blank"
+                              rel="noreferrer"
                             >
-                              Mark completed <Icon name="check" />
+                              Continue learning <Icon name="arrow" />
+                            </a>
+                          ) : (
+                            <button
+                              className="button button-secondary"
+                              onClick={() => setTab(tabs[4])}
+                            >
+                              View activity <Icon name="arrow" />
                             </button>
-                          </div>
-                        </>
-                      ) : (
-                        <div className="empty-state">
-                          <Icon name="plan" />
-                          <h3>
-                            {completedActivities
-                              ? "Your selected activities are complete"
-                              : "Choose your next activity"}
-                          </h3>
-                          <p>
-                            Browse learning that addresses your skill gaps, then
-                            add it to your plan.
-                          </p>
+                          )}
                           <button
-                            className="button button-secondary"
-                            onClick={() => setTab(a ? tabs[3] : tabs[1])}
+                            className="button button-quiet"
+                            disabled={busy}
+                            onClick={() =>
+                              void action("/api/activity", "PATCH", {
+                                id: nextId,
+                                status: "Completed",
+                              })
+                            }
                           >
-                            {a
-                              ? "Browse recommendations"
-                              : "Review academic profile"}
-                            <Icon name="arrow" />
+                            Mark completed <Icon name="check" />
                           </button>
                         </div>
-                      )}
-                    </section>
+                      </>
+                    ) : (
+                      <div className="empty-state">
+                        <Icon name="plan" />
+                        <h3>
+                          {completedActivities
+                            ? "Your selected activities are complete"
+                            : "Choose your next activity"}
+                        </h3>
+                        <p>
+                          Browse learning that addresses your skill gaps, then
+                          add it to your plan.
+                        </p>
+                        <button
+                          className="button button-secondary"
+                          onClick={() => setTab(a ? tabs[3] : tabs[1])}
+                        >
+                          {a
+                            ? "Browse recommendations"
+                            : "Review academic profile"}
+                          <Icon name="arrow" />
+                        </button>
+                      </div>
+                    )}
+                  </section>
+                </div>
+                <div className="overview-secondary-grid">
+                  <div className="main-column">
                     <section className="panel sketch-host">
                       <BackgroundSketch
                         variant="compass"
@@ -1868,51 +2122,6 @@ export default function App() {
                     </section>
                   </div>
                   <div className="side-column">
-                    <section className="panel readiness-panel sketch-host">
-                      <BackgroundSketch
-                        variant="graduation"
-                        placement="bottom-right"
-                      />
-                      <div className="panel-heading">
-                        <h2>Career readiness</h2>
-                        <Icon name="analysis" />
-                      </div>
-                      <p className="career-name">{state.profile.comparisonCareerId ? role?.name : target}</p>
-                      <strong
-                        className={`score ${!a ? "score-unavailable" : ""}`}
-                      >
-                        {a ? `${a.score}%` : "Unavailable"}
-                      </strong>
-                      <p>
-                        {a
-                          ? `${a.covered.length} of ${a.required} career skills covered`
-                          : analysisFeedback.message}
-                      </p>
-                      {a && (
-                        <div className="coverage-track">
-                          <span
-                            style={{ transform: `scaleX(${a.score / 100})` }}
-                          />
-                        </div>
-                      )}
-                      <button
-                        className="button button-quiet"
-                        onClick={() => setTab(tabs[2])}
-                      >
-                        View Skill Breakdown <Icon name="arrow" />
-                      </button>
-                      {role && (
-                        <p className="panel-note">
-                          Based on {role.name}. Recorded coverage does not
-                          verify proficiency.
-                        </p>
-                      )}
-                      {a && (
-                        <p className="panel-note">
-                          Last calculated {dateLabel(a.date, true)}
-                        </p>
-                      )}
-                    </section>
                     <section className="panel sketch-host">
                       <BackgroundSketch
                         variant="deskclock"
@@ -2009,8 +2218,9 @@ export default function App() {
                         )}
                       </details>
                       <button
+                        type="button"
                         className="button button-quiet"
-                        onClick={() => setTab(tabs[5])}
+                        onClick={openTimetable}
                       >
                         View timetable <Icon name="arrow" />
                       </button>
@@ -2018,7 +2228,8 @@ export default function App() {
                   </div>
                 </div>
               </>
-            )}
+              );
+            })()}
             {tab === tabs[1] && (
               <>
               <form
@@ -2733,7 +2944,7 @@ export default function App() {
                   </section>
                 </div>
               </form>
-              {renderTimetableSection(true)}
+              {renderTimetableSection()}
               </>
             )}
             {tab === tabs[2] && (
@@ -3406,7 +3617,6 @@ export default function App() {
             )}
             {tab === tabs[4] && (
               <>
-                <LearningPlanning key={`planning-${state.profile.programme}`} section="plan" onDirtyChange={reportLearningDirty} data={state} courses={[...catalog.courses,...catalog.resources]} completed={state.profile.courses} activities={state.activities} timetable={sessions} semester={semester} busy={busy} save={action} read={request}/>
                 <section className="panel plan-toolbar">
                   <div>
                     <span className="badge">{planStatus}</span>
@@ -3425,6 +3635,7 @@ export default function App() {
                   </div>
                   <div className="actions">
                     <button
+                      type="button"
                       className="button button-secondary"
                       disabled={busy || !a}
                       onClick={() =>
@@ -3434,6 +3645,7 @@ export default function App() {
                       Preview without AI
                     </button>
                     <button
+                      type="button"
                       className="button button-quiet"
                       onClick={() => setTab(tabs[3])}
                     >
@@ -3441,6 +3653,7 @@ export default function App() {
                     </button>
                   </div>
                 </section>
+                <LearningPlanning key={`planning-${state.profile.programme}`} section="plan" onDirtyChange={reportLearningDirty} data={state} courses={[...catalog.courses,...catalog.resources]} completed={state.profile.courses} activities={state.activities} timetable={sessions} semester={semester} busy={busy} save={action} read={request}/>
                 {state.planCareerId &&
                   state.planCareerId !== effectiveCareerId && (
                     <section className="panel context-note">
@@ -3540,25 +3753,38 @@ export default function App() {
                         );
                         return (
                           <article
-                            className={`learning-row plan-activity ${completed ? "is-completed" : ""}`}
+                            className={`learning-row plan-activity plan-activity-card ${completed ? "is-completed" : ""}`}
                             key={id}
                             onDoubleClick={isExternal && !completed && !busy ? event => {
                               if (!(event.target instanceof Element) || event.target.closest("button, a, select, summary, label")) return;
                               markComplete();
                             } : undefined}
                           >
-                            <div className="plan-activity-heading">
-                              <div>
-                                <h3>
-                                  {!isExternal && `${id} · `}
-                                  {x.name}
-                                </h3>
-                                <p>
-                                  {p?.explanation ||
-                                    (status === "Completed"
-                                      ? "Recorded learning activity"
-                                      : "Selected for your learning plan")}
-                                </p>
+                            <div className="plan-activity-heading plan-activity-header">
+                              <div className="plan-activity-title-block">
+                                <div className="plan-activity-title-row">
+                                  {!isExternal && (
+                                    <span className="course-code-pill">{id}</span>
+                                  )}
+                                  <h3>{x.name}</h3>
+                                </div>
+                                <div className="plan-activity-meta">
+                                  {!isExternal && x.credits != null && (
+                                    <span className="badge">
+                                      {x.credits} credits · {x.credits * 40} h SLT
+                                    </span>
+                                  )}
+                                  {isExternal && x.durationHours != null && (
+                                    <span className="badge">{x.durationHours} h</span>
+                                  )}
+                                  {(completed || status) && (
+                                    <span
+                                      className={`badge ${completed ? "badge-success" : ""}`}
+                                    >
+                                      {completed ? "Completed" : status}
+                                    </span>
+                                  )}
+                                </div>
                               </div>
                               {isExternal && status ? (
                                 <label className="inline-label">
@@ -3582,8 +3808,47 @@ export default function App() {
                                     ))}
                                   </select>
                                 </label>
-                              ) : !isExternal && !status && !completed ? (
+                              ) : null}
+                            </div>
+                            <div className="plan-activity-body">
+                              <p className="plan-activity-summary">
+                                {p?.explanation ||
+                                  (status === "Completed"
+                                    ? "Recorded learning activity"
+                                    : "Selected for your learning plan")}
+                              </p>
+                              {warnings(
+                                p?.conflicts || state.activityChecks?.[id],
+                              )}
+                              {isExternal ? details(x) : (
+                                <details className="resource-details course-outcomes">
+                                  <summary>Course learning outcomes</summary>
+                                  {!x.outcomes?.length && <p className="muted">No published outcomes in the catalogue.</p>}
+                                  {!!x.outcomes?.length && (
+                                    <ol>
+                                      {x.outcomes.map((outcome, index) => {
+                                        const matched = role?.source
+                                          ? (planMatches?.[id] || [])
+                                            .filter(match => outcome.includes(match.evidence))
+                                            .map(match => match.skillId)
+                                          : x.skills.filter(skillId => x.skillEvidence?.[skillId]?.outcomeIndices?.includes(index));
+                                        return (
+                                          <li key={index}>
+                                            <p>{outcome}</p>
+                                            {!!matched.length && <div className="skill-tags">{[...new Set(matched)].map(skillId => <span key={skillId}>{skill(skillId)}</span>)}</div>}
+                                          </li>
+                                        );
+                                      })}
+                                    </ol>
+                                  )}
+                                  <p className="source">Source: {x.source}</p>
+                                </details>
+                              )}
+                            </div>
+                            <div className="activity-actions plan-activity-footer">
+                              {!isExternal && !status && !completed && (
                                 <button
+                                  type="button"
                                   className="button button-secondary"
                                   disabled={busy}
                                   onClick={() =>
@@ -3597,41 +3862,15 @@ export default function App() {
                                 >
                                   Track activity <Icon name="plus" />
                                 </button>
-                              ) : !isExternal ? (
-                                <button type="button" className="button button-quiet" onClick={() => setTab(tabs[1])}>
+                              )}
+                              {!isExternal && (status || completed) && (
+                                <button type="button" className="button button-secondary" onClick={() => setTab(tabs[1])}>
                                   {completed ? "Review academic record" : "Record course result"}
                                 </button>
-                              ) : null}
-                            </div>
-                            {warnings(
-                              p?.conflicts || state.activityChecks?.[id],
-                            )}
-                            {isExternal ? details(x) : (
-                              <details className="resource-details course-outcomes">
-                                <summary>Course learning outcomes</summary>
-                                {!x.outcomes?.length && <p className="muted">No published outcomes in the catalogue.</p>}
-                                {!!x.outcomes?.length && (
-                                  <ol>
-                                    {x.outcomes.map((outcome, index) => {
-                                      const matched = role?.source
-                                        ? (planMatches?.[id] || [])
-                                          .filter(match => outcome.includes(match.evidence))
-                                          .map(match => match.skillId)
-                                        : x.skills.filter(skillId => x.skillEvidence?.[skillId]?.outcomeIndices?.includes(index));
-                                      return (
-                                        <li key={index}>
-                                          <p>{outcome}</p>
-                                          {!!matched.length && <div className="skill-tags">{[...new Set(matched)].map(skillId => <span key={skillId}>{skill(skillId)}</span>)}</div>}
-                                        </li>
-                                      );
-                                    })}
-                                  </ol>
-                                )}
-                                <p className="source">Source: {x.source}</p>
-                              </details>
-                            )}
-                            <div className="activity-actions">
-                              {!isExternal && <span className="muted">{completed ? "Course completed" : "Course result pending"}</span>}
+                              )}
+                              {!isExternal && (
+                                <span className="muted">{completed ? "Course completed" : "Course result pending"}</span>
+                              )}
                               {isExternal && (
                                 <button type="button" className="button button-secondary" disabled={busy}
                                   onClick={completed
@@ -3661,6 +3900,7 @@ export default function App() {
                               )}
                               {status && (
                                 <button
+                                  type="button"
                                   className="button button-quiet remove-activity"
                                   disabled={busy}
                                   aria-label={`Remove ${id}`}
@@ -3684,7 +3924,6 @@ export default function App() {
                 )}
               </>
             )}
-            {tab === tabs[5] && renderTimetableSection(false)}
           </div>
         )}
       </main>
