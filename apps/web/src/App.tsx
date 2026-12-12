@@ -169,6 +169,7 @@ type Workspace = PlanningState & {
     note: string;
   } | null;
   recommendations: Item[];
+  planningOptions?: Item[];
   activityChecks: Record<string, Conflict[]>;
   plan: {
     id: string;
@@ -733,12 +734,13 @@ export default function App() {
   const goal =
     state?.weeklyGoal?.weekStart === thisWeek ? state.weeklyGoal : null;
   const previewIds = selected.filter(id => state?.activities[id] !== "Completed");
+  const previewOptions = state?.planningOptions || state?.recommendations || [];
   const preview = selectionPreview(
-    a && a.careerId === state?.profile.careerId ? a.missing : null,
+    a && a.careerId === effectiveCareerId ? a.missing : null,
     previewIds,
-    state?.recommendations || [],
+    previewOptions,
   );
-  const previewItems = (state?.recommendations || []).filter(x => previewIds.includes(x.id));
+  const previewItems = previewOptions.filter(x => previewIds.includes(x.id));
   const recommendations = (state?.recommendations || []).filter(x=>!x.synthetic || includeSynthetic).filter(
     (x) =>
       `${x.id} ${x.name} ${x.provider || ""}`
@@ -1959,7 +1961,7 @@ export default function App() {
                           return (
                             <section key={year}>
                               <h3>{year ? `Year ${year}` : "Year unspecified"}</h3>
-                              {ids.map(id => (
+                              <div className="selected-course-list">{ids.map(id => (
                                 <div className="selected-course" key={id}>
                                   <div>
                                     <strong>{id}</strong>
@@ -1980,7 +1982,7 @@ export default function App() {
                                     <Icon name="close" />
                                   </button>
                                 </div>
-                              ))}
+                              ))}</div>
                             </section>
                           );
                         })
@@ -2450,9 +2452,10 @@ export default function App() {
                         {preview.remaining.length ? <ul>{preview.remaining.map(id => <li key={id}>{skill(id)}</li>)}</ul> : <p>All current gaps could be addressed by this selection.</p>}
                       </div>
                     </div>
-                    {!!preview.unavailableIds.length && <p className="inline-warning">Some selected activities are no longer eligible for the current analysis and are excluded from this preview: {preview.unavailableIds.join(", ")}.</p>}
+                    {!!preview.unavailableIds.length && <p className="inline-warning">Some selected activities are unavailable or blocked for the current analysis and are excluded from this preview: {preview.unavailableIds.join(", ")}.</p>}
                     {previewItems.map(x => (
                       <div key={x.id}>
+                        {x.eligibility?.status === "ineligible" && <p className="inline-warning">{x.id} · {x.name}: excluded from preview. {x.eligibility.reasons.join(" ")}</p>}
                         {x.prerequisiteStatus === "Not transcribed" && <p className="inline-warning">{x.name}: prerequisite information is not verified.</p>}
                         {!!x.unmet?.length && <p className="inline-warning">{x.name}: prerequisites still to complete: {x.unmet.join(", ")}. Check these before following this selection.</p>}
                         {warnings(x.conflicts)}
@@ -2560,7 +2563,8 @@ export default function App() {
             )}
             {tab === tabs[4] && (
               <>
-                <LearningPlanning key={`planning-${state.profile.programme}`} section="plan" onDirtyChange={reportLearningDirty} data={state} courses={[...catalog.courses,...catalog.resources]} completed={state.profile.courses} activities={state.activities} busy={busy} save={action} read={request}/>
+                <LearningPlanning key={`planning-${state.profile.programme}`} section="plan" onDirtyChange={reportLearningDirty} data={state} courses={[...catalog.courses,...catalog.resources]} completed={state.profile.courses} activities={state.activities} busy={busy} save={action} read={request}>
+                {renderPractice => <>
                 <section className="panel plan-toolbar">
                   <div>
                     <span className="badge">{planStatus}</span>
@@ -2711,6 +2715,7 @@ export default function App() {
                       renderActivity={(id) => {
                         const x = trackItems.find(entry => entry.id === id);
                         const p = state.plan.find((entry) => entry.id === id);
+                        const milestone = state.roadmap?.milestones.find(row => row.id === id);
                         const status = state.activities[id];
                         if (!x) return null;
                         const isExternal = x.kind === "external";
@@ -2735,12 +2740,13 @@ export default function App() {
                                   {x.name}
                                 </h3>
                                 <p>
-                                  {p?.explanation ||
+                                  {milestone && `${milestone.order}. `}{p?.explanation ||
                                     (status === "Completed"
                                       ? "Recorded learning activity"
                                       : "Selected for your learning plan")}
                                 </p>
                               </div>
+                              {milestone && <p className="muted">{milestone.hours == null ? "Hours needed" : `${milestone.hours} h`} · {milestone.workloadBasis}</p>}
                               {isExternal && status ? (
                                 <label className="inline-label">
                                   Status for {id}
@@ -2857,12 +2863,15 @@ export default function App() {
                                 </button>
                               )}
                             </div>
+                            {renderPractice(id)}
                           </article>
                         );
                       }}
                     />
                   </section>
                 )}
+                </>}
+                </LearningPlanning>
               </>
             )}
             {tab === tabs[5] && (

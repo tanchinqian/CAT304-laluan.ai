@@ -346,3 +346,93 @@ legacy requests without selection keep their previous semantics. Existing passed
 result removal safeguards, provenance validation, revision checks and atomic rollback
 remain. Reset intentionally clears academic records, retains saved activities and
 does not recreate hidden result fields from those activities. No schema migration.
+
+### Practice dismissal (12 December 2026)
+
+Quick practice exposes Close before submission and after failed saves, and Done
+after successful feedback. Closing the inline fieldset submits no request and
+does not remove attempt history. Focus returns to its launch button, waiting for
+that button to become enabled if a save is already in flight. A previously
+submitted request may finish and update saved history; its late response cannot
+reopen or modify the dismissed question. Retrying still refetches the current
+question/version and clears the local answer. No modal role or focus trap is used.
+
+Run `node scripts/verify-practice-dismissal.cjs` with an installed Playwright
+Chromium browser (or BROWSER_CHANNEL for an installed supported browser). It owns
+a temporary Vite port and uses mocked API data; it never calls the real student
+API or writes student records. It covers desktop/mobile close paths, failed saves,
+late responses, keyboard focus, retry and history reload. CI wiring and restoration
+of the existing learning-planning runner remain separate P2 work.
+
+
+### Discarded-plan generation details (12 December 2026)
+
+`planGeneration` describes the current generated plan only. Profile reset,
+comparison/source-profile invalidation, loss of valid analysis and catalogue
+reconciliation clear it when discarding a plan. Successful mutations also remove
+it when no plan rows remain (including deselecting the final saved activity).
+Local previews and no-gap/no-resource outcomes continue to clear AI provenance.
+Workspace responses omit stale provenance for legacy empty plans and plans hidden
+because their NLP mappings are outdated; reads do not rewrite saved records.
+Generation failures retaining a previous plan retain its generation details.
+No endpoint or schema change; existing revision and rollback rules apply.
+
+
+### Consistent assessment career in planning (12 December 2026)
+
+Selection coverage previews, remaining generated-plan gaps and the Gemini prompt's
+`career` use the effective assessment career: exact `profile.careerId`, otherwise
+the selected `profile.comparisonCareerId`. The student's custom career title is
+retained. Preview analysis and plan ownership must still match this assessment
+career; outdated mapping checks remain in effect. No comparison means no
+comparison-based preview. The generation fingerprint already includes the full
+profile, so changing/removing a comparison changes the fingerprint without a new
+format or migration. These previews indicate mapped skill coverage, not verified
+competence or coverage for the original custom goal.
+
+
+### Preview eligibility and the primary plan view (12 December 2026)
+
+Workspace responses add `planningOptions`: the same current mapped/eligible-status
+recommendation rows as generation uses, including ongoing work. `recommendations`
+continues to exclude ongoing/completed learning for new-opportunity browsing.
+The selection preview uses planningOptions (falling back to recommendations for
+older APIs), excludes `eligibility.status === "ineligible"` from activity/skill
+counts, and reports blocked/missing IDs without deleting selections. Available
+blocked rows show their supplied eligibility reasons. Unverified rows remain
+possible learning with existing prerequisite/schedule advisories; they are not
+confirmed registration approval. Ongoing work remains previewable without
+increasing readiness; completed work leaves the prospective preview.
+
+The Learning Plan has one primary USM/external activity display with the existing
+interactive tree/list/search. Activity cards retain milestone order/workload,
+status controls and course outcomes; completed cards host their optional practice
+and feedback. Capacity settings and study allocations remain in disclosures;
+there is no second flat roadmap/completion list. Availability drafts, navigation
+confirmation, persisted history and practice dismissal semantics remain intact.
+Academic result panels stretch consistently, while selected-course columns adapt
+to their panel width rather than monitor-wide breakpoints.
+
+`node scripts/verify-learning-planning.cjs` owns temporary API/web ports and
+file-backed disposable students, with NLP mocked and AI generation disabled.
+It defaults to installed Playwright Chromium, supports optional BROWSER_CHANNEL,
+and cleans up its own processes and student files. CI installs Chromium and runs
+it plus the practice dismissal check; production services are not acceptance
+claims from these fixture runs. GitHub CI execution requires a push/PR run.
+
+
+### Practice recovery and CI platforms (12 December 2026)
+
+Practice Close/Done is placed beside the question, above the answer controls, so
+bottom error notifications do not cover the dismissal action on narrow/short
+screens. The regression clicks Close while a failed-save notification remains
+visible, verifies focus returns without recording an attempt, and retains the
+keyboard/retry/history/in-flight-response checks. Viewports include 1365×900,
+390×900, 390×640 and 320×640. No force clicks or prior toast dismissal are used
+for the failed-save Close assertion.
+
+CI uses an independent Ubuntu/macOS/Windows matrix (`fail-fast: false`), the pinned
+Node version, API tests, the production web build and both owned browser runners.
+Chromium system dependencies are installed on Linux; other platforms install
+Chromium directly. The workflow configuration is locally checked; actual remote
+OS results are available only after a pushed PR/workflow run.

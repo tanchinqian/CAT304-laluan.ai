@@ -96,6 +96,7 @@ function reconcileCatalogue(state) {
   next.analysis = null;
   next.candidates = null;
   next.plan = [];
+  delete next.planGeneration;
   next.snapshots = [];
   next.analysisStatus =
     "Select your programme and completed courses on Academic Profile.";
@@ -452,9 +453,10 @@ function localPlan(state) {
 }
 // Planned skill coverage is separate from completed-learning readiness.
 function unaddressedPlanSkills(state) {
-  if (!state.analysis || state.analysis.careerId !== state.profile.careerId ||
-      !state.plan.length || state.planCareerId !== state.profile.careerId) return null;
-  const role = catalog.careers.find(r => r.id === state.profile.careerId);
+  const careerId = careerIdFor(state.profile);
+  if (!state.analysis || state.analysis.careerId !== careerId ||
+      !state.plan.length || state.planCareerId !== careerId) return null;
+  const role = catalog.careers.find(r => r.id === careerId);
   if (role?.source && (state.nlpMappings?.careerId !== role.id ||
       state.analysis.mappingVersion !== state.nlpMappings?.version)) return null;
   const planned = new Set(state.plan.flatMap(p => {

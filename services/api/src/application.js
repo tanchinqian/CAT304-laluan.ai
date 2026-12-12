@@ -84,10 +84,16 @@ function view(s) {
   if (role?.source && (!s.nlpMappings || s.analysis?.mappingVersion !== s.nlpMappings.version || s.nlpMappings.inputVersion !== require("./nlp-mappings").inputVersion(role))) {
     s = { ...s, analysis: null, plan: [], analysisStatus: "Run Analysis to calculate your skills through NLP." };
   }
+  // Older saved workspaces can contain provenance after their plan was cleared.
+  if (!s.plan.length) {
+    s = { ...s };
+    delete s.planGeneration;
+  }
   return {
     ...s,
     activities:Object.fromEntries(Object.keys(s.activities).map(id=>[id,P.activityStatus(s,id)])),
     recommendations: D.recommendations(s),
+    planningOptions: D.recommendations(s, { includeInProgress: true }),
     unaddressedPlanSkills: D.unaddressedPlanSkills(s),
     timetableCourses:D.items.filter(item=>item.kind==='course' && (P.activityIds(s).includes(item.id) || D.recommendations(s).some(r=>r.id===item.id) || item.planningEvidence?.some(e=>e.programmeId===s.profile.programme && e.suggestedSemesters.some(t=>String(t.year)===s.profile.year)))).map(item=>({...item,conflicts:D.conflicts(item,s)})),
     creditLedger: P.credits(s, D.catalog),
@@ -239,6 +245,7 @@ async function refresh(s, reason, {regeneratePlan=true,reuseMappings=false} = {}
         : "Save a target career with available skill data on Academic Profile.";
   if (!s.analysis) {
     s.plan = [];
+    delete s.planGeneration;
     s.planStatus = D.mappingsPending(s)
       ? "Awaiting reviewed skill mappings"
       : "Awaiting valid career";
@@ -263,6 +270,7 @@ function mutation(fn) {
     if (current.revision !== q.body?.revision) throw Object.assign(new Error("Saved data changed. Reload your workspace before saving again."), {status:409});
     const draft = D.reconcileCatalogue(structuredClone(current));
     await fn(draft, q.body);
+    if (!draft.plan.length) delete draft.planGeneration;
     const s = await store.update(q.uid, q.body?.revision, async saved => {
       for (const key of Object.keys(saved)) if (!Object.hasOwn(draft, key)) delete saved[key];
       Object.assign(saved, draft);
@@ -337,7 +345,7 @@ app.post('/api/profile/reset', mutation(async s=>{
   s.academicRecords=[];s.academicRecordHistory={};
   s.analysis=null;s.candidates=null;s.snapshots=[];s.plan=[];
   s.analysisStatus='Not run';s.planStatus='Not generated';s.planNeedsUpdate=false;s.catalogueChanged=false;
-  for(const field of ['nlpMappings','planCareerId','relatedProfiles','retrievedCareer','careerRetrievalStatus','careerSourceCandidates','careerRetrievalCached','careerRetrievalQuery','careerRetrievalOutcome'])delete s[field];
+  for(const field of ['nlpMappings','planCareerId','planGeneration','relatedProfiles','retrievedCareer','careerRetrievalStatus','careerSourceCandidates','careerRetrievalCached','careerRetrievalQuery','careerRetrievalOutcome'])delete s[field];
 }));
 app.post("/api/career/related", mutation(async (s, b) => {
   const title = typeof b.careerTitle === "string" ? b.careerTitle.normalize("NFKC").trim().replace(/\s+/g, " ") : "";
@@ -358,7 +366,7 @@ app.post("/api/career/comparison", mutation(async (s, b) => {
   s.profile = next;
   s.catalogueChanged = false;
   s.retrievedCareer = null;
-  s.analysis = null; s.candidates = null; s.plan = []; s.nlpMappings = undefined;
+  s.analysis = null; s.candidates = null; s.plan = []; delete s.planGeneration; s.nlpMappings = undefined;
   s.analysisStatus = b.careerId ? "Comparison profile selected. Run Analysis to calculate your skill coverage." : "Choose a comparison profile or find an official career profile.";
   s.planStatus = "Awaiting analysis";
 }));
@@ -419,7 +427,7 @@ app.post(
       s.careerSourceCandidates = [];
       s.careerRetrievalCached = result.cached;
       s.careerRetrievalStatus = result.profile.reviewStatus === "approved" ? "Source profile approved" : "Source checked — awaiting human review";
-      s.analysis = null; s.candidates = null; s.plan = [];
+      s.analysis = null; s.candidates = null; s.plan = []; delete s.planGeneration;
       s.analysisStatus = result.profile.reviewStatus === "approved" ? "Custom-career scoring is not available yet." : "The source profile is awaiting human review.";
       s.planStatus = "Awaiting valid career";
       if (result.profile.reviewStatus === "approved") await candidates(s);

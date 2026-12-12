@@ -1676,7 +1676,7 @@ blockquote {
   min-width: 144px;
 }
 
-.plan-activity.is-completed h3::after {
+.plan-activity.is-completed > .plan-activity-heading > div > h3::after {
   content: "Completed";
   font-family: var(--font-mono);
   font-size: 11px;
@@ -2816,30 +2816,21 @@ select {
   .page {
     padding-inline: 28px;
   }
-  #academic-profile > .equal-grid {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  #academic-profile > .academic-context-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: start;
   }
-  #academic-profile .course-selection-grid {
-    grid-template-columns: minmax(280px, 0.85fr) minmax(0, 2fr);
-    gap: 24px;
-  }
-  #academic-profile .selected-courses {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0 20px;
-    max-height: 340px;
-  }
-  #academic-profile .selected-course {
-    padding: 10px 0;
-    min-width: 0;
-  }
 }
-@media (min-width: 1900px) {
-  #academic-profile .selected-courses {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
+
+/* Columns follow the panel width; never nest monitor-sized columns in a half panel. */
+#academic-profile .selected-courses { max-height: 28rem; }
+#academic-profile .selected-course-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 0 20px;
 }
+#academic-profile .selected-course { min-width: 0; padding-block: 10px; }
+#academic-profile .selected-course select { width: 100%; min-width: 0; }
 
 /* The planner owns the page width; recommendation checks sit below it. */
 .timetable-layout { grid-template-columns: minmax(0, 1fr); }
@@ -3140,3 +3131,14 @@ form > .academic-records-grid { align-items: stretch; margin-bottom: 0; }
   .practice-feedback { animation: practice-reveal 160ms ease-out; }
   @keyframes practice-reveal { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
 }
+
+/* Compact availability editing; activity cards are the sole status/practice surface. */
+.workload-estimates { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 12px; margin-block: 16px; }
+.workload-estimates .planning-fields { margin: 0; padding: 12px; border: 1px solid var(--line); border-radius: 8px; align-content: start; }
+.workload-estimates small { display: block; color: var(--muted); }
+.plan-activity > .knowledge-check { margin-top: 12px; }
+
+/* Keep dismissal near the question, above bottom notifications and answer controls. */
+.practice-question-heading { display: flex; align-items: flex-start; gap: 16px; }
+.practice-question-heading > p { flex: 1; min-width: 0; margin-top: 0; overflow-wrap: anywhere; }
+.practice-question-heading > .button { flex: 0 0 auto; }

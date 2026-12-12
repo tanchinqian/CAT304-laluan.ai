@@ -21,6 +21,8 @@ test("Gemini rejects invalid IDs and preserves a previous plan, then accepts val
   s.profile.courses = ["DEMO101"];
   s.analysis = D.coverage(s);
   s.plan = D.localPlan(s);
+  s.planGeneration = {provider:"gemini",model:"previous-model",generatedAt:"2026-12-01T00:00:00.000Z",inputFingerprint:"previous"};
+  const provenance = structuredClone(s.planGeneration);
   const prior = structuredClone(s.plan);
   let attempts = 0;
   const stub = t.mock.method(global, "fetch", async () => {
@@ -50,6 +52,7 @@ test("Gemini rejects invalid IDs and preserves a previous plan, then accepts val
   await generate(s, "gemini");
   assert.equal(attempts, 2);
   assert.deepEqual(s.plan, prior);
+  assert.deepEqual(s.planGeneration, provenance);
   assert.match(s.planStatus, /Awaiting refresh/);
   assert.equal(s.analysis.score, 25);
   stub.mock.mockImplementation(async () =>
@@ -78,6 +81,8 @@ test("Gemini rejects invalid IDs and preserves a previous plan, then accepts val
   await generate(s, "gemini");
   assert.equal(s.plan[0].id, "DEMO202");
   assert.match(s.planStatus, /validated/);
+  assert.equal(s.planGeneration.model, "test-fixture-model");
+  assert.notEqual(s.planGeneration.generatedAt, provenance.generatedAt);
 });
 
 
@@ -179,4 +184,29 @@ test("generation outside persistence rejects a stale result after concurrent cha
   finish();
   assert.equal((await responseTask).status, 409);
   assert.equal(saved.profile.careerTitle, "Concurrent updated title"); assert.deepEqual(saved.plan, previous);
+});
+
+
+test("empty generation and deterministic preview discard previous Gemini provenance", async t => {
+  t.mock.method(global, "fetch", async () => { throw Error("No provider expected"); });
+  for (const scenario of ["no gaps", "no resources", "preview"]) {
+    const s = D.initial(); s.profile.careerId = "software";
+    s.analysis = D.coverage(s); s.plan = [{id:"EXT-SQL",order:1,explanation:"Previous"}];
+    s.planGeneration = {provider:"gemini",model:"old-model"};
+    if (scenario === "no gaps") s.analysis.missing = [];
+    if (scenario === "no resources") s.analysis.missing = ["unavailable-fixture-skill"];
+    await generate(s, scenario === "preview" ? "local" : "gemini");
+    assert.equal(s.planGeneration, undefined, scenario);
+    if (scenario !== "preview") assert.deepEqual(s.plan, [], scenario);
+    else assert.ok(s.plan.length);
+  }
+});
+
+
+test("analysis invalidation discards previous plan provenance without regeneration", async () => {
+  const s = D.initial();
+  s.plan = [{id:"EXT-SQL",order:1,explanation:"Previous"}];
+  s.planGeneration = {provider:"gemini",model:"old-model"};
+  await require("../src/application").refresh(s,"Career cleared",{regeneratePlan:false,reuseMappings:true});
+  assert.deepEqual(s.plan,[]); assert.equal(s.planGeneration,undefined);
 });

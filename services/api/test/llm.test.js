@@ -36,3 +36,16 @@ test('Gemini-only generation ignores legacy local settings and bounds retries', 
   delete process.env.GEMINI_MODEL;
   assert.equal(llm.capability().generationConfigured, false);
 });
+
+
+test('Gemini prompt uses the assessment career while preserving custom career inputs', () => {
+  const profile={careerId:'',careerTitle:'Custom career goal',comparisonCareerId:'software',courses:[]};
+  const state={profile,activities:{},analysis:{careerId:'software',missing:['sql']}};
+  const before=structuredClone(state),fingerprint=llm.fingerprint(state);
+  assert.equal(llm.prompt(state,[]).career,'software'); assert.deepEqual(state,before);
+  state.profile.comparisonCareerId='data';
+  assert.equal(llm.prompt(state,[]).career,'data'); assert.notEqual(llm.fingerprint(state),fingerprint);
+  delete state.profile.comparisonCareerId; assert.equal(llm.prompt(state,[]).career,'');
+  state.profile.careerId='software';state.profile.comparisonCareerId='data';
+  assert.equal(llm.prompt(state,[]).career,'software');
+});

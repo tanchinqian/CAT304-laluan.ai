@@ -129,7 +129,15 @@ node scripts/verify-handbook-audit.cjs
 node scripts/verify-learning-planning.cjs
 ```
 
-The browser check owns its API and disposable file-backed users; NLP is mocked.
+The browser check owns its API/web ports and disposable file-backed users; NLP is mocked.
+Install its default Chromium once with `npx playwright install chromium` (Linux CI
+uses `--with-deps`). `BROWSER_CHANNEL` optionally selects another installed supported
+browser. It covers 1365px, 1440px, 1920px and 390px, including grade save/reload,
+ongoing-learning preview, one/12-course layouts, the interactive tree and practice.
+CI is configured to run this check and `node scripts/verify-practice-dismissal.cjs`
+after API tests and the web build on Ubuntu, macOS and Windows. Linux installs
+Chromium system dependencies; macOS/Windows install the browser only. Neither
+check uses live student accounts or Gemini.
 `node scripts/verify-learning-live.cjs --live` instead creates and deletes a real
 Firebase test account and PostgreSQL row, calls the running NLP service and makes
 bounded Gemini calls using private local credentials. It requires explicit consent

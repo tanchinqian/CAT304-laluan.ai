@@ -112,3 +112,18 @@ test("unaddressed plan skills use saved plan activities, not selections or all r
   s.planCareerId = "data"; assert.equal(D.unaddressedPlanSkills(s), null);
   s.planCareerId = "software"; s.analysis = null; assert.equal(D.unaddressedPlanSkills(s), null);
 });
+
+
+test("comparison-profile plan gaps match exact-career gaps and reject obsolete career context", () => {
+  const s = D.initial(); s.profile.careerId = "software"; s.profile.courses = ["DEMO101"];
+  s.analysis = D.coverage(s); s.plan = [{id:"EXT-API",order:1,explanation:"API"}]; s.planCareerId="software";
+  const exact = D.unaddressedPlanSkills(s);
+  s.profile = {...s.profile,careerId:"",careerTitle:"My custom goal",comparisonCareerId:"software"};
+  const before = structuredClone(s);
+  assert.deepEqual(D.unaddressedPlanSkills(s),exact); assert.deepEqual(exact,["sql","database"]);
+  assert.deepEqual(s,before);
+  s.profile.comparisonCareerId="data"; assert.equal(D.unaddressedPlanSkills(s),null);
+  delete s.profile.comparisonCareerId; assert.equal(D.unaddressedPlanSkills(s),null);
+  s.profile.careerId="software";s.profile.comparisonCareerId="data";
+  assert.deepEqual(D.unaddressedPlanSkills(s),exact);
+});

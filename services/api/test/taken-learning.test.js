@@ -28,3 +28,20 @@ test('ongoing learning stays available to planning and generation validation',()
  assert.equal(s.activities.DEMO101,'In Progress');
  s.activities.DEMO101='Pending';assert.ok(includes(s,'DEMO101'));
 });
+
+
+test('planning preview retains ongoing mapped coverage until completion without adding browse opportunities',()=>{
+ const {selectionPreview}=require('../../../apps/web/src/plan-preview.ts');
+ const s=base();const score=s.analysis.score;
+ for(const status of ['Pending','In Progress']){
+  s.activities['EXT-SQL']=status;
+  const options=D.recommendations(s,{includeInProgress:true});
+  const preview=selectionPreview(s.analysis.missing,['EXT-SQL'],options);
+  assert.equal(preview.activityCount,1);assert.deepEqual(preview.unavailableIds,[]);assert.ok(preview.addressed.includes('sql'));
+  assert.equal(includes(s,'EXT-SQL'),status==='Pending');assert.equal(D.coverage(s).score,score);
+  assert.ok(D.localPlan(s).some(row=>row.id==='EXT-SQL'));
+ }
+ s.activities['EXT-SQL']='Completed';s.analysis=D.coverage(s);
+ assert.ok(s.analysis.score>score);assert.equal(includes(s,'EXT-SQL'),false);
+ assert.ok(!D.recommendations(s,{includeInProgress:true}).some(row=>row.id==='EXT-SQL'));
+});

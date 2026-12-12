@@ -69,6 +69,7 @@ test("a catalogue change retains the previous records without reusing sample sco
   old.profile = {programme: "Computing", year: "2", careerId: "software", courses: ["DEMO101"]};
   old.analysis = {score: 25};
   old.plan = [{id: "DEMO202"}];
+  old.planGeneration = {provider:"gemini",model:"old-model"};
   const migrated = D.reconcileCatalogue(old);
   assert.equal(migrated.catalogueChanged, true);
   assert.equal(migrated.previousCatalogue.profile.courses[0], "DEMO101");
@@ -77,6 +78,8 @@ test("a catalogue change retains the previous records without reusing sample sco
   assert.deepEqual(migrated.profile.courses, []);
   assert.equal(migrated.analysis, null);
   assert.deepEqual(migrated.plan, []);
+  assert.equal(migrated.planGeneration, undefined);
+  assert.equal(old.planGeneration.model, "old-model");
   assert.equal(D.reconcileCatalogue(migrated), migrated);
   assert.deepEqual(D.conflicts(undefined, migrated), []);
 });
