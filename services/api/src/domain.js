@@ -14,8 +14,10 @@ if (!process.env.CATALOGUE_PATH) {
   catalog.resources.forEach(r => { r.archived = true; });
   catalog.resources.push(...require('../../../data/external/catalogue.json'));
   const inventory = require('../../../data/usm/2026-27/audit/course-inventory.json');
+  const prereqCandidates = require('../../../data/usm/2026-27/audit/prerequisite-candidates.json');
   for (const course of catalog.courses) {
     course.planningEvidence = inventory.filter(r => r.courseId === course.id).map(r => ({programmeId:r.programmeId,totalSLTHours:r.derivedTotalSLTHours,source:r.workloadSource,suggestedSemesters:r.studyPlanEntries.map(e=>({year:e.suggestedYear,semester:e.suggestedSemester,source:e.source})),prerequisiteStatus:r.prerequisiteStatus,enforceable:false}));
+    course.prerequisiteCandidates = prereqCandidates.filter(r => r.successorId === course.id).map(r => ({programmeId:r.programmeId,predecessorId:r.predecessorId,gradeAsPrinted:r.gradeAsPrinted,relationshipAsPrinted:r.relationshipAsPrinted,source:r.source,reviewStatus:r.reviewStatus,enforceable:false}));
   }
 }
 const items = [
@@ -209,8 +211,11 @@ function recommendations(state) {
   const a = state.analysis;
   if (!a || a.careerId !== careerIdFor(state.profile)) return [];
   const completed = completedLearning(state);
+  // Passed and in-progress records hide a course from recommendations; failed courses stay eligible to retake.
+  const alreadyTaken = new Set((state.academicRecords || [])
+    .filter((r) => ["passed", "in-progress"].includes(r.result)).map((r) => r.courseId));
   return items
-    .filter((x) => !x.archived && !completed.includes(x.id))
+    .filter((x) => !x.archived && !completed.includes(x.id) && !alreadyTaken.has(x.id))
     .filter(
       (x) =>
         x.kind !== "course" || courseAllowed(x.id, state.profile.programme),
