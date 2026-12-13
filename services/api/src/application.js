@@ -377,9 +377,20 @@ app.put(
       s.careerRetrievalQuery = undefined;
       s.careerRetrievalOutcome = undefined;
     }
-    if (changed || programmeChanged || titleChanged || (!s.analysis && D.careerIdFor(next)))
-      await refresh(s, "Academic profile updated");
-    else if (s.analysis) {
+    const shouldAnalyze = b.analyze !== false;
+    if (changed || programmeChanged || titleChanged || (!s.analysis && D.careerIdFor(next))) {
+      if (shouldAnalyze) {
+        await refresh(s, "Academic profile updated");
+      } else if (changed || programmeChanged || titleChanged) {
+        s.analysis = null;
+        s.candidates = null;
+        s.plan = [];
+        s.analysisStatus = D.careerIdFor(next)
+          ? "Academic profile saved. Run Analysis on Skill-Gap Analysis to calculate your skill coverage."
+          : "Save a target career with available skill data on Academic Profile.";
+        s.planStatus = "Awaiting analysis";
+      }
+    } else if (s.analysis) {
       // Editing a year updates evidence labels without creating a new score or plan.
       for (const sources of Object.values(s.analysis.sources || {})) {
         for (const source of sources) {
@@ -579,10 +590,22 @@ app.put('/api/academic-records', mutation(async (s,b) => {
     if(record.result==='passed'){s.activities[record.courseId]='Completed';(s.activityCompletedAt||={})[record.courseId] ||= new Date().toISOString();}
     else if(['failed','in-progress'].includes(record.result)){s.activities[record.courseId]=record.result==='in-progress'?'In Progress':'Pending';delete (s.activityCompletedAt||={})[record.courseId];}
   }
+  const coursesBefore = JSON.stringify([...s.profile.courses].sort());
   s.academicRecords = records;
   s.profile.courses = [...selected];
   if (s.profile.courseYears) s.profile.courseYears = Object.fromEntries(Object.entries(s.profile.courseYears).filter(([id]) => selected.has(id)));
-  await refresh(s, 'Academic results updated',{regeneratePlan:false,reuseMappings:true});
+  const coursesChanged = JSON.stringify([...s.profile.courses].sort()) !== coursesBefore;
+  if (b.analyze !== false) {
+    await refresh(s, 'Academic results updated',{regeneratePlan:false,reuseMappings:true});
+  } else if (coursesChanged) {
+    s.analysis = null;
+    s.candidates = null;
+    s.plan = [];
+    s.analysisStatus = D.careerIdFor(s.profile)
+      ? "Academic results saved. Run Analysis on Skill-Gap Analysis to update your skill coverage."
+      : "Save a target career with available skill data on Academic Profile.";
+    s.planStatus = "Awaiting analysis";
+  }
 }));
 app.put('/api/planning', mutation(async (s,b) => {
   const planning = P.validatePlanning(b.planning);
