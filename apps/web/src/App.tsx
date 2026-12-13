@@ -252,7 +252,20 @@ const blankSession = (): Session => ({
 function sessionId() {
   let id = localStorage.getItem("laluan-session");
   if (!id) {
-    id = crypto.randomUUID();
+    if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+      id = crypto.randomUUID();
+    } else if (typeof crypto !== "undefined" && typeof crypto.getRandomValues === "function") {
+      const bytes = crypto.getRandomValues(new Uint8Array(16));
+      bytes[6] = (bytes[6] & 0x0f) | 0x40;
+      bytes[8] = (bytes[8] & 0x3f) | 0x80;
+      const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+      id = `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+    } else {
+      id = "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
+        const r = Math.floor(Math.random() * 16);
+        return (c === "x" ? r : (r & 0x3) | 0x8).toString(16);
+      });
+    }
     localStorage.setItem("laluan-session", id);
   }
   return id;
@@ -359,7 +372,7 @@ export default function App() {
   const [resourceType, setResourceType] = useState("all");
   const [resourceSkill, setResourceSkill] = useState("");
   const [resourceSchedule, setResourceSchedule] = useState("all");
-  const [activityFilter, setActivityFilter] = useState("all");
+  const [activityFilter, setActivityFilter] = useState("active");
   const [goalTarget, setGoalTarget] = useState(2);
   const [reviewCourseId, setReviewCourseId] = useState("");
   const heading = useRef<HTMLHeadingElement>(null);
@@ -522,8 +535,12 @@ export default function App() {
     const labels: Record<string, [string, string]> = {
       "/api/profile/reset": ["Resetting academic profile…", "Academic profile reset. Timetable and learning activities retained."],
       "/api/profile": [
-        "Saving profile and updating analysis…",
+        "Saving academic profile…",
         "Academic profile saved.",
+      ],
+      "/api/academic-records": [
+        "Saving academic results…",
+        "Academic results saved.",
       ],
       "/api/analyze": [
         "Analysing your recorded learning…",
@@ -567,46 +584,86 @@ export default function App() {
         accept(tracked, catalog, "/api/activities");
         revision = tracked.revision;
       }
-      let payload: object = { ...body, revision };
-      if (path === "/api/profile" && recordsDirty) {
+      let next: Workspace;
+      if (path === "/api/profile") {
         const b = body as { profile?: Profile };
-        if (b.profile) {
+        const p = b.profile;
+        const sameProgramme = Boolean(
+          p && state.profile.programme && p.programme === state.profile.programme,
+        );
+        const filterRecords = (programmeId: string) => {
+          const reqs = catalog?.programmes?.find((prog) => prog.id === programmeId)?.requirements;
+          return recordsDraft.filter(
+            (r) => !reqs || reqs.some((req) => req.courseId === r.courseId),
+          );
+        };
+        const cleanedProfileFor = (prof: Profile, recs: AcademicResult[]) => {
           const nonCompleted = new Set(
-            recordsDraft
+            recs
               .filter((r) => ["failed", "in-progress"].includes(r.result))
               .map((r) => r.courseId),
           );
-          const cleanedCourses = b.profile.courses.filter((id) => !nonCompleted.has(id));
-          const cleanedYears = b.profile.courseYears
+          const newlyPassed = recs
+            .filter((r) => r.result === "passed" && !state.profile.courses.includes(r.courseId))
+            .map((r) => r.courseId);
+          const cleanedCourses = [
+            ...new Set([
+              ...prof.courses.filter((id) => !nonCompleted.has(id)),
+              ...newlyPassed,
+            ]),
+          ];
+          const cleanedYears = prof.courseYears
             ? Object.fromEntries(
-                Object.entries(b.profile.courseYears).filter(([id]) => cleanedCourses.includes(id)),
+                Object.entries(prof.courseYears).filter(([id]) => cleanedCourses.includes(id)),
               )
             : undefined;
-          payload = {
-            ...body,
-            profile: {
-              ...b.profile,
-              courses: cleanedCourses,
-              ...(cleanedYears === undefined ? {} : { courseYears: cleanedYears }),
-            },
-            revision,
+          return {
+            ...prof,
+            courses: cleanedCourses,
+            ...(cleanedYears === undefined ? {} : { courseYears: cleanedYears }),
           };
-        }
-      }
-      let next = await request(path, method, payload);
-      if (epoch !== identityEpoch.current) return;
-      if (path === "/api/profile" && recordsDirty) {
-        const progReq = catalog?.programmes?.find((p) => p.id === next.profile.programme)?.requirements;
-        const validRecords = recordsDraft.filter(
-          (r) => !progReq || progReq.some((req) => req.courseId === r.courseId),
-        );
-        if (validRecords.length) {
+        };
+        if (recordsDirty && sameProgramme && p) {
+          const validRecords = filterRecords(p.programme);
           next = await request("/api/academic-records", "PUT", {
             records: validRecords,
-            revision: next.revision,
+            analyze: false,
+            revision,
           });
           if (epoch !== identityEpoch.current) return;
+          revision = next.revision;
+          if (profileDirty) {
+            setState(next);
+            next = await request("/api/profile", "PUT", {
+              ...body,
+              profile: cleanedProfileFor(p, validRecords),
+              analyze: false,
+              revision,
+            });
+            if (epoch !== identityEpoch.current) return;
+          }
+        } else {
+          const targetRecords = p && recordsDirty ? filterRecords(p.programme) : [];
+          const profilePayload =
+            p && recordsDirty
+              ? { ...body, profile: cleanedProfileFor(p, targetRecords), analyze: false, revision }
+              : { ...body, analyze: false, revision };
+          next = await request(path, method, profilePayload);
+          if (epoch !== identityEpoch.current) return;
+          if (recordsDirty) {
+            setState(next);
+            const validRecords = filterRecords(next.profile.programme);
+            next = await request("/api/academic-records", "PUT", {
+              records: validRecords,
+              analyze: false,
+              revision: next.revision,
+            });
+            if (epoch !== identityEpoch.current) return;
+          }
         }
+      } else {
+        next = await request(path, method, { ...body, revision });
+        if (epoch !== identityEpoch.current) return;
       }
       accept(next, catalog, path);
       const planFailed =
@@ -621,6 +678,23 @@ export default function App() {
               "Skill coverage is not available for this career yet."
             : labels[path]?.[1] || "Changes saved.",
       );
+      if (
+        !planFailed &&
+        !analysisUnavailable &&
+        tab === tabs[1] &&
+        path === "/api/profile" &&
+        !next.analysis &&
+        (next.profile.careerId || next.profile.comparisonCareerId)
+      ) {
+        setToastAction({
+          label: "Open Skill-Gap Analysis",
+          run: () => {
+            setMessage("");
+            setToastAction(null);
+            setTab(tabs[2]);
+          },
+        });
+      }
       if (
         !planFailed &&
         !analysisUnavailable &&
@@ -807,8 +881,6 @@ export default function App() {
     !!state &&
     JSON.stringify(profileInputs(profile)) !==
       JSON.stringify(profileInputs(normaliseProfile(state.profile, catalog)));
-  const detailsFor=(p:Profile)=>[p.programme,p.year,p.careerId,p.careerTitle||"",p.comparisonCareerId||""];
-  const profileDetailsDirty=!!state && JSON.stringify(detailsFor(profile))!==JSON.stringify(detailsFor(normaliseProfile(state.profile,catalog)));
   const timetableDirty =
     !!state &&
     (semester !== state.semester ||
@@ -865,7 +937,16 @@ export default function App() {
   const planIds = state?.activitySummary?.ids || [...new Set([...(state?.plan||[]).map(row=>row.id),...Object.keys(state?.activities||{})])];
   const planCompleted=state?.activitySummary?.completed ?? planIds.filter(id=>state?.activities[id]==='Completed').length;
   const completedPlanCourses = new Set(state?.completedCourseIds || state?.profile.courses || []);
-  const trackItems = [...new Set([...planIds, ...(state?.profile.courses || [])])]
+  const activeAcademicRecordIds = (state?.academicRecords || [])
+    .filter((r) => r.result === "in-progress" || r.result === "failed")
+    .map((r) => r.courseId);
+  const trackItems = [
+    ...new Set([
+      ...planIds,
+      ...activeAcademicRecordIds,
+      ...(state?.profile.courses || []),
+    ]),
+  ]
     .filter(id => {
       const complete = completedPlanCourses.has(id) || state?.activities[id] === "Completed";
       return activityFilter === "all" || complete === (activityFilter === "completed");
@@ -1329,106 +1410,156 @@ export default function App() {
             saved={state.timetable.map(row => ({ ...row, semester: row.semester || state.semester }))}
             semester={semester}
           />
-          <section className="panel sketch-host">
-            <BackgroundSketch
-              variant="skilltree"
-              placement="top-right"
-            />
-            <div className="panel-heading">
-              <h2>Weekly schedule</h2>
-              <span className="badge">
-                {sessions.length} {sessions.length === 1 ? "session" : "sessions"} · {totalClassHours.toFixed(1)} h / wk
-              </span>
-            </div>
-            {!sessions.length && (
-              <div className="timetable-empty-hint">
-                <Icon name="calendar" />
-                <p>
-                  Add your current semester classes to automatically detect clashes with recommended USM electives and study blocks.
-                </p>
-              </div>
-            )}
-            {timetableView === "week" ? (
-              <TimetableGrid
-                sessions={sessions}
-                courseColors={courseColors}
-                onEdit={openSession}
-                onSelect={(range, anchor) => {
-                  openSession(null, anchor);
-                  setEntry({ ...blankSession(), ...range });
-                }}
+          <div className="timetable-split">
+            <section className="panel sketch-host timetable-schedule-panel">
+              <BackgroundSketch
+                variant="skilltree"
+                placement="top-right"
               />
-            ) : !sessions.length ? (
-              <p>Select Week to plan your first class on the grid, or click Add class above.</p>
-            ) : (
-              <ul className="session-list">
-                {sessions.map((s, i) => (
-                  <li key={i}>
-                    <div
-                      className="session-day"
-                      data-color={courseColors[courseColorKey(s.course)] || "purple"}
-                    >
-                      <strong>{s.day.slice(0, 3)}</strong>
-                      <span>{s.start}</span>
-                    </div>
-                    <div className="session-description">
-                      <strong>{s.course}</strong>
-                      <span>
-                        Group {s.group || "—"} · {s.start}–{s.end} ({durationHours(s.start, s.end).toFixed(1)} h)
-                      </span>
-                    </div>
-                    <div className="session-actions">
-                      <button
-                        type="button"
-                        className="button button-quiet"
-                        aria-label={`Edit session ${i + 1}`}
-                        onClick={() => openSession(i)}
-                      >
-                        Edit
-                      </button>
-                      <button
-                        type="button"
-                        className="button button-quiet"
-                        aria-label={`Remove session ${i + 1}`}
-                        onClick={() => setSessions(sessions.filter((_, j) => j !== i))}
-                      >
-                        Remove
-                      </button>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-          <section className="panel sketch-host">
-            <BackgroundSketch
-              variant="deskclock"
-              placement="bottom-right"
-            />
-            <div className="panel-heading">
-              <h2>Recommendation checks</h2>
-              <span className="badge">{conflictingCourses.length} conflicts</span>
-            </div>
-            <p className="panel-note">
-              Checks use saved sessions and known course groups. Adjacent sessions do not clash.
-            </p>
-            {timetableDirty && (
-              <p className="inline-warning">Save your timetable to update these checks.</p>
-            )}
-            {courseChecks.map((x) => (
-              <div className="check-result" key={x.id}>
-                <h3>{x.name}</h3>
-                {warnings(x.conflicts)}
+              <div className="panel-heading">
+                <h2>Weekly schedule</h2>
+                <span className="badge">
+                  {sessions.length} {sessions.length === 1 ? "session" : "sessions"} · {totalClassHours.toFixed(1)} h / wk
+                </span>
               </div>
-            ))}
-            {!courseChecks.length && (
-              <div className="empty-state compact">
-                <p>
-                  No recommended courses to check yet. Courses without published sessions remain unchecked.
-                </p>
+              {!sessions.length && (
+                <div className="timetable-empty-hint">
+                  <Icon name="calendar" />
+                  <p>
+                    Add your current semester classes to automatically detect clashes with recommended USM electives and study blocks.
+                  </p>
+                </div>
+              )}
+              {timetableView === "week" ? (
+                <TimetableGrid
+                  sessions={sessions}
+                  courseColors={courseColors}
+                  onEdit={openSession}
+                  onSelect={(range, anchor) => {
+                    openSession(null, anchor);
+                    setEntry({ ...blankSession(), ...range });
+                  }}
+                />
+              ) : !sessions.length ? (
+                <p>Select Week to plan your first class on the grid, or click Add class above.</p>
+              ) : (
+                <ul className="session-list">
+                  {sessions.map((s, i) => (
+                    <li key={i}>
+                      <div
+                        className="session-day"
+                        data-color={courseColors[courseColorKey(s.course)] || "purple"}
+                      >
+                        <strong>{s.day.slice(0, 3)}</strong>
+                        <span>{s.start}</span>
+                      </div>
+                      <div className="session-description">
+                        <strong>{s.course}</strong>
+                        <span>
+                          Group {s.group || "—"} · {s.start}–{s.end} ({durationHours(s.start, s.end).toFixed(1)} h)
+                        </span>
+                      </div>
+                      <div className="session-actions">
+                        <button
+                          type="button"
+                          className="button button-quiet"
+                          aria-label={`Edit session ${i + 1}`}
+                          onClick={() => openSession(i)}
+                        >
+                          Edit
+                        </button>
+                        <button
+                          type="button"
+                          className="button button-quiet"
+                          aria-label={`Remove session ${i + 1}`}
+                          onClick={() => setSessions(sessions.filter((_, j) => j !== i))}
+                        >
+                          Remove
+                        </button>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+            <section
+              className={`panel sketch-host timetable-checks-panel${conflictingCourses.length ? " has-conflicts" : ""}`}
+              aria-label="Timetable conflict checks"
+            >
+              <BackgroundSketch
+                variant="deskclock"
+                placement="bottom-right"
+              />
+              <div className="panel-heading">
+                <h2>Recommendation checks</h2>
+                <span className={`badge${conflictingCourses.length ? " badge-danger" : ""}`}>
+                  {conflictingCourses.length}{" "}
+                  {conflictingCourses.length === 1 ? "conflict" : "conflicts"}
+                </span>
               </div>
-            )}
-          </section>
+              <p className="panel-note">
+                Compare alongside your schedule. Checks use saved sessions and known course groups; adjacent sessions do not clash.
+              </p>
+              {conflictingCourses.length > 0 && (
+                <div className="timetable-clash-alert" role="alert">
+                  <Icon name="alert" />
+                  <div>
+                    <strong>
+                      {conflictingCourses.length}{" "}
+                      {conflictingCourses.length === 1
+                        ? "course clashes"
+                        : "courses clash"}{" "}
+                      with your timetable
+                    </strong>
+                    <p>
+                      Conflicting courses are pinned at the top so you can compare times against your weekly schedule.
+                    </p>
+                  </div>
+                </div>
+              )}
+              {timetableDirty && (
+                <p className="inline-warning">Save your timetable to update these checks.</p>
+              )}
+              <div className="timetable-checks-list">
+                {[...courseChecks]
+                  .sort((a, b) => {
+                    const rank = (item: Item) =>
+                      item.conflicts?.some((c) => c.overlaps.length)
+                        ? 0
+                        : item.conflicts?.some((c) => c.status === "No conflict detected")
+                          ? 1
+                          : 2;
+                    return rank(a) - rank(b) || a.id.localeCompare(b.id);
+                  })
+                  .map((x) => {
+                    const hasClash = Boolean(x.conflicts?.some((c) => c.overlaps.length));
+                    return (
+                      <div
+                        className={`check-result${hasClash ? " is-conflict" : ""}`}
+                        key={x.id}
+                      >
+                        <div className="check-result-head">
+                          <h3>
+                            <span className="code-chip">{x.id}</span> {x.name}
+                          </h3>
+                          {hasClash && (
+                            <span className="badge badge-danger">Clash</span>
+                          )}
+                        </div>
+                        {warnings(x.conflicts)}
+                      </div>
+                    );
+                  })}
+                {!courseChecks.length && (
+                  <div className="empty-state compact">
+                    <p>
+                      No recommended courses to check yet. Courses without published sessions remain unchecked.
+                    </p>
+                  </div>
+                )}
+              </div>
+            </section>
+          </div>
         </div>
       </section>
     );
@@ -1654,7 +1785,7 @@ export default function App() {
                         (!!catalog.programmes?.length && !profile.programme)
                       }
                     >
-                      Save & analyse
+                      Save
                     </button>
                     <button type="button" className="button button-quiet" disabled={busy} onClick={()=>{
                       setConfirmation({title:'Reset academic profile?',message:'This clears academic details, all recorded results, career choices, analysis history and the generated plan. Your timetable, saved learning activities and practice history will remain.',confirmLabel:'Reset profile',run:()=>void action('/api/profile/reset','POST')});
@@ -2427,33 +2558,6 @@ export default function App() {
                           {profile.courses.length}{" "}
                           {profile.courses.length === 1 ? "course" : "courses"} recorded
                         </span>
-                        <button
-                          type="button"
-                          className="button button-secondary"
-                          disabled={busy || profileDetailsDirty || !recordsDirty}
-                          onClick={() => {
-                            const nonCompleted = new Set(
-                              recordsDraft
-                                .filter((r) => ["failed", "in-progress"].includes(r.result))
-                                .map((r) => r.courseId),
-                            );
-                            const selCourses = profile.courses.filter((id) => !nonCompleted.has(id));
-                            const selYears = profile.courseYears
-                              ? Object.fromEntries(
-                                  Object.entries(profile.courseYears).filter(([id]) => selCourses.includes(id)),
-                                )
-                              : undefined;
-                            void action("/api/academic-records", "PUT", {
-                              records: recordsDraft,
-                              selection: {
-                                courses: selCourses,
-                                courseYears: selYears,
-                              },
-                            });
-                          }}
-                        >
-                          Save grades
-                        </button>
                       </div>
                     </div>
                     <dl className="planning-totals coursework-credits-strip">
@@ -2477,11 +2581,6 @@ export default function App() {
                         </dd>
                       </div>
                     </dl>
-                    {profileDetailsDirty && (
-                      <p className="inline-warning">
-                        Save your programme, year or career changes (Save &amp; analyse) before saving grades.
-                      </p>
-                    )}
                     {!!catalog.programmes?.length && !profile.programme && (
                       <p className="inline-warning">
                         Select your programme to see its courses.
@@ -2643,7 +2742,9 @@ export default function App() {
                         const displayIds = [...profile.courses, ...extraCourseIds];
                         const yearOf = (id: string) =>
                           profile.courseYears?.[id] ||
-                          (extraCourseIds.includes(id) ? profile.year : "");
+                          (extraCourseIds.includes(id)
+                            ? String(courseCodeYear(id) || profile.year)
+                            : "");
                         if (!displayIds.length) {
                           return (
                             <div className="empty-state compact">
@@ -2790,24 +2891,36 @@ export default function App() {
                                               ))}
                                             </select>
                                           )}
-                                          {!isPlannedOnly && (
-                                            <button
-                                              type="button"
-                                              className="icon-button"
-                                              aria-label={`Remove ${id}`}
-                                              onClick={() =>
+                                          <button
+                                            type="button"
+                                            className="icon-button"
+                                            aria-label={`Remove ${id}`}
+                                            disabled={busy}
+                                            onClick={() => {
+                                              const inActivities =
+                                                Object.hasOwn(state.activities, id) &&
+                                                state.activities[id] !== "Completed";
+                                              if (profile.courses.includes(id)) {
                                                 setProfile(
                                                   changeCourses(
-                                                    profile.courses.filter(
-                                                      (x) => x !== id,
-                                                    ),
+                                                    profile.courses.filter((x) => x !== id),
                                                   ),
-                                                )
+                                                );
                                               }
-                                            >
-                                              <Icon name="close" />
-                                            </button>
-                                          )}
+                                              setRecordsDraft((prev) =>
+                                                prev.filter((r) => r.courseId !== id),
+                                              );
+                                              if (inActivities) {
+                                                void action("/api/activities", "PUT", {
+                                                  ids: Object.keys(state.activities).filter(
+                                                    (x) => x !== id,
+                                                  ),
+                                                });
+                                              }
+                                            }}
+                                          >
+                                            <Icon name="close" />
+                                          </button>
                                         </div>
                                       </div>
                                       {missingPrereqs.length > 0 && (
@@ -2929,6 +3042,19 @@ export default function App() {
                                           </option>
                                         ))}
                                       </select>
+                                      <button
+                                        type="button"
+                                        className="icon-button"
+                                        aria-label={`Remove ${id}`}
+                                        disabled={busy}
+                                        onClick={() =>
+                                          setRecordsDraft((prev) =>
+                                            prev.filter((r) => r.courseId !== id),
+                                          )
+                                        }
+                                      >
+                                        <Icon name="close" />
+                                      </button>
                                     </div>
                                   </div>
                                 </div>
@@ -3677,7 +3803,7 @@ export default function App() {
                     </p>
                   </section>
                 )}
-                {!planIds.length && !state.profile.courses.length ? (
+                {!planIds.length && !activeAcademicRecordIds.length && !state.profile.courses.length ? (
                   <section className="panel empty-state sketch-host">
                     <BackgroundSketch
                       variant="notebook"
@@ -3712,8 +3838,8 @@ export default function App() {
                           value={activityFilter}
                           onChange={(e) => setActivityFilter(e.target.value)}
                         >
-                          <option value="all">All activities</option>
                           <option value="active">Active</option>
+                          <option value="all">All activities</option>
                           <option value="completed">Completed</option>
                         </select>
                       </label>
@@ -3747,6 +3873,11 @@ export default function App() {
                         if (!x) return null;
                         const isExternal = x.kind === "external";
                         const completed = isExternal ? status === "Completed" : completedPlanCourses.has(id);
+                        const academicRecord = !isExternal
+                          ? state.academicRecords?.find((r) => r.courseId === id)
+                          : undefined;
+                        const isInProgressRecord = !isExternal && !completed && academicRecord?.result === "in-progress";
+                        const isFailedRetake = !isExternal && !completed && academicRecord?.result === "failed";
                         const markComplete = () => void action(
                           "/api/activity", "PATCH", { id, status: "Completed" },
                           status ? undefined : id,
@@ -3777,11 +3908,14 @@ export default function App() {
                                   {isExternal && x.durationHours != null && (
                                     <span className="badge">{x.durationHours} h</span>
                                   )}
-                                  {(completed || status) && (
+                                  {isFailedRetake && (
+                                    <span className="badge badge-danger">Retake</span>
+                                  )}
+                                  {(completed || status || isInProgressRecord) && (
                                     <span
                                       className={`badge ${completed ? "badge-success" : ""}`}
                                     >
-                                      {completed ? "Completed" : status}
+                                      {completed ? "Completed" : status || "In Progress"}
                                     </span>
                                   )}
                                 </div>
@@ -3813,11 +3947,15 @@ export default function App() {
                             <div className="plan-activity-body">
                               <p className="plan-activity-summary">
                                 {p?.explanation ||
-                                  (status === "Completed"
+                                  (completed
                                     ? "Recorded learning activity"
-                                    : "Selected for your learning plan")}
+                                    : isInProgressRecord
+                                      ? "Currently in progress in Academic Profile"
+                                      : isFailedRetake
+                                        ? "Failed course — retake to complete this requirement"
+                                        : "Selected for your learning plan")}
                               </p>
-                              {warnings(
+                              {!completed && warnings(
                                 p?.conflicts || state.activityChecks?.[id],
                               )}
                               {isExternal ? details(x) : (
@@ -3846,7 +3984,7 @@ export default function App() {
                               )}
                             </div>
                             <div className="activity-actions plan-activity-footer">
-                              {!isExternal && !status && !completed && (
+                              {!isExternal && !status && !completed && !isInProgressRecord && !isFailedRetake && (
                                 <button
                                   type="button"
                                   className="button button-secondary"
@@ -3863,13 +4001,21 @@ export default function App() {
                                   Track activity <Icon name="plus" />
                                 </button>
                               )}
-                              {!isExternal && (status || completed) && (
+                              {!isExternal && (status || completed || isInProgressRecord || isFailedRetake) && (
                                 <button type="button" className="button button-secondary" onClick={() => setTab(tabs[1])}>
                                   {completed ? "Review academic record" : "Record course result"}
                                 </button>
                               )}
                               {!isExternal && (
-                                <span className="muted">{completed ? "Course completed" : "Course result pending"}</span>
+                                <span className="muted">
+                                  {completed
+                                    ? "Course completed"
+                                    : isFailedRetake
+                                      ? "Retake required"
+                                      : isInProgressRecord
+                                        ? "In progress"
+                                        : "Course result pending"}
+                                </span>
                               )}
                               {isExternal && (
                                 <button type="button" className="button button-secondary" disabled={busy}

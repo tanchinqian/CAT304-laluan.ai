@@ -693,6 +693,12 @@ form>.panel+.equal-grid {
   color: var(--positive-ink);
 }
 
+.badge-danger {
+  border-color: var(--danger-border);
+  background: var(--danger-bg);
+  color: var(--danger-ink);
+}
+
 .save-state {
   font-family: var(--font-mono);
   font-size: 12px;
@@ -1967,9 +1973,160 @@ blockquote {
   gap: 20px;
 }
 
-.timetable-layout>section:last-child .empty-state {
+.timetable-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(270px, 330px);
+  align-items: stretch;
+  gap: 20px;
+}
+
+.timetable-schedule-panel,
+.timetable-checks-panel {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.timetable-checks-panel {
+  height: 0;
+  min-height: 100%;
+  overflow: hidden;
+}
+
+.timetable-checks-panel.has-conflicts {
+  border-color: var(--danger-border);
+}
+
+.timetable-clash-alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+  border: 1px solid var(--danger-border);
+  border-radius: 10px;
+  background: var(--danger-bg);
+  color: var(--danger-ink);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.timetable-clash-alert > .icon {
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+  flex-shrink: 0;
+}
+
+.timetable-clash-alert strong {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.timetable-clash-alert p {
+  margin: 2px 0 0;
+  color: var(--danger-ink);
+}
+
+.timetable-checks-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.timetable-checks-panel .panel-note {
+  margin-bottom: 10px;
+}
+
+.timetable-checks-panel .check-result {
+  margin-top: 0;
+  padding: 10px 0 0;
+  border-top: 1px solid var(--line);
+}
+
+.timetable-checks-panel .check-result:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.timetable-checks-panel .check-result h3 {
+  font-size: 12.5px;
+  line-height: 1.35;
+}
+
+.timetable-checks-panel .schedule-status {
+  margin-top: 6px;
+  padding: 6px 10px;
+  font-size: 12px;
+}
+
+.timetable-checks-panel .check-result.is-conflict {
+  margin-top: 0;
+  padding: 10px;
+  border: 1px solid var(--danger-border);
+  border-radius: 10px;
+  background: var(--danger-bg);
+}
+
+.timetable-checks-toggle {
+  margin-top: 4px;
+  align-self: flex-start;
+  padding: 6px 10px;
+  font-size: 12.5px;
+}
+
+.timetable-checks-panel .empty-state {
   padding: 16px;
   min-height: 0;
+}
+
+.check-result-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.check-result-head h3 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin: 0;
+}
+
+.check-result.is-conflict {
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px solid var(--danger-border);
+  border-radius: 10px;
+  background: var(--danger-bg);
+}
+
+.check-result.is-conflict .schedule-status.is-conflict {
+  border-color: var(--danger-border);
+  background: var(--surface);
+  color: var(--danger-ink);
+}
+
+@media (max-width: 1120px) {
+  .timetable-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .timetable-checks-panel {
+    height: auto;
+    min-height: 0;
+  }
+
+  .timetable-checks-list {
+    max-height: 460px;
+  }
 }
 
 .timetable-toolbar>.actions {
@@ -2030,15 +2187,17 @@ blockquote {
 
 .planning-scroll {
   overflow-x: auto;
+  overflow-y: hidden;
 }
 
 /* Dimensions 66px / 42px / 65px / 100px stay synced with TimetableGrid.tsx drag math; --slot-count scales rows/cols cleanly */
 .planning-grid {
   position: relative;
   display: grid;
-  grid-template-columns: 66px repeat(5, minmax(108px, 1fr));
+  grid-template-columns: 66px repeat(5, minmax(0, 1fr));
   grid-template-rows: 42px repeat(var(--slot-count, 11), 65px);
-  min-width: 620px;
+  min-width: 0;
+  width: 100%;
   border: 1px solid var(--control-border);
   border-radius: 12px;
   background: var(--surface);
@@ -2054,11 +2213,14 @@ blockquote {
 .planning-heading {
   background: var(--surface-subtle);
   color: var(--ink);
-  padding: 12px 8px;
+  padding: 12px 6px;
   text-align: center;
   font-weight: 500;
   border-bottom: 1px solid var(--control-border);
   font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .planning-time {
