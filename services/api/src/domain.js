@@ -211,11 +211,23 @@ function recommendations(state) {
   const a = state.analysis;
   if (!a || a.careerId !== careerIdFor(state.profile)) return [];
   const completed = completedLearning(state);
-  // Passed and in-progress records hide a course from recommendations; failed courses stay eligible to retake.
-  const alreadyTaken = new Set((state.academicRecords || [])
-    .filter((r) => ["passed", "in-progress"].includes(r.result)).map((r) => r.courseId));
+  const programmeReqs = catalog.programmes?.find((p) => p.id === state.profile.programme)?.requirements || [];
+  // Passed, in-progress, and failed compulsory (core/specialisation) records hide a course from recommendations;
+  // failed electives remain eligible to retake.
+  const excludedRecords = new Set(
+    (state.academicRecords || [])
+      .filter((r) => {
+        if (["passed", "in-progress"].includes(r.result)) return true;
+        if (r.result === "failed") {
+          const cat = programmeReqs.find((q) => q.courseId === r.courseId)?.category;
+          return cat === "core" || cat === "specialisation";
+        }
+        return false;
+      })
+      .map((r) => r.courseId),
+  );
   return items
-    .filter((x) => !x.archived && !completed.includes(x.id) && !alreadyTaken.has(x.id))
+    .filter((x) => !x.archived && !completed.includes(x.id) && !excludedRecords.has(x.id))
     .filter(
       (x) =>
         x.kind !== "course" || courseAllowed(x.id, state.profile.programme),
@@ -233,7 +245,7 @@ function recommendations(state) {
         eligibility: P.eligibility(x, state, catalog),
         matches: state.nlpMappings?.courses[x.id] || [],
         recommendationReason: x.kind === 'course' ? 'University option addressing your missing skills.' : 'External alternative for missing skills; university options may have gaps or unverified eligibility. No university credit or equivalence.',
-        category: catalog.programmes?.find(p => p.id === state.profile.programme)?.requirements.find(r => r.courseId === x.id)?.category,
+        category: programmeReqs.find((r) => r.courseId === x.id)?.category,
       };
     })
     .filter((x) => x.addressed.length)

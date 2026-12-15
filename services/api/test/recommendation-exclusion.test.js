@@ -14,3 +14,27 @@ test('a passed result outside the completed-course selection is still hidden fro
  s.academicRecords=[{courseId:'DEMO101',result:'passed',grade:'A'}];assert.ok(!ids(s).includes('DEMO101'));
  s.academicRecords=[{courseId:'DEMO101',result:'unknown'}];assert.ok(ids(s).includes('DEMO101'),'unknown result does not hide an unselected course');
 });
+test('failed compulsory core/specialisation courses are hidden from recommendations while failed electives stay eligible',()=>{
+ const origProgrammes=D.catalog.programmes;
+ try{
+  D.catalog.programmes=[{id:'PROG1',name:'Programme',academicYear:'2026/27',requirements:[
+   {courseId:'DEMO101',category:'core',credits:3},
+   {courseId:'DEMO201',category:'specialisation',credits:3},
+   {courseId:'DEMO202',category:'field-elective',credits:3},
+  ]}];
+  const s=base();
+  s.profile.programme='PROG1';
+  s.profile.courses=[];
+  s.academicRecords=[
+   {courseId:'DEMO101',result:'failed',grade:'F'},
+   {courseId:'DEMO201',result:'failed',grade:'F'},
+   {courseId:'DEMO202',result:'failed',grade:'F'},
+  ];
+  const recIds=ids(s);
+  assert.ok(!recIds.includes('DEMO101'),'failed core course is hidden from recommendations');
+  assert.ok(!recIds.includes('DEMO201'),'failed specialisation course is hidden from recommendations');
+  assert.ok(recIds.includes('DEMO202'),'failed field elective stays eligible to retake');
+ }finally{
+  D.catalog.programmes=origProgrammes;
+ }
+});

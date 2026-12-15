@@ -3065,7 +3065,7 @@ export default function App() {
                       );
                     })()}
                     <p className="panel-note">
-                      Passed and in-progress courses are excluded from Recommendations; failed courses remain eligible to retake. Handbook prerequisites not yet transcribed remain unverified.
+                      Passed, in-progress, and failed compulsory (core/specialisation) courses are excluded from Recommendations; failed electives remain eligible to retake while compulsory retakes stay tracked automatically. Handbook prerequisites not yet transcribed remain unverified.
                     </p>
                   </section>
                 </div>
