@@ -831,6 +831,7 @@ input[type="radio"] {
 
 .career-input {
   position: relative;
+  margin-top: 6px;
 }
 
 .career-input input {
@@ -4033,8 +4034,7 @@ form>.academic-records-grid {
   max-height: calc(100dvh - 32px);
   margin: auto;
   color: var(--ink);
-  opacity: 0.16;
-  display: block;
+  background: var(--surface);
 }
 
 .bg-sketch--header-right {
@@ -5030,22 +5030,7 @@ blockquote {
 .closes-row .skill-tags {
   margin: 0;
 }
-.rec-bottom-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  padding: 14px 20px;
-  background: #fff;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  flex-wrap: wrap;
-}
-.rec-bottom-bar strong {
-  font-size: 14px;
-  color: var(--deep);
-}
-.rec-select-all {
+.rec-selection-actions {
   margin-left: auto;
 }
 .coursework-credits-strip {

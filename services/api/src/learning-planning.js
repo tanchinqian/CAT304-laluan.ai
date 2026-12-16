@@ -40,10 +40,28 @@ function switchProgramme(s,next,catalog){
  s.academicRecords=[...new Map([...(s.academicRecordHistory[next.programme]||[]).filter(r=>allowed.has(r.courseId)),...shared].map(r=>[r.courseId,r])).values()];
  next.courses=[...new Set([...next.courses,...s.academicRecords.filter(r=>r.result==='passed').map(r=>r.courseId)])];
 }
-function activityIds(s) {
+function compulsoryRetakeIds(s, catalog) {
+  const requirements = catalog.programmes?.find(p => p.id === s.profile.programme)?.requirements || [];
+  const compulsory = new Set(requirements.filter(r => ['core', 'specialisation'].includes(r.category)).map(r => r.courseId));
+  return (s.academicRecords || []).filter(r => r.result === 'failed' && compulsory.has(r.courseId)).map(r => r.courseId);
+}
+function failedPrerequisiteIds(item, s) {
+  const rule = item?.academicRules?.[s.profile.programme];
+  if (rule?.reviewStatus !== 'approved') return [];
+  return rule.prerequisites.filter(r => r.relation === 'before' || r.minimumGrade)
+    .filter(r => s.academicRecords?.some(record => record.courseId === r.courseId && record.result === 'failed'))
+    .map(r => r.courseId);
+}
+function activityIds(s, catalog) {
   const career=s.profile.careerId||s.profile.comparisonCareerId||'';
   const plan=!s.planCareerId||s.planCareerId===career?s.plan||[]:[];
-  return [...new Set([...plan.map(p=>p.id),...Object.keys(s.activities||{})])];
+  const ids = [...plan.filter(p => Object.hasOwn(s.activities || {}, p.id)).map(p => p.id), ...Object.keys(s.activities || {})];
+  if (!catalog) return [...new Set(ids)];
+  const retakes = compulsoryRetakeIds(s, catalog);
+  return [...new Set([...ids, ...retakes])].filter(id =>
+    retakes.includes(id) || activityStatus(s, id) !== 'Pending' ||
+    !failedPrerequisiteIds(catalog.courses.find(course => course.id === id), s).length);
+
 }
 function workload(item,planning) {
   const override=planning?.estimates?.[item.id];
@@ -57,11 +75,11 @@ function activityStatus(s,id){
  if(record?.result==='failed')return 'Pending';if(record?.result==='in-progress')return 'In Progress';
  return s.profile.courses.includes(id)||record?.result==='passed'?'Completed':s.activities[id]||'Pending';
 }
-function summary(s){const ids=activityIds(s);const completed=ids.filter(id=>activityStatus(s,id)==='Completed').length;return {ids,total:ids.length,completed,remaining:ids.length-completed};}
+function summary(s,catalog){const ids=activityIds(s,catalog);const completed=ids.filter(id=>activityStatus(s,id)==='Completed').length;return {ids,total:ids.length,completed,remaining:ids.length-completed};}
 function credits(s,catalog) {
   const requirements=catalog.programmes?.find(p => p.id===s.profile.programme)?.requirements||[];
   const records=s.academicRecords||[]; const passed=new Set(records.filter(r => r.result==='passed').map(r => r.courseId));
-  const selected=new Set(activityIds(s).filter(id => s.activities[id]!=='Completed'&&!s.profile.courses.includes(id)&&!passed.has(id)));
+  const selected=new Set(activityIds(s,catalog).filter(id => s.activities[id]!=='Completed'&&!s.profile.courses.includes(id)&&!passed.has(id)));
   const categories={}; let earned=0,planned=0;
   for(const r of requirements) {
     if(passed.has(r.courseId)) { earned+=r.credits; (categories[r.category]||={ earned: 0 }).earned+=r.credits; }
@@ -74,7 +92,7 @@ earned,planned,categories,otherRegistered: s.planning?.otherCredits??null,totalP
 }
 function eligibility(item,s,catalog) {
   if(item.kind==='external') { const reasons=[]; if(item.reviewStatus!=='source-checked') reasons.push('External source has not been checked.'); if(item.prerequisiteText!=='None listed.'&&!s.planning?.readyExternal?.includes(item.id)) reasons.push('Read the provider prerequisites and confirm your preparation.'); return { status: reasons.length? 'unverified':'eligible',reasons }; }
-  const reasons=[]; let blocked=false;
+  const reasons=failedPrerequisiteIds(item,s).map(id => `Retake and pass ${id} before taking this course.`); let blocked=reasons.length>0;
   const p=catalog.programmes?.find(p => p.id===s.profile.programme);
   if(p&&!p.requirements.some(r => r.courseId===item.id)) { reasons.push('Not listed for your programme.'); blocked=true; }
   const rule=item.academicRules?.[s.profile.programme];
@@ -104,7 +122,7 @@ function eligibility(item,s,catalog) {
 }
 function roadmap(s,items,catalog) {
   const planning=s.planning; const reasons=[]; let hours=0; const milestones=[];
-  for(const [index,id] of activityIds(s).entries()) {
+  for(const [index,id] of activityIds(s,catalog).entries()) {
     const row={id,order:index+1};
 const item=items.find(x => x.id===row.id); if(!item) { reasons.push('An activity is no longer in the catalogue.'); continue; }
     const completed=activityStatus(s,item.id)==='Completed';
@@ -129,6 +147,6 @@ const item=items.find(x => x.id===row.id); if(!item) { reasons.push('An activity
     let start=mins(b.start),end=mins(b.end);
     while(cursor<activeMilestones.length&&start<end) { if(remaining<=0) { cursor++; remaining=activeMilestones[cursor]?.hours==null? 0:Math.ceil(activeMilestones[cursor].hours*60); continue; } const duration=Math.min(remaining,end-start); allocations.push({ activityId: activeMilestones[cursor].id,week,day: b.day,start: time(start),end: time(start+duration) }); start+=duration; remaining-=duration; }
   }
-  return { allocations,status: !activityIds(s).length? 'empty':!activeMilestones.length?'completed':reasons.length? 'draft':'schedule-checked',reasons: [...new Set(reasons)],hours,capacity,milestones,fingerprint };
+  return { allocations,status: !activityIds(s,catalog).length? 'empty':!activeMilestones.length?'completed':reasons.length? 'draft':'schedule-checked',reasons: [...new Set(reasons)],hours,capacity,milestones,fingerprint };
 }
-module.exports={ switchProgramme, activityStatus, activityIds, summary, workload, validateRecords,validatePlanning,credits,eligibility,roadmap,hash };
+module.exports={ compulsoryRetakeIds, failedPrerequisiteIds, switchProgramme, activityStatus, activityIds, summary, workload, validateRecords,validatePlanning,credits,eligibility,roadmap,hash };

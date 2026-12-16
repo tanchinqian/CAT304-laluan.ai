@@ -101,7 +101,6 @@ type Props = {
   semester?: string;
   busy: boolean;
   save: (path: string, method: string, body: object) => Promise<unknown>;
-  read: (path: string) => Promise<unknown>;
   onDirtyChange?: (section: string, dirty: boolean) => void;
 };
 
@@ -115,23 +114,11 @@ export default function LearningPlanning({
   semester,
   busy,
   save,
-  read,
   onDirtyChange,
 }: Props) {
   const [planning, setPlanning] = useState<Planning>(
     () => data.planning || { weeks: 14, otherCredits: null, blocks: [], estimates: {}, readyExternal: [] },
   );
-  const [quiz, setQuiz] = useState<{ version: string; activityId: string; question: string; options: string[]; source?: string } | null>(null);
-  const [answer, setAnswer] = useState<number>(-1);
-  const [submitted,setSubmitted]=useState(false),[openingQuiz,setOpeningQuiz]=useState(false);
-  const resultRef=useRef<HTMLDivElement>(null),questionRef=useRef<HTMLFieldSetElement>(null);
-  const practiceButtons=useRef<Record<string,HTMLButtonElement|null>>({});
-  const quizResult=submitted && quiz ? [...(data.quizAttempts||[])].reverse().find(attempt=>attempt.activityId===quiz.activityId && attempt.version===quiz.version && attempt.answer===answer) : undefined;
-  const material=quiz?.source || courses.find(course=>course.id===quiz?.activityId)?.url;
-  const reviewUrl=material?.startsWith('https://') ? material : undefined;
-  useEffect(()=>{if(quizResult)resultRef.current?.focus();},[quizResult?.date]);
-  useEffect(()=>{if(quiz && !submitted)questionRef.current?.focus();},[quiz,submitted]);
-  const [error, setError] = useState('');
   const planningVersion = JSON.stringify(data.planning || null);
 
   useEffect(
@@ -184,25 +171,6 @@ export default function LearningPlanning({
     return () => onDirtyChange?.(section, false);
   }, [section, draftChanged, onDirtyChange]);
 
-  async function openQuiz(id: string) {
-    try {
-      setOpeningQuiz(true);setError('');setAnswer(-1);setSubmitted(false);setQuiz(null);
-      setQuiz(await read('/api/quiz/'+encodeURIComponent(id)) as typeof quiz);
-    } catch(e) { setError((e as Error).message); }
-    finally { setOpeningQuiz(false); }
-  }
-  async function checkAnswer() {
-    if(!quiz || busy || submitted || answer<0)return;
-    try {
-      setError('');
-      const saved=await save('/api/quiz','POST',{id:quiz.activityId,version:quiz.version,answer});
-      if(saved)setSubmitted(true);
-    } catch(e) { setError((e as Error).message); }
-  }
-  function closeQuiz() {
-    const id=quiz?.activityId;setQuiz(null);setSubmitted(false);setAnswer(-1);
-    if(id)practiceButtons.current[id]?.focus();
-  }
   return (
     <section className="panel learning-planning">
       <div className="panel-heading">
@@ -416,56 +384,6 @@ export default function LearningPlanning({
               </div>
             ))}
           </details>
-          {!!data.roadmap?.reasons.length && (
-            <details>
-              <summary>What needs checking ({data.roadmap.reasons.length})</summary>
-              <ul>
-                {data.roadmap.reasons.map((r) => (
-                  <li key={r}>{r}</li>
-                ))}
-              </ul>
-            </details>
-          )}
-          {draftChanged && <p className="panel-note">Roadmap checks below use saved availability.</p>}
-          <ol className="roadmap-milestones">
-            {data.roadmap?.milestones.map((m) => (
-              <li key={m.id}>
-                <div>
-                  <strong>
-                    {m.order}. {courses.find((c) => c.id === m.id)?.name || m.id}
-                  </strong>
-                  <p>
-                    {m.hours == null ? 'Hours needed' : `${m.hours} h`} · {m.workloadBasis}
-                  </p>
-                </div>
-                {!activities[m.id] ? (
-                  <button
-                    type="button"
-                    className="button button-secondary"
-                    disabled={busy}
-                    onClick={() => void save('/api/activities', 'PUT', { ids: [...Object.keys(activities), m.id] })}
-                  >
-                    Start tracking {m.id}
-                  </button>
-                ) : (
-                  <label className="check-row">
-                    <input
-                      type="checkbox"
-                      disabled={busy}
-                      checked={activities[m.id] === 'Completed'}
-                      onChange={(e) =>
-                        void save('/api/activity', 'PATCH', {
-                          id: m.id,
-                          status: e.target.checked ? 'Completed' : 'Pending',
-                        })
-                      }
-                    />
-                    Completed
-                  </label>
-                )}
-              </li>
-            ))}
-          </ol>
           {!!data.roadmap?.allocations?.length && (
             <details>
               <summary>Scheduled study blocks</summary>
@@ -478,17 +396,76 @@ export default function LearningPlanning({
               </ul>
             </details>
           )}
-      {Object.keys(activities).filter(id => activities[id]==='Completed' && (data.quizAvailable?.includes(id) || data.quizAttempts?.some(attempt=>attempt.activityId===id))).map(id => {
+      </>
+    </section>
+  );
+}
+
+
+type CompletedActivitiesProps = Pick<Props, 'data' | 'courses' | 'activities' | 'busy' | 'save'> & {
+  activityCompletedAt: Record<string, string>;
+  read: (path: string) => Promise<unknown>;
+};
+
+export function CompletedActivities({ data, courses, activityCompletedAt, activities, busy, save, read }: CompletedActivitiesProps) {
+  const [quiz, setQuiz] = useState<{ version: string; activityId: string; question: string; options: string[]; source?: string } | null>(null);
+  const [answer, setAnswer] = useState<number>(-1);
+  const [submitted,setSubmitted]=useState(false),[openingQuiz,setOpeningQuiz]=useState(false);
+  const resultRef=useRef<HTMLDivElement>(null),questionRef=useRef<HTMLFieldSetElement>(null);
+  const [retryHeight, setRetryHeight] = useState<number>();
+  const practiceButtons=useRef<Record<string,HTMLButtonElement|null>>({});
+  const quizResult=submitted && quiz ? [...(data.quizAttempts||[])].reverse().find(attempt=>attempt.activityId===quiz.activityId && attempt.version===quiz.version && attempt.answer===answer) : undefined;
+  const material=quiz?.source || courses.find(course=>course.id===quiz?.activityId)?.url;
+  const reviewUrl=material?.startsWith('https://') ? material : undefined;
+  useEffect(()=>{if(quizResult)resultRef.current?.focus();},[quizResult?.date]);
+  useEffect(()=>{if(quiz && !submitted)questionRef.current?.focus({ preventScroll: true });},[quiz,submitted]);
+  const [error, setError] = useState('');
+  async function openQuiz(id: string, retry = false) {
+    try {
+      setOpeningQuiz(true);
+      setError('');
+      if (!retry) {
+        setRetryHeight(undefined);
+        setQuiz(null);
+      }
+      const nextQuiz = await read('/api/quiz/' + encodeURIComponent(id)) as typeof quiz;
+      if (retry) setRetryHeight(questionRef.current?.getBoundingClientRect().height);
+      setAnswer(-1);
+      setSubmitted(false);
+      setQuiz(nextQuiz);
+    } catch(e) { setError((e as Error).message); }
+    finally { setOpeningQuiz(false); }
+  }
+  async function checkAnswer() {
+    if(!quiz || busy || submitted || answer<0)return;
+    try {
+      setError('');
+      const saved=await save('/api/quiz','POST',{id:quiz.activityId,version:quiz.version,answer});
+      if(saved)setSubmitted(true);
+    } catch(e) { setError((e as Error).message); }
+  }
+  function closeQuiz() {
+    const id=quiz?.activityId;setQuiz(null);setSubmitted(false);setAnswer(-1);
+    if(id)practiceButtons.current[id]?.focus();
+  }
+  const completedIds = Object.keys(activities).filter(
+    id => activities[id] === 'Completed' && activityCompletedAt[id],
+  );
+  return (
+    <section className="panel learning-planning" aria-labelledby="completed-activities-heading">
+      <div className="panel-heading"><h2 id="completed-activities-heading">Completed activities</h2></div>
+      {!completedIds.length && <p className="panel-note">Completed learning will appear here. Quick practice is available for activities with reviewed questions.</p>}
+      {completedIds.map(id => {
         const last=[...(data.quizAttempts||[])].reverse().find(attempt=>attempt.activityId===id);
         const name=courses.find(course=>course.id===id)?.name||id;
         return <div className="knowledge-check" key={id}>
-          <div className="practice-course"><strong>{name}</strong><small>{id} · Optional practice</small></div>
+          <div className="practice-course"><strong>{name}</strong><small>{id} · Completed</small></div>
           {last&&<span className={`practice-outcome ${last.correct?'is-correct':'is-incorrect'}`}>Latest practice: {last.correct?'Correct':'Review recommended'}</span>}
-          {data.quizAvailable?.includes(id)? <button ref={button=>{practiceButtons.current[id]=button;}} className="button button-secondary" disabled={busy||openingQuiz} aria-label={`Quick practice for ${name}`} onClick={() => void openQuiz(id)}>Quick practice</button>:<p>No reviewed practice questions yet.</p>}
+          {activities[id] === 'Completed' && data.quizAvailable?.includes(id)? <button ref={button=>{practiceButtons.current[id]=button;}} className="button button-secondary" disabled={busy||openingQuiz} aria-label={`Quick practice for ${name}`} onClick={() => void openQuiz(id)}>Quick practice</button>:<p>No reviewed practice questions yet.</p>}
         </div>;
       })}
-      {openingQuiz&&<p role="status">Opening practice…</p>}
-      {quiz&&<fieldset ref={questionRef} tabIndex={-1} className={`practice-question ${quizResult ? quizResult.correct?'is-correct':'is-incorrect':''}`}>
+      {openingQuiz&&!quiz&&<p role="status">Opening practice…</p>}
+      {quiz&&<fieldset ref={questionRef} tabIndex={-1} style={{ minHeight: retryHeight }} className={`practice-question ${quizResult ? quizResult.correct?'is-correct':'is-incorrect':''}`}>
         <legend>Quick practice · {courses.find(course=>course.id===quiz.activityId)?.name||quiz.activityId}</legend>
         <p>{quiz.question}</p>
         <div className="practice-options">{quiz.options.map((option,i) => <label className={`practice-option ${quizResult && answer===i ? quizResult.correct?'is-correct':'is-incorrect':''}`} key={option}><input type="radio" name="practice-answer" checked={answer===i} disabled={busy||submitted} onChange={() => setAnswer(i)} /><span>{option}</span></label>)}</div>
@@ -498,14 +475,13 @@ export default function LearningPlanning({
           <div className="practice-explanation"><h4>Why?</h4><p>{quizResult.explanation}</p></div>
         </div> : <button className="button button-primary" disabled={busy||answer<0||submitted} onClick={() => void checkAnswer()}>Check answer</button>}
         {quizResult&&<div className="practice-actions">
-          {!quizResult.correct&&<button className="button button-primary" disabled={busy||openingQuiz} onClick={()=>void openQuiz(quiz.activityId)}>Try again</button>}
+          {!quizResult.correct&&<button className="button button-primary" disabled={busy||openingQuiz} onClick={()=>void openQuiz(quiz.activityId, true)}>Try again</button>}
           {reviewUrl&&<a className="button button-secondary" href={reviewUrl} target="_blank" rel="noreferrer" aria-label="Review learning material (opens in a new tab)">Review learning material</a>}
           <button className="button button-secondary" onClick={closeQuiz}>Done</button>
         </div>}
       </fieldset>}
 
           {error && <p role="alert">{error}</p>}
-      </>
     </section>
   );
 }

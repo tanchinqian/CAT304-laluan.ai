@@ -9,9 +9,30 @@ test('completion and result changes reuse saved mappings, preserve the roadmap a
   await store.update(uid,0,async s=>{s.profile={programme:'US6481003',year:'2',careerId:'software',courses:['CCA101']};s.activities={'MS-RELATIONAL-CONCEPTS':'Pending'};s.plan=[{id:'MS-RELATIONAL-CONCEPTS',order:1,explanation:'Saved roadmap'}];s.planCareerId='software';s.nlpMappings={careerId:'software',version:'fixture',inputVersion:inputVersion(role),courses:{CCA101:[{skillId:'programming',method:'phrase',score:1,evidence:'fixture'}],'MS-RELATIONAL-CONCEPTS':[{skillId:'database-management',method:'phrase',score:1,evidence:'Define normalization.'}]}};s.analysis=D.coverage(s);});
   server=app.listen(0,'127.0.0.1');await new Promise(r=>server.once('listening',r));const base='http://127.0.0.1:'+server.address().port;let s;
   async function req(route,body,method='PATCH',status=200){const r=await realFetch(base+route,{method:body?method:'GET',headers:{'Content-Type':'application/json','x-dev-session':id},body:body?JSON.stringify({...body,revision:s.revision}):undefined});const value=await r.json();assert.equal(r.status,status,value.error);if(status===200)s=value;return value;}
-  await req('/api/workspace');const plan=structuredClone(s.plan),score=s.analysis.score;
+  const existing = await store.read(uid);
+  await store.update(uid, existing.revision, async draft => {
+    draft.activities['retired-fixture'] = 'Pending';
+  });
+  await req('/api/workspace');
+  await req('/api/activities', { ids: ['MS-RELATIONAL-CONCEPTS', 'new-invalid-id'] }, 'PUT', 400);
+  await req('/api/activities', { ids: ['MS-RELATIONAL-CONCEPTS', 'retired-fixture'] }, 'PUT');
+  assert.deepEqual(s.activities, { 'MS-RELATIONAL-CONCEPTS': 'Pending' });
+  assert.equal(s.planNeedsUpdate, true);
+  const plan=structuredClone(s.plan),score=s.analysis.score;
   await req('/api/activity',{id:'MS-RELATIONAL-CONCEPTS',status:'Completed'});assert.ok(s.analysis.score>score);assert.equal(s.activitySummary.remaining,0);assert.equal(s.plan[0].id,plan[0].id);assert.equal(s.roadmap.milestones[0].status,'Completed');
   await req('/api/activity',{id:'MS-RELATIONAL-CONCEPTS',status:'Pending'});assert.equal(s.analysis.score,score);assert.equal(s.activitySummary.remaining,1);
+  await store.update(uid, s.revision, async draft => {
+    draft.activities.CCA102 = 'Pending';
+    draft.activities.CCA103 = 'In Progress';
+    draft.activities.CCA201 = 'Completed';
+  });
+  await req('/api/workspace');
+  await req('/api/plan', { mode: 'local', savedRecommendationsOnly: true }, 'POST');
+  assert.deepEqual(s.plan.map(row => row.id), ['MS-RELATIONAL-CONCEPTS']);
+  assert.deepEqual(s.activities, {
+    'MS-RELATIONAL-CONCEPTS': 'Pending', CCA103: 'In Progress', CCA201: 'Completed',
+  });
+  await req('/api/activities', { ids: ['MS-RELATIONAL-CONCEPTS'] }, 'PUT');
   await req('/api/academic-records',{records:[{courseId:'CCA101',result:'passed',grade:'B'}]},'PUT');assert.equal(s.creditLedger.earned,3);
   await req('/api/profile',{profile:{...s.profile,courses:[]}},'PUT',400);assert.equal(providerCalls,0);
   const before=s.revision;await req('/api/academic-records',{records:s.academicRecords,selection:{courses:['fake']}},'PUT',400);assert.equal(s.revision,before);
@@ -24,8 +45,14 @@ test('completion and result changes reuse saved mappings, preserve the roadmap a
   await req('/api/timetable',{semester:s.semester,timetable:[{course:'CCA202',group:'A',day:'Monday',start:'09:00',end:'10:00'}]},'PUT');assert.equal(s.planning.timetableConfirmed,false);
   const beforeReset=await store.read(uid);
   const stale=await realFetch(base+'/api/profile/reset',{method:'POST',headers:{'Content-Type':'application/json','x-dev-session':id},body:JSON.stringify({revision:s.revision-1})});assert.equal(stale.status,409);assert.deepEqual((await store.read(uid)).profile,beforeReset.profile);
-  await req('/api/profile/reset',{},'POST');assert.equal(s.profile.programme,'');assert.equal(s.profile.year,'1');assert.equal(s.profile.careerId,'');assert.deepEqual(s.profile.courses,[]);assert.deepEqual(s.academicRecords,[]);assert.deepEqual(s.academicRecordHistory,{});assert.equal(s.analysis,null);assert.deepEqual(s.plan,[]);assert.deepEqual(s.snapshots,[]);
-  assert.deepEqual(s.activities,beforeReset.activities);assert.deepEqual(s.timetable,beforeReset.timetable);assert.deepEqual(s.planning,beforeReset.planning);assert.equal(s.nlpMappings,undefined);assert.equal(s.relatedProfiles,undefined);
+  await req('/api/profile/reset', {}, 'POST');
+  const reset = await store.read(uid);
+  const { updatedAt, revision, ...workspace } = reset;
+  const { revision: initialRevision, ...initialWorkspace } = require('../src/domain').initial();
+  assert.deepEqual(workspace, initialWorkspace);
+  assert.equal(revision, beforeReset.revision + 1);
+  assert.ok(updatedAt);
+  assert.equal(s.activitySummary.total, 0);
   await req('/api/workspace');assert.equal(s.profile.programme,'');assert.equal(providerCalls,0);
 
  }finally{if(server)await new Promise(r=>server.close(r));await fs.rm(path.resolve('.local-data',createHash('sha256').update(uid).digest('hex')+'.json'),{force:true});}

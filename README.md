@@ -75,8 +75,8 @@ Require `nlp: true` and `embeddingAvailable: true` for the semantic demo. Phrase
 
 ## Demo journey
 
-1. Open **Academic Profile**. Choose **Intelligent Computing**, year 2, **Software developer**, and completed courses **CCA101, CCA201, CCA102, CCA103**. Select **Save & analyse**. A cold run processes the catalogue and can take longer than repeat runs.
-2. Open **Skill-Gap Analysis**, run analysis, and inspect matched/missing skills and course evidence. The earlier two-profile baseline covered Programming and Systems design and recommended CCA202 and CKC314. Hz changes the vocabulary and denominator; rehearse this real-model example again before promising the same output.
+1. Open **Academic Profile**. Choose **Intelligent Computing**, year 2, **Software developer**, and completed courses **CCA101, CCA201, CCA102, CCA103**. Select **Save profile**.
+2. Open **Skill-Gap Analysis**, select **Run Analysis**, and inspect matched/missing skills and course evidence. The earlier two-profile baseline covered Programming and Systems design and recommended CCA202 and CKC314. Hz changes the vocabulary and denominator; rehearse this real-model example again before promising the same output.
 3. Follow **View recommendations**, save a relevant activity, generate a Gemini plan and change its status to **Completed**. Reload to check persistence. Selecting an activity alone must not increase coverage; completion adds only its supported skills. For isolated development checks a local preview is available. Timetable editing is available separately; unknown offering data must remain **Timetable not checked**.
 
 ## Checks and collaboration

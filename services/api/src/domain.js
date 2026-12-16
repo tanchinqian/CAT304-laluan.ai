@@ -211,11 +211,12 @@ function recommendations(state) {
   const a = state.analysis;
   if (!a || a.careerId !== careerIdFor(state.profile)) return [];
   const completed = completedLearning(state);
-  // Passed and in-progress records hide a course from recommendations; failed courses stay eligible to retake.
+  const retakes = new Set(P.compulsoryRetakeIds(state, catalog));
   const alreadyTaken = new Set((state.academicRecords || [])
     .filter((r) => ["passed", "in-progress"].includes(r.result)).map((r) => r.courseId));
   return items
-    .filter((x) => !x.archived && !completed.includes(x.id) && !alreadyTaken.has(x.id))
+    .filter((x) => !x.archived && !completed.includes(x.id) && !alreadyTaken.has(x.id) && !retakes.has(x.id))
+    .filter((x) => !P.failedPrerequisiteIds(x, state).length)
     .filter(
       (x) =>
         x.kind !== "course" || courseAllowed(x.id, state.profile.programme),
@@ -360,15 +361,12 @@ function validateTimetable(rows, semester) {
   }
   return entries;
 }
-function validatePlan(plan, state) {
+function validatePlan(plan, state, eligible = recommendations(state)) {
   check(
     Array.isArray(plan) && plan.length > 0 && plan.length <= 30,
     "The plan must contain 1–30 activities.",
   );
-  const eligible = recommendations(state),
-    seen = new Set(
-      completedLearning(state),
-    );
+  const seen = new Set(completedLearning(state));
   const ordered = new Set();
   for (const [i, p] of plan.entries()) {
     check(
@@ -408,8 +406,7 @@ function validatePlan(plan, state) {
     explanation: p.explanation.trim(),
   }));
 }
-function localPlan(state) {
-  const eligible = recommendations(state).filter(x => x.eligibility.status !== 'ineligible');
+function localPlan(state, eligible = recommendations(state).filter(x => x.eligibility.status !== 'ineligible')) {
   const chosen = Object.keys(state.activities).filter(
     (id) =>
       state.activities[id] !== "Completed" && eligible.some((x) => x.id === id),
@@ -445,7 +442,7 @@ function localPlan(state) {
     });
     done.add(x.id);
   }
-  return plan.length ? validatePlan(plan, state) : [];
+  return plan.length ? validatePlan(plan, state, eligible) : [];
 }
 module.exports = {
   catalog,

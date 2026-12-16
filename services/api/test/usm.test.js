@@ -118,10 +118,13 @@ test("HTTP saves the selected programme, rejects another programme's courses and
     const saved = await req("/api/profile", {revision: old.revision, profile});
     assert.equal(saved.status, 200);
     assert.equal(saved.data.catalogueChanged, false);
-    assert.equal(saved.data.analysis.score, 0);
+    assert.equal(saved.data.analysis, null);
+    const analyzed = await req("/api/analyze", {revision: saved.data.revision}, "POST");
+    assert.equal(analyzed.status, 200);
+    assert.equal(analyzed.data.analysis.score, 0);
     assert.deepEqual(saved.data.previousCatalogue.profile.courses, ["DEMO101"]);
     assert.deepEqual((await req("/api/workspace")).data.profile, profile);
-    assert.equal((await req("/api/profile", {revision: saved.data.revision,
+    assert.equal((await req("/api/profile", {revision: analyzed.data.revision,
       profile: {...profile, courses: ["CKS121"]}})).status, 400);
     assert.deepEqual((await req("/api/workspace")).data.profile, profile);
   } finally {

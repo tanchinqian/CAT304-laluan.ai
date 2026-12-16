@@ -160,7 +160,7 @@ const results = [];
     await page
       .getByRole("button", { name: "Add to timetable", exact: true })
       .click();
-    await save("Save timetable & check conflicts", "/api/timetable");
+    await save("Save timetable", "/api/timetable");
     await expect(page.getByText(/Group A: Timetable conflict/)).toBeVisible();
     await expect(
       page.getByText("Monday 10:00–12:00 overlaps CAT304 (A) 10:00–11:00", {
@@ -189,13 +189,13 @@ const results = [];
     await page
       .getByRole("button", { name: "Update session", exact: true })
       .click();
-    await save("Save timetable & check conflicts", "/api/timetable");
+    await save("Save timetable", "/api/timetable");
     await expect(page.getByText(/Group A: No conflict detected/)).toBeVisible();
     await page.getByRole("button", { name: "List", exact: true }).click();
     await page
       .getByRole("button", { name: "Remove session 1", exact: true })
       .click();
-    await save("Save timetable & check conflicts", "/api/timetable");
+    await save("Save timetable", "/api/timetable");
     await expect(
       page.getByText(/Group A: Timetable not checked/),
     ).toBeVisible();
@@ -288,7 +288,7 @@ const results = [];
     await page
       .getByRole("button", { name: "Add to timetable", exact: true })
       .click();
-    await save("Save timetable & check conflicts", "/api/timetable");
+    await save("Save timetable", "/api/timetable");
     await page
       .getByRole("button", { name: "Edit session 1", exact: true })
       .click();

@@ -14,3 +14,34 @@ test('a passed result outside the completed-course selection is still hidden fro
  s.academicRecords=[{courseId:'DEMO101',result:'passed',grade:'A'}];assert.ok(!ids(s).includes('DEMO101'));
  s.academicRecords=[{courseId:'DEMO101',result:'unknown'}];assert.ok(ids(s).includes('DEMO101'),'unknown result does not hide an unselected course');
 });
+
+test('a failed compulsory prerequisite stays in the plan and hides its dependent course', () => {
+  const P = require('../src/learning-planning');
+  const s = base();
+  s.profile.programme = 'test-programme';
+  s.profile.courses = [];
+  s.activities = { DEMO201: 'Pending' };
+  s.academicRecords = [{ courseId: 'DEMO101', result: 'failed' }];
+  const programmes = D.catalog.programmes;
+  const dependent = D.itemById('DEMO201');
+  const catalogueCourse = D.catalog.courses.find(course => course.id === dependent.id);
+  const rules = dependent.academicRules;
+  try {
+    D.catalog.programmes = [{ id: s.profile.programme, requirements: [
+      { courseId: 'DEMO101', category: 'core' },
+      { courseId: 'DEMO201', category: 'field-elective' },
+    ] }];
+    catalogueCourse.academicRules = dependent.academicRules = { [s.profile.programme]: {
+      reviewStatus: 'approved', prerequisites: [{ courseId: 'DEMO101', relation: 'before' }],
+    } };
+    assert.deepEqual(P.activityIds(s, D.catalog), ['DEMO101']);
+    assert.ok(!ids(s).includes('DEMO101'));
+    assert.ok(!ids(s).includes('DEMO201'));
+    assert.match(P.eligibility(dependent, s, D.catalog).reasons.join(' '), /Retake and pass DEMO101/);
+    s.academicRecords[0].result = 'passed';
+    assert.deepEqual(P.activityIds(s, D.catalog), ['DEMO201']);
+  } finally {
+    D.catalog.programmes = programmes;
+    catalogueCourse.academicRules = dependent.academicRules = rules;
+  }
+});

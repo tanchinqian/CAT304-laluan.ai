@@ -20,6 +20,7 @@ test("Gemini rejects invalid IDs and preserves a previous plan, then accepts val
   s.profile.careerId = "software";
   s.profile.courses = ["DEMO101"];
   s.analysis = D.coverage(s);
+  s.activities = { DEMO202: "Pending" };
   s.plan = D.localPlan(s);
   const prior = structuredClone(s.plan);
   let attempts = 0;

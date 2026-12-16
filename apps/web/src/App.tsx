@@ -1,6 +1,6 @@
 import ConfirmDialog from "./ConfirmDialog";
 import LearningPlanTracks from "./LearningPlanTracks";
-import LearningPlanning, { type AcademicResult, type PlanningState, GRADES_DESC, encodeGradeStatus, decodeGradeStatus, durationHours, slotsOverlap } from "./LearningPlanning";
+import LearningPlanning, { CompletedActivities, type AcademicResult, type PlanningState, GRADES_DESC, encodeGradeStatus, decodeGradeStatus, durationHours, slotsOverlap } from "./LearningPlanning";
 import TimetableCourseChecklist from "./TimetableCourseChecklist";
 import TimetableGrid from "./TimetableGrid";
 import CareerPicker from "./CareerPicker";
@@ -181,6 +181,7 @@ type Workspace = PlanningState & {
   }[];
   planStatus: string;
   planCareerId?: string;
+  planNeedsUpdate?: boolean;
   snapshots: {
     date: string;
     careerId: string;
@@ -473,19 +474,19 @@ export default function App() {
   );
   function accept(s: Workspace, c: Catalogue | null, path = "load") {
     setState(s);
-    if(path==="/api/profile/reset"){setSearch("");setPickerYear("1");setProfileResetVersion(version=>version+1);}
+    if (path === "/api/profile/reset") { setSearch(""); setPickerYear("1"); closeSession(); setEntry(blankSession()); setCourseColors({}); try { for (const key of ["laluan-timetable-colors", "laluan-timetable-axes", "laluan-timetable-end-hour"]) localStorage.removeItem(key); } catch {} setProfileResetVersion(version => version + 1); }
     if (path === "load" || path === "/api/profile/reset" || path === "/api/academic-records" || path === "/api/profile" || path === "/api/career/comparison" || (path === "/api/career/retrieve" && ["source_checked", "matched_catalogue"].includes(s.careerRetrievalOutcome || "")))
       setProfile(normaliseProfile(s.profile, c));
     if (
       path === "load" ||
-      ["/api/activities", "/api/activity", "/api/plan"].includes(path)
+      ["/api/activities", "/api/activity", "/api/plan", "/api/profile/reset"].includes(path)
     )
       setSelected(Object.keys(s.activities));
-    if (path === "load" || path === "/api/timetable") {
+    if (path === "load" || path === "/api/timetable" || path === "/api/profile/reset") {
       setSessions(s.timetable);
       setSemester(s.semester);
     }
-    if (path === "load" || path === "/api/goal")
+    if (path === "load" || path === "/api/goal" || path === "/api/profile/reset")
       setGoalTarget(
         s.weeklyGoal?.weekStart === thisWeek ? s.weeklyGoal.target : 2,
       );
@@ -533,7 +534,7 @@ export default function App() {
     if (!state || busy) return;
     const epoch = identityEpoch.current;
     const labels: Record<string, [string, string]> = {
-      "/api/profile/reset": ["Resetting academic profile…", "Academic profile reset. Timetable and learning activities retained."],
+      "/api/profile/reset": ["Resetting academic profile…", "Workspace reset."],
       "/api/profile": [
         "Saving academic profile…",
         "Academic profile saved.",
@@ -669,6 +670,8 @@ export default function App() {
       const planFailed =
         path === "/api/plan" && next.planStatus.startsWith("Awaiting refresh");
       const analysisUnavailable = path === "/api/analyze" && !next.analysis;
+      const planNeedsRefresh = path === "/api/analyze" && next.analysis &&
+        (next.planNeedsUpdate || next.planStatus.startsWith("Awaiting refresh"));
       setFailed(planFailed || analysisUnavailable);
       setMessage(
         planFailed
@@ -676,8 +679,13 @@ export default function App() {
           : analysisUnavailable
             ? next.analysisStatus ||
               "Skill coverage is not available for this career yet."
-            : labels[path]?.[1] || "Changes saved.",
+            : planNeedsRefresh
+                ? "Skill analysis updated. Refresh your Learning Plan to apply the latest results."
+                : labels[path]?.[1] || "Changes saved.",
       );
+      if (planNeedsRefresh) {
+        setToastAction({ label: "Open Learning Plan", run: () => setTab(tabs[4]) });
+      }
       if (
         !planFailed &&
         !analysisUnavailable &&
@@ -868,7 +876,7 @@ export default function App() {
   const completedActivities = Object.values(state?.activities || {}).filter(
     (s) => s === "Completed",
   ).length;
-  const courseChecks = (state?.timetableCourses || state?.recommendations || []).filter(
+  const courseChecks = (state?.recommendations || []).filter(
     (x) => x.kind === "course",
   );
   const conflictingCourses = courseChecks.filter((x) =>
@@ -934,17 +942,16 @@ export default function App() {
             : x.kind === "course" &&
             x.conflicts?.some((c) => c.status === "No conflict detected"))),
   );
-  const planIds = state?.activitySummary?.ids || [...new Set([...(state?.plan||[]).map(row=>row.id),...Object.keys(state?.activities||{})])];
+  const planIds = state?.activitySummary?.ids || Object.keys(state?.activities || {});
   const planCompleted=state?.activitySummary?.completed ?? planIds.filter(id=>state?.activities[id]==='Completed').length;
   const completedPlanCourses = new Set(state?.completedCourseIds || state?.profile.courses || []);
   const activeAcademicRecordIds = (state?.academicRecords || [])
-    .filter((r) => r.result === "in-progress" || r.result === "failed")
+    .filter((r) => r.result === "in-progress")
     .map((r) => r.courseId);
   const trackItems = [
     ...new Set([
       ...planIds,
       ...activeAcademicRecordIds,
-      ...(state?.profile.courses || []),
     ]),
   ]
     .filter(id => {
@@ -966,14 +973,17 @@ export default function App() {
   const selectedRecommendationCount = selected.filter((id) =>
     state?.recommendations.some((x) => x.id === id),
   ).length;
-  const planStatus =
-    state?.planStatus === "Gemini plan — validated"
+  const unavailableSelectionCount = selected.filter(id => !item(id)).length;
+  const planNeedsRefresh = !!state && (
+    state.planNeedsUpdate || state.planStatus.startsWith("Awaiting refresh")
+  );
+  const planStatus = planNeedsRefresh
+    ? "Plan needs updating"
+    : state?.planStatus === "Gemini plan — validated"
       ? "Gemini roadmap"
       : state?.planStatus === "Local preview (not Gemini)"
         ? "Local preview"
-        : state?.planStatus.startsWith("Awaiting refresh")
-          ? "Plan needs updating"
-          : state?.planStatus || "Not generated";
+        : state?.planStatus || "Not generated";
   function warnings(checks: Conflict[] = []) {
     return checks.map((c, i) => (
       <div
@@ -1160,7 +1170,7 @@ export default function App() {
             disabled={busy}
             onClick={() => void action("/api/timetable", "PUT", { semester, timetable: sessions })}
           >
-            Save timetable &amp; check conflicts
+            Save timetable
           </button>
         </div>
         <section className="panel timetable-toolbar">
@@ -1517,7 +1527,7 @@ export default function App() {
                   </div>
                 </div>
               )}
-              {timetableDirty && (
+              {courseChecks.length > 0 && timetableDirty && (
                 <p className="inline-warning">Save your timetable to update these checks.</p>
               )}
               <div className="timetable-checks-list">
@@ -1553,7 +1563,7 @@ export default function App() {
                 {!courseChecks.length && (
                   <div className="empty-state compact">
                     <p>
-                      No recommended courses to check yet. Courses without published sessions remain unchecked.
+                      No recommendations to check yet.
                     </p>
                   </div>
                 )}
@@ -1785,10 +1795,10 @@ export default function App() {
                         (!!catalog.programmes?.length && !profile.programme)
                       }
                     >
-                      Save
+                      Save profile
                     </button>
-                    <button type="button" className="button button-quiet" disabled={busy} onClick={()=>{
-                      setConfirmation({title:'Reset academic profile?',message:'This clears academic details, all recorded results, career choices, analysis history and the generated plan. Your timetable, saved learning activities and practice history will remain.',confirmLabel:'Reset profile',run:()=>void action('/api/profile/reset','POST')});
+                    <button type="button" className="button button-quiet" disabled={busy} onClick={() => {
+                      setConfirmation({ title: 'Reset academic profile?', message: 'This clears your academic details, results, career choices, analysis history, learning plan, timetable, study availability, goals and practice history. You will stay signed in.', confirmLabel: 'Reset profile', run: () => void action('/api/profile/reset', 'POST') });
                     }}>Reset profile</button>
                   </>
                 )}
@@ -1802,6 +1812,15 @@ export default function App() {
                   </button>
                 )}
                 {tab === tabs[3] && (
+                  <>
+                  <button
+                    type="button"
+                    className="button button-secondary"
+                    disabled={busy || !role?.skills.length}
+                    onClick={() => void action("/api/analyze", "POST", { regeneratePlan: false })}
+                  >
+                    Refresh recommendations
+                  </button>
                   <button
                     className="button button-primary"
                     disabled={
@@ -1820,23 +1839,27 @@ export default function App() {
                       </span>
                     )}
                   </button>
+                  </>
                 )}
                 {tab === tabs[4] && (
                   <button
                     className="button button-primary"
-                    disabled={busy || !a || !config?.geminiConfigured}
+                    disabled={busy || !a || !Object.keys(state.activities).length}
                     title={
                       !a
                         ? "Complete skill analysis first"
                         : !config?.geminiConfigured
-                          ? "Plan generation is not configured yet"
+                          ? "Refresh using the local preview"
                           : undefined
                     }
                     onClick={() =>
-                      void action("/api/plan", "POST", { mode: "gemini" })
+                      void action("/api/plan", "POST", {
+                        mode: config?.geminiConfigured ? "gemini" : "local",
+                        savedRecommendationsOnly: true,
+                      })
                     }
                   >
-                    Generate learning plan <Icon name="plan" />
+                    Refresh learning plan <Icon name="plan" />
                   </button>
                 )}
               </div>
@@ -2345,7 +2368,7 @@ export default function App() {
                           </div>
                         ))}
                         {!courseChecks.length && (
-                          <p>No recommended course sessions to check.</p>
+                          <p>No recommendations to check yet.</p>
                         )}
                       </details>
                       <button
@@ -2725,18 +2748,12 @@ export default function App() {
                             })
                             .map((r) => r.courseId),
                         );
-                        // Include completed courses + in-progress/planned USM courses + failed electives in the year-grouped list
+                        // Include completed courses and explicitly recorded ongoing or failed results.
                         const extraCourseIds = [
                           ...new Set([
                             ...recordsDraft
                               .filter((r) => r.result === "in-progress" || (r.result === "failed" && !failedCompulsorySet.has(r.courseId)))
                               .map((r) => r.courseId),
-                            ...Object.keys(state.activities).filter(
-                              (id) =>
-                                state.activities[id] !== "Completed" &&
-                                catalog.courses.some((c) => c.id === id) &&
-                                !failedCompulsorySet.has(id),
-                            ),
                           ]),
                         ].filter((id) => !profile.courses.includes(id));
                         const displayIds = [...profile.courses, ...extraCourseIds];
@@ -3065,7 +3082,7 @@ export default function App() {
                       );
                     })()}
                     <p className="panel-note">
-                      Passed and in-progress courses are excluded from Recommendations; failed courses remain eligible to retake. Handbook prerequisites not yet transcribed remain unverified.
+                      Failed compulsory courses stay in your Learning Plan as required retakes. Courses blocked by a recorded failed prerequisite are hidden from Recommendations and pending plan activities. Handbook prerequisites still awaiting verification are marked unverified.
                     </p>
                   </section>
                 </div>
@@ -3612,17 +3629,27 @@ export default function App() {
                             {selectedRecommendationCount}
                           </span>
                         </button>
-                        <button
-                          type="button"
-                          className="button button-quiet rec-select-all"
-                          disabled={busy || !recommendations.some(x => x.eligibility?.status !== "ineligible" && !selected.includes(x.id))}
-                          onClick={() => setSelected(current => [...new Set([
-                            ...current,
-                            ...recommendations.filter(x => x.eligibility?.status !== "ineligible").map(x => x.id),
-                          ])])}
-                        >
-                          Select all available
-                        </button>
+                        <div className="actions rec-selection-actions">
+                          <button
+                            type="button"
+                            className="button button-quiet"
+                            disabled={busy || !recommendations.some(x => x.eligibility?.status !== "ineligible" && !selected.includes(x.id))}
+                            onClick={() => setSelected(current => [...new Set([
+                              ...current,
+                              ...recommendations.filter(x => x.eligibility?.status !== "ineligible").map(x => x.id),
+                            ])])}
+                          >
+                            Select all available
+                          </button>
+                          <button
+                            type="button"
+                            className="button button-quiet"
+                            disabled={busy || !selectionsDirty}
+                            onClick={() => setSelected(Object.keys(state.activities))}
+                          >
+                            Reset selection
+                          </button>
+                        </div>
                       </div>
                       <section className="panel rec-list-panel">
                         {!visibleRecs.length && (
@@ -3710,43 +3737,27 @@ export default function App() {
                     </>
                   );
                 })()}
-                {(selected.length > 0 || selectionsDirty) && (
-                  <div className="rec-bottom-bar">
-                    <strong>
-                      {selected.length}{" "}
-                      {selected.length === 1 ? "activity" : "activities"} selected
-                      {selectionsDirty ? " (unsaved)" : ""}
-                    </strong>
-                    <div className="actions">
-                      {selectionsDirty && (
-                        <button
-                          type="button"
-                          className="button button-quiet"
-                          onClick={() =>
-                            setSelected(Object.keys(state.activities))
-                          }
-                        >
-                          Reset selection
-                        </button>
-                      )}
-                      <button
-                        type="button"
-                        className="button button-quiet"
-                        onClick={() => setTab(tabs[4])}
-                      >
-                        Open Learning Plan <Icon name="arrow" />
-                      </button>
-                    </div>
-                  </div>
+                {unavailableSelectionCount > 0 && (
+                  <p className="inline-warning" role="status">
+                    Some saved activities are no longer in the catalogue. Saving your selection will remove them.
+                  </p>
                 )}
               </>
             )}
             {tab === tabs[4] && (
               <>
+                {(planIds.length > 0 || activeAcademicRecordIds.length > 0) && <>
                 <section className="panel plan-toolbar">
                   <div>
                     <span className="badge">{planStatus}</span>
-                    {a && !config?.geminiConfigured && (
+                    {planNeedsRefresh && (
+                      <p className="inline-warning" role="status">
+                        {a
+                          ? "Select Refresh learning plan to apply the latest skill gaps and saved selections."
+                          : "Run Skill-Gap Analysis, then update your learning plan."}
+                      </p>
+                    )}
+                    {a && !config?.geminiConfigured && !planNeedsRefresh && (
                       <p className="panel-note">
                         Plan generation is unavailable. Preview your plan to
                         continue.
@@ -3765,7 +3776,7 @@ export default function App() {
                       className="button button-secondary"
                       disabled={busy || !a}
                       onClick={() =>
-                        void action("/api/plan", "POST", { mode: "local" })
+                        void action("/api/plan", "POST", { mode: "local", savedRecommendationsOnly: true })
                       }
                     >
                       Preview without AI
@@ -3779,7 +3790,7 @@ export default function App() {
                     </button>
                   </div>
                 </section>
-                <LearningPlanning key={`planning-${state.profile.programme}`} section="plan" onDirtyChange={reportLearningDirty} data={state} courses={[...catalog.courses,...catalog.resources]} completed={state.profile.courses} activities={state.activities} timetable={sessions} semester={semester} busy={busy} save={action} read={request}/>
+                <LearningPlanning key={`planning-${state.profile.programme}`} section="plan" onDirtyChange={reportLearningDirty} data={state} courses={[...catalog.courses,...catalog.resources]} completed={state.profile.courses} activities={state.activities} timetable={sessions} semester={semester} busy={busy} save={action}/>
                 {state.planCareerId &&
                   state.planCareerId !== effectiveCareerId && (
                     <section className="panel context-note">
@@ -3803,7 +3814,8 @@ export default function App() {
                     </p>
                   </section>
                 )}
-                {!planIds.length && !activeAcademicRecordIds.length && !state.profile.courses.length ? (
+                </>}
+                {!planIds.length && !activeAcademicRecordIds.length ? (
                   <section className="panel empty-state sketch-host">
                     <BackgroundSketch
                       variant="notebook"
@@ -3816,8 +3828,7 @@ export default function App() {
                     <Icon name="plan" />
                     <h2>Build your learning plan</h2>
                     <p>
-                      Select recommended learning, then generate an ordered plan
-                      or preview it without AI.
+                      Tick the activities you want in Recommendations, then select Save selected activities.
                     </p>
                     <button
                       className="button button-secondary"
@@ -4068,6 +4079,16 @@ export default function App() {
                     />
                   </section>
                 )}
+                <CompletedActivities
+                  key={state.profile.programme}
+                  data={state}
+                  courses={[...catalog.courses, ...catalog.resources]}
+                  activityCompletedAt={state.activityCompletedAt || {}}
+                  activities={state.activities}
+                  busy={busy}
+                  save={action}
+                  read={request}
+                />
               </>
             )}
           </div>
