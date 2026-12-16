@@ -5,7 +5,7 @@ export function selectionPreview(missing: string[] | null, selected: string[], a
   if (missing === null) return null;
   const gaps = [...new Set(missing)];
   const ids = [...new Set(selected)];
-  const selectedItems = activities.filter(item => item.eligibility?.status === "eligible" && ids.includes(item.id));
+  const selectedItems = activities.filter(item => item.eligibility?.status !== "ineligible" && ids.includes(item.id));
   const skills = new Set(selectedItems.flatMap(item => item.skills));
   return {
     addressed: gaps.filter(id => skills.has(id)),

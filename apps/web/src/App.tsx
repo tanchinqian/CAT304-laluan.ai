@@ -1418,7 +1418,7 @@ export default function App() {
             courses={catalog.courses
               .filter(course =>
                 timetableYearCourses.has(course.id) &&
-                !state.profile.courses.includes(course.id)
+                !(state.completedCourseIds || state.profile.courses).includes(course.id)
               )
               .map(course => ({ ...course, yearSuggested: true }))}
             year={state.profile.year}
@@ -2462,8 +2462,8 @@ export default function App() {
                           />
                         )}
                       </label>
-                      <div className="year-pills-group" role="group" aria-label="Year of study">
-                        <span className="year-pills-label">Year of study</span>
+                      <div className="year-pills-group" role="group" aria-label="Current year of study">
+                        <span className="year-pills-label">Current year of study</span>
                         <div className="year-pills">
                           {["1", "2", "3", "4"].map((y) => (
                             <button
@@ -3661,6 +3661,24 @@ export default function App() {
                           </button>
                         </div>
                       </div>
+                      {preview && preview.totalGaps > 0 && (
+                        <section className="rec-coverage" aria-label="Selection coverage preview" aria-live="polite">
+                          <p className="panel-note">
+                            Coverage preview · {preview.addressed.length} of {preview.totalGaps} skill gaps your selection could address
+                          </p>
+                          <ul className="rec-coverage-pills">
+                            {a?.missing.filter((id, index, gaps) => gaps.indexOf(id) === index).map(id => {
+                              const addressed = preview.addressed.includes(id);
+                              return (
+                                <li key={id} className={addressed ? "rec-coverage-pill is-addressed" : "rec-coverage-pill is-unaddressed"}>
+                                  <span role="img" aria-label={addressed ? "Addressed" : "Unaddressed"}>{addressed ? "✓" : "−"}</span>
+                                  {skill(id)}
+                                </li>
+                              );
+                            })}
+                          </ul>
+                        </section>
+                      )}
                       <section className="panel rec-list-panel">
                         {!visibleRecs.length && (
                           <div className="empty-state compact">
@@ -3747,29 +3765,6 @@ export default function App() {
                     </>
                   );
                 })()}
-                {preview && preview.activityCount > 0 && (
-                  <section className="panel" aria-label="Selection coverage preview" aria-live="polite">
-                    <div className="panel-heading"><h2>Selection coverage preview</h2></div>
-                    <p>
-                      {preview.activityCount} eligible selected {preview.activityCount === 1 ? "activity" : "activities"} could address{" "}
-                      {preview.addressed.length} of {preview.totalGaps} current skill gaps.
-                    </p>
-                    <div className="equal-grid">
-                      <div>
-                        <h3>Skills the selection could address</h3>
-                        {preview.addressed.length
-                          ? <ul>{preview.addressed.map(id => <li key={id}>{skill(id)}</li>)}</ul>
-                          : <p>No current gaps addressed.</p>}
-                      </div>
-                      <div>
-                        <h3>Gaps that could remain</h3>
-                        {preview.remaining.length
-                          ? <ul>{preview.remaining.map(id => <li key={id}>{skill(id)}</li>)}</ul>
-                          : <p>The selection could address all current gaps.</p>}
-                      </div>
-                    </div>
-                  </section>
-                )}
                 {unavailableSelectionCount > 0 && (
                   <p className="inline-warning" role="status">
                     Some saved activities are no longer in the catalogue. Saving your selection will remove them.

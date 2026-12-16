@@ -22,7 +22,7 @@ export default function TimetableCourseChecklist({ courses, sessions, saved, sem
     >
       <summary className="course-times-summary">
         <div>
-          <h2 id="course-times-heading">Year {year} core courses checklist</h2>
+          <h2 id="course-times-heading">Current year of study checklist</h2>
           <span className="muted">Automatically checks off as you add each core course to your weekly timetable below</span>
         </div>
         <span className={`badge ${allScheduled ? 'badge-success' : ''}`} role="status">
@@ -31,10 +31,10 @@ export default function TimetableCourseChecklist({ courses, sessions, saved, sem
       </summary>
       <div className="course-times-body">
         <p className="panel-note">
-          Year {year} · {programme || "Select your programme"}. Shows core courses from the USM handbook study plan for your current year that have not been marked completed yet. Add their lectures, tutorials, or labs directly on the timetable grid below.
+          Year {year} · {programme || "Select your programme"}. This checklist uses the current year of study saved in Academic Profile. Add sessions for these courses on the timetable grid below.
         </p>
         {!rows.length ? (
-          <p className="muted">All Year {year} core courses are already completed, or select your programme and year in Academic details above.</p>
+          <p className="muted">No incomplete courses are listed for your saved programme and year.</p>
         ) : (
           <ul className="course-checklist-grid">
             {rows.map(({ course, count, dirty }) => (

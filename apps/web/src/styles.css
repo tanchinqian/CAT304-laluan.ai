@@ -5030,6 +5030,34 @@ blockquote {
 .closes-row .skill-tags {
   margin: 0;
 }
+.rec-coverage .panel-note {
+  margin: 0 0 8px;
+}
+.rec-coverage-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.rec-coverage-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  font-size: 13px;
+}
+.rec-coverage-pill.is-addressed {
+  background: var(--positive-bg);
+  color: var(--positive-ink);
+}
+.rec-coverage-pill.is-unaddressed {
+  background: var(--danger-bg);
+  color: var(--danger-ink);
+}
 .rec-selection-actions {
   margin-left: auto;
 }
