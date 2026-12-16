@@ -88,6 +88,7 @@ function view(s) {
     ...s,
     activities:Object.fromEntries(Object.keys(s.activities).map(id=>[id,P.activityStatus(s,id)])),
     recommendations: planningOptions.filter(item => !isOngoing(item)),
+    unaddressedPlanSkills: D.unaddressedPlanSkills(s),
     ongoingPlanOptions: planningOptions.filter(item => isOngoing(item) && Object.hasOwn(s.activities, item.id)),
     timetableCourses:D.items.filter(item=>item.kind==='course' && (P.activityIds(s, D.catalog).includes(item.id) || D.recommendations(s).some(r=>r.id===item.id) || item.planningEvidence?.some(e=>e.programmeId===s.profile.programme && e.suggestedSemesters.some(t=>String(t.year)===s.profile.year)))).map(item=>({...item,conflicts:D.conflicts(item,s)})),
     creditLedger: P.credits(s, D.catalog),

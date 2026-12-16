@@ -407,6 +407,23 @@ function validatePlan(plan, state, eligible = recommendations(state, { includeIn
     explanation: p.explanation.trim(),
   }));
 }
+// Saved learning coverage is a projection, separate from completed-learning readiness.
+function unaddressedPlanSkills(state) {
+  const careerId = careerIdFor(state.profile);
+  if (!state.analysis || state.analysis.careerId !== careerId) return null;
+  const role = catalog.careers.find(r => r.id === careerId);
+  if (!role || (role.source && (state.nlpMappings?.careerId !== careerId ||
+      state.analysis.mappingVersion !== state.nlpMappings?.version))) return null;
+  const ids = P.activityIds(state, catalog);
+  if (!ids.length) return null;
+  const planned = new Set(ids.flatMap(id => {
+    const item = itemById(id);
+    if (!item || (P.activityStatus(state, id) !== 'Completed' &&
+        P.eligibility(item, state, catalog).status === 'ineligible')) return [];
+    return mappedSkills(item, state);
+  }));
+  return unique(state.analysis.missing).filter(id => !planned.has(id));
+}
 function localPlan(state, eligible = recommendations(state, { includeInProgress: true }).filter(x => x.eligibility.status !== 'ineligible')) {
   const chosen = Object.keys(state.activities).filter(
     (id) =>
@@ -446,6 +463,7 @@ function localPlan(state, eligible = recommendations(state, { includeInProgress:
   return plan.length ? validatePlan(plan, state, eligible) : [];
 }
 module.exports = {
+  unaddressedPlanSkills,
   catalog,
   completedCourses,
   completedLearning,

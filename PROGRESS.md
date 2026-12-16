@@ -451,3 +451,13 @@ Task / human owner / branch: start NLP alongside local development and recover c
 - NLP readiness verification: real NLP fresh startup reported ready before API startup, a foreign listener produced a clear error and stayed running, and reused NLP stayed healthy after the app stopped. Tested on isolated Windows ports with file-backed API and auth disabled. 48 API tests passed, 1 skipped.
 - Owner A, codex/hz-first-integration. Adapt the in-progress coverage preview from a8a0d7d without returning ongoing activities to Recommendations.
 - In-progress coverage verified in Chromium at 1365px and 390px: after saving and starting Git, it disappears from new Recommendations while Version control stays green and readiness stays unchanged. 48 API tests passed, 1 skipped. Web build passed.
+
+## Saved-plan skill coverage — integration in progress
+
+Owner: local integration reviewer / `codex/hz-first-integration`. Adapt Elson `6e8494f` and `2bcef95` for the current Learning Plan. Proposed additive workspace field `unaddressedPlanSkills` is nullable and derived from the effective career and current NLP mappings. No stored data, dependencies or mutation contracts change. Preserve current selection pills and plan layout. Verification pending.
+
+## Saved-plan skill coverage — verified
+
+Owner / branch: local integration reviewer / `codex/hz-first-integration`. Adapted `6e8494f` with `2bcef95` using the effective career, current NLP mappings and the saved activity set. Added a derived nullable workspace field and a Learning Plan panel with missing-skill pills and a Recommendations link. Known ineligible activities do not contribute. No stored records, readiness scores, credits or dependencies change.
+
+Checks: `npm.cmd test` passed 49, skipped 1 optional HTTP test; `npm.cmd run build:web` passed. `node scripts/verify-current-planning.cjs` passed six desktop/mobile fixture checks including the new saved-coverage display. The browser fixture used disposable local storage and mocked NLP, with Firebase, PostgreSQL and Gemini not exercised. Live provider and deployment checks remain outstanding. Coordinate the additive response field with API/UI owners.

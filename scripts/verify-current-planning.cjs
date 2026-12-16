@@ -64,6 +64,10 @@ async function checkCoverage({ page, nav, session, webUrl, base }) {
   await expect.poll(async()=>Object.keys((await store.read(identity)).activities)).toEqual(['MS-GIT-INTRO']);
   await nav('Learning Plan');
   await expect(page.getByRole('heading',{name:'Learning activities'})).toBeVisible();
+  const savedCoverage = page.getByRole('region', { name: 'Saved plan skill coverage' });
+  await expect(savedCoverage).toBeVisible();
+  await expect(savedCoverage.getByRole('heading', { name: 'Skills not addressed by this plan' })).toBeVisible();
+  await expect(savedCoverage.getByText('− Version control', { exact: true })).toHaveCount(0);
   await page.getByRole('region', { name: 'External learning' }).getByRole('button', { name: 'List', exact: true }).click();
   await page.getByLabel(/Status for MS-GIT-INTRO/).selectOption('In Progress');
   await expect.poll(async () => (await store.read(identity)).activities['MS-GIT-INTRO']).toBe('In Progress');

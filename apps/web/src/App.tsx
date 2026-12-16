@@ -173,6 +173,7 @@ type Workspace = PlanningState & {
   } | null;
   recommendations: Item[];
   ongoingPlanOptions?: Item[];
+  unaddressedPlanSkills?: string[] | null;
   activityChecks: Record<string, Conflict[]>;
   plan: {
     id: string;
@@ -3841,6 +3842,31 @@ export default function App() {
                     <p>
                       {analysisFeedback.message}
                     </p>
+                  </section>
+                )}
+                {a && state.unaddressedPlanSkills != null && (
+                  <section className="panel" aria-label="Saved plan skill coverage">
+                    <div className="panel-heading">
+                      <h2>{state.unaddressedPlanSkills.length
+                        ? "Skills not addressed by this plan"
+                        : "All current gaps are addressed by this plan"}</h2>
+                    </div>
+                    <p className="panel-note">
+                      {state.unaddressedPlanSkills.length
+                        ? "Your saved activities do not cover these skills yet. Add relevant learning in Recommendations."
+                        : "Your saved activities include learning for each current skill gap."}{" "}
+                      Planned learning does not increase readiness until completed.
+                    </p>
+                    {!!state.unaddressedPlanSkills.length && (
+                      <ul className="rec-coverage-pills">
+                        {state.unaddressedPlanSkills.map(id => (
+                          <li key={id} className="rec-coverage-pill is-unaddressed">− {skill(id)}</li>
+                        ))}
+                      </ul>
+                    )}
+                    <button type="button" className="button button-secondary" onClick={() => setTab(tabs[3])}>
+                      Browse recommendations <Icon name="arrow" />
+                    </button>
                   </section>
                 )}
                 </>}

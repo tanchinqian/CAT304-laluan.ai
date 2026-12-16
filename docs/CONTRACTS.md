@@ -1,5 +1,9 @@
 # Shared contracts
 
+## Saved plan skill coverage
+
+Workspace responses include `unaddressedPlanSkills: string[] | null`. The list contains current missing skill IDs that no saved plan activity addresses through accepted mappings. Ongoing activities count as planned coverage, while known ineligible activities do not. `null` means there is no current matching analysis or saved plan to evaluate. An empty list means all current gaps have planned coverage. This derived field does not change readiness, credits or saved data.
+
 Checked against the current code on 6 December 2026. These document existing behaviour, not proposed endpoints. Implementations: `services/api/src/{application,domain,store,nlp-mappings}.js`, `services/nlp/main.py`, `apps/web/src/App.tsx`. Propose changes to the integration owner before editing shared contracts.
 
 ## Related-profile discovery extension (6 December 2026)
