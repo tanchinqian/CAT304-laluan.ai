@@ -446,7 +446,12 @@ export function CompletedActivities({ data, courses, activityCompletedAt, activi
     } catch(e) { setError((e as Error).message); }
   }
   function closeQuiz() {
-    const id=quiz?.activityId;setQuiz(null);setSubmitted(false);setAnswer(-1);
+    const id = quiz?.activityId;
+    setQuiz(null);
+    setSubmitted(false);
+    setAnswer(-1);
+    setRetryHeight(undefined);
+    setError('');
     if(id)practiceButtons.current[id]?.focus();
   }
   const completedIds = Object.keys(activities).filter(
@@ -475,11 +480,13 @@ export function CompletedActivities({ data, courses, activityCompletedAt, activi
           <p><strong>You chose:</strong> {quiz.options[answer]}</p>
           <div className="practice-explanation"><h4>Why?</h4><p>{quizResult.explanation}</p></div>
         </div> : <button className="button button-primary" disabled={busy||answer<0||submitted} onClick={() => void checkAnswer()}>Check answer</button>}
-        {quizResult&&<div className="practice-actions">
-          {!quizResult.correct&&<button className="button button-primary" disabled={busy||openingQuiz} onClick={()=>void openQuiz(quiz.activityId, true)}>Try again</button>}
-          {reviewUrl&&<a className="button button-secondary" href={reviewUrl} target="_blank" rel="noreferrer" aria-label="Review learning material (opens in a new tab)">Review learning material</a>}
-          <button className="button button-secondary" onClick={closeQuiz}>Done</button>
-        </div>}
+        <div className="practice-actions">
+          {quizResult&&!quizResult.correct&&<button className="button button-primary" disabled={busy||openingQuiz} onClick={()=>void openQuiz(quiz.activityId, true)}>Try again</button>}
+          {quizResult&&reviewUrl&&<a className="button button-secondary" href={reviewUrl} target="_blank" rel="noreferrer" aria-label="Review learning material (opens in a new tab)">Review learning material</a>}
+          <button type="button" className="button button-secondary" disabled={busy || openingQuiz} onClick={closeQuiz}>
+            {quizResult ? "Done" : "Close"}
+          </button>
+        </div>
       </fieldset>}
 
           {error && <p role="alert">{error}</p>}
