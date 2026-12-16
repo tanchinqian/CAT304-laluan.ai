@@ -357,7 +357,7 @@ app.put(
     const next = D.validateProfile(b.profile, s.profile);
     for(const record of s.academicRecords||[]) {
       if(!D.courseAllowed(record.courseId,next.programme))continue;
-      D.check(record.result!=='passed'||next.courses.includes(record.courseId), `${record.courseId} has a passed result. Update that result before removing its completion.`);
+      D.check(record.result!=='passed'||!s.profile.courses.includes(record.courseId)||next.courses.includes(record.courseId), `${record.courseId} has a passed result. Update that result before removing its completion.`);
       D.check(!['failed','in-progress'].includes(record.result)||!next.courses.includes(record.courseId), `${record.courseId} has a ${record.result} result. Update its result before marking it completed.`);
     }
     const sameGoal = normalizeCareerTitle(next.careerTitle) === normalizeCareerTitle(s.profile.careerTitle);
@@ -583,6 +583,7 @@ app.put(
   }),
 );
 app.put('/api/academic-records', mutation(async (s,b) => {
+  const previousRecords = new Map((s.academicRecords || []).map(record => [record.courseId, record]));
   const records = P.validateRecords(b.records, D.catalog, s.profile.programme, s.academicRecords);
   if(b.selection!==undefined){
     D.check(b.selection&&Array.isArray(b.selection.courses),'Choose valid completed courses.');
@@ -592,11 +593,16 @@ app.put('/api/academic-records', mutation(async (s,b) => {
     s.profile={...s.profile,courses:next.courses,...(next.courseYears===undefined?{}:{courseYears:next.courseYears})};
   }
   const selected = new Set(s.profile.courses);
-  for (const r of records) {
+  const syncRecords = records.filter(record => {
+    const previous = previousRecords.get(record.courseId);
+    return selected.has(record.courseId) || !previous ||
+      previous.result !== record.result || (previous.grade || null) !== record.grade;
+  });
+  for (const r of syncRecords) {
     if (r.result === 'passed') selected.add(r.courseId);
     else if (['failed','in-progress'].includes(r.result) || (r.result === 'unknown' && r.grade)) selected.delete(r.courseId);
   }
-  for(const record of records){if(!Object.hasOwn(s.activities,record.courseId))continue;
+  for(const record of syncRecords){if(!Object.hasOwn(s.activities,record.courseId))continue;
     if(record.result==='passed'){s.activities[record.courseId]='Completed';(s.activityCompletedAt||={})[record.courseId] ||= new Date().toISOString();}
     else if(['failed','in-progress'].includes(record.result) || (record.result === 'unknown' && record.grade)){s.activities[record.courseId]=record.result==='in-progress'?'In Progress':'Pending';delete (s.activityCompletedAt||={})[record.courseId];}
   }

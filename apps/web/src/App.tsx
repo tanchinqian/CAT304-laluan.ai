@@ -602,11 +602,12 @@ export default function App() {
         const cleanedProfileFor = (prof: Profile, recs: AcademicResult[]) => {
           const nonCompleted = new Set(
             recs
-              .filter((r) => ["failed", "in-progress"].includes(r.result))
+              .filter((r) => ["failed", "in-progress"].includes(r.result) || (r.result === "unknown" && r.grade))
               .map((r) => r.courseId),
           );
           const newlyPassed = recs
-            .filter((r) => r.result === "passed" && !state.profile.courses.includes(r.courseId))
+            .filter((r) => r.result === "passed" && !state.profile.courses.includes(r.courseId) &&
+              !state.academicRecords?.some(previous => previous.courseId === r.courseId && previous.result === r.result && previous.grade === r.grade))
             .map((r) => r.courseId);
           const cleanedCourses = [
             ...new Set([
