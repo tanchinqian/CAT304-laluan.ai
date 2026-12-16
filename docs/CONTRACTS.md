@@ -1,5 +1,11 @@
 # Shared contracts
 
+## Synthetic demo courses
+
+The default catalogue includes ten labelled `synthetic: true` courses. They have project-authored outcomes, demo credits and prerequisite links. They do not enter official programme requirements. `creditLedger.demoEarned` and `demoPlanned` report their credits separately. Saved demo activities may contribute to NLP-based skill coverage. See [the demo catalogue guide](../data/synthetic/README.md).
+
+Workspace responses may include `planGeneration: {provider: "gemini", model: string, generatedAt: ISO-8601 timestamp}` for a validated Gemini plan. Local previews and cleared plans have no generation metadata. A failed generation retains the previous plan and its metadata.
+
 ## Saved plan skill coverage
 
 Workspace responses include `unaddressedPlanSkills: string[] | null`. The list contains current missing skill IDs that no saved plan activity addresses through accepted mappings. Ongoing activities count as planned coverage, while known ineligible activities do not. `null` means there is no current matching analysis or saved plan to evaluate. An empty list means all current gaps have planned coverage. This derived field does not change readiness, credits or saved data.

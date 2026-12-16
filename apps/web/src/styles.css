@@ -960,6 +960,15 @@ input[type="radio"] {
   cursor: pointer;
 }
 
+.synthetic-toggle {
+  margin-block: 8px 14px;
+}
+
+.rec-filter-bar .synthetic-toggle {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
 .course-list .check-row {
   padding: 10px 8px;
   margin: 0;
@@ -3396,7 +3405,8 @@ select {
   .toast {
     right: 12px;
     left: 12px;
-    bottom: max(12px, env(safe-area-inset-bottom));
+    top: max(12px, env(safe-area-inset-top));
+    bottom: auto;
     max-width: none;
   }
 
@@ -5032,6 +5042,15 @@ blockquote {
 }
 .rec-coverage .panel-note {
   margin: 0 0 8px;
+}
+.plan-skill-coverage {
+  margin: 12px 0 18px;
+}
+.plan-skill-coverage .panel-note {
+  margin: 0 0 8px;
+}
+.plan-skill-coverage .button {
+  margin-top: 8px;
 }
 .rec-coverage-pills {
   display: flex;

@@ -67,6 +67,8 @@ export type PlanningState = {
   creditLedger?: {
     earned: number;
     planned: number;
+    demoEarned?: number;
+    demoPlanned?: number;
     totalPlanned: number | null;
     unconfirmed: number;
     categories: Record<string, { earned: number }>;
@@ -415,13 +417,22 @@ export function CompletedActivities({ data, courses, activityCompletedAt, activi
   const resultRef=useRef<HTMLDivElement>(null),questionRef=useRef<HTMLFieldSetElement>(null);
   const [retryHeight, setRetryHeight] = useState<number>();
   const practiceButtons=useRef<Record<string,HTMLButtonElement|null>>({});
+  const practiceSession=useRef(0), openingId=useRef<string|null>(null), focusOnClose=useRef<string|null>(null);
   const quizResult=submitted && quiz ? [...(data.quizAttempts||[])].reverse().find(attempt=>attempt.activityId===quiz.activityId && attempt.version===quiz.version && attempt.answer===answer) : undefined;
   const material=quiz?.source || courses.find(course=>course.id===quiz?.activityId)?.url;
   const reviewUrl=material?.startsWith('https://') ? material : undefined;
   useEffect(()=>{if(quizResult)resultRef.current?.focus();},[quizResult?.date]);
   useEffect(()=>{if(quiz && !submitted)questionRef.current?.focus({ preventScroll: true });},[quiz,submitted]);
+  useEffect(()=>{
+    if(!busy && !openingQuiz && focusOnClose.current){
+      practiceButtons.current[focusOnClose.current]?.focus({preventScroll:true});
+      focusOnClose.current=null;
+    }
+  },[busy,openingQuiz,quiz]);
   const [error, setError] = useState('');
   async function openQuiz(id: string, retry = false) {
+    const session=++practiceSession.current;
+    openingId.current=id;
     try {
       setOpeningQuiz(true);
       setError('');
@@ -430,29 +441,39 @@ export function CompletedActivities({ data, courses, activityCompletedAt, activi
         setQuiz(null);
       }
       const nextQuiz = await read('/api/quiz/' + encodeURIComponent(id)) as typeof quiz;
+      if(session!==practiceSession.current)return;
       if (retry) setRetryHeight(questionRef.current?.getBoundingClientRect().height);
       setAnswer(-1);
       setSubmitted(false);
       setQuiz(nextQuiz);
-    } catch(e) { setError((e as Error).message); }
-    finally { setOpeningQuiz(false); }
+    } catch(e) { if(session===practiceSession.current)setError((e as Error).message); }
+    finally { if(session===practiceSession.current)setOpeningQuiz(false); }
   }
   async function checkAnswer() {
     if(!quiz || busy || submitted || answer<0)return;
+    const session=practiceSession.current;
     try {
       setError('');
       const saved=await save('/api/quiz','POST',{id:quiz.activityId,version:quiz.version,answer});
-      if(saved)setSubmitted(true);
-    } catch(e) { setError((e as Error).message); }
+      if(saved && session===practiceSession.current)setSubmitted(true);
+    } catch(e) { if(session===practiceSession.current)setError((e as Error).message); }
   }
   function closeQuiz() {
-    const id = quiz?.activityId;
+    const id = quiz?.activityId || openingId.current;
+    practiceSession.current++;
+    setOpeningQuiz(false);
     setQuiz(null);
     setSubmitted(false);
     setAnswer(-1);
     setRetryHeight(undefined);
     setError('');
-    if(id)practiceButtons.current[id]?.focus();
+    if(id){
+      focusOnClose.current=id;
+      if(!busy && !practiceButtons.current[id]?.disabled){
+        practiceButtons.current[id]?.focus({preventScroll:true});
+        focusOnClose.current=null;
+      }
+    }
   }
   const completedIds = Object.keys(activities).filter(
     id => activities[id] === 'Completed' && activityCompletedAt[id],
@@ -470,7 +491,7 @@ export function CompletedActivities({ data, courses, activityCompletedAt, activi
           {activities[id] === 'Completed' && data.quizAvailable?.includes(id)? <button ref={button=>{practiceButtons.current[id]=button;}} className="button button-secondary" disabled={busy||openingQuiz} aria-label={`Quick practice for ${name}`} onClick={() => void openQuiz(id)}>Quick practice</button>:<p>No reviewed practice questions yet.</p>}
         </div>;
       })}
-      {openingQuiz&&!quiz&&<p role="status">Opening practice…</p>}
+      {openingQuiz&&!quiz&&<p role="status">Opening practice… <button className="button button-secondary" onClick={closeQuiz}>Cancel</button></p>}
       {quiz&&<fieldset ref={questionRef} tabIndex={-1} style={{ minHeight: retryHeight }} className={`practice-question ${quizResult ? quizResult.correct?'is-correct':'is-incorrect':''}`}>
         <legend>Quick practice · {courses.find(course=>course.id===quiz.activityId)?.name||quiz.activityId}</legend>
         <p>{quiz.question}</p>
@@ -483,7 +504,7 @@ export function CompletedActivities({ data, courses, activityCompletedAt, activi
         <div className="practice-actions">
           {quizResult&&!quizResult.correct&&<button className="button button-primary" disabled={busy||openingQuiz} onClick={()=>void openQuiz(quiz.activityId, true)}>Try again</button>}
           {quizResult&&reviewUrl&&<a className="button button-secondary" href={reviewUrl} target="_blank" rel="noreferrer" aria-label="Review learning material (opens in a new tab)">Review learning material</a>}
-          <button type="button" className="button button-secondary" disabled={busy || openingQuiz} onClick={closeQuiz}>
+          <button type="button" className="button button-secondary" onClick={closeQuiz}>
             {quizResult ? "Done" : "Close"}
           </button>
         </div>

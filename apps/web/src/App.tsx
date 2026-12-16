@@ -59,6 +59,7 @@ type Item = {
   prerequisiteStatus?: string;
   durationHours?: number|null;
   credits?: number;
+  synthetic?: boolean;
   kind?: string;
   mappingStatus?: string;
   addressed?: string[];
@@ -174,6 +175,7 @@ type Workspace = PlanningState & {
   recommendations: Item[];
   ongoingPlanOptions?: Item[];
   unaddressedPlanSkills?: string[] | null;
+  planGeneration?: { provider: "gemini"; model: string; generatedAt: string };
   activityChecks: Record<string, Conflict[]>;
   plan: {
     id: string;
@@ -373,6 +375,7 @@ export default function App() {
     window.matchMedia("(max-width: 760px)").matches ? "list" : "week",
   );
   const [resourceSearch, setResourceSearch] = useState("");
+  const [includeSynthetic, setIncludeSynthetic] = useState(false);
   const [resourceType, setResourceType] = useState("all");
   const [resourceSkill, setResourceSkill] = useState("");
   const [resourceSchedule, setResourceSchedule] = useState("all");
@@ -806,12 +809,15 @@ export default function App() {
       .map((r) => r.courseId),
   );
   const courseOptions = (catalog?.courses || [])
+    .filter(x => !x.synthetic || includeSynthetic || profile.courses.includes(x.id))
     .filter(
       (x) =>
         !catalog?.programmes?.length ||
         x.programmeIds?.includes(profile.programme),
     )
     .filter((x) => {
+      if (x.synthetic) return x.planningEvidence?.some(e => e.programmeId === profile.programme &&
+        e.suggestedSemesters.some(s => s.year === selectedYearNum)) || failedPrevCompulsoryIds.has(x.id);
       const codeYear = courseCodeYear(x.id);
       if (codeYear === null) return true;
       const category = programme?.requirements.find((r) => r.courseId === x.id)?.category;
@@ -930,7 +936,7 @@ export default function App() {
   ).length;
   const goal =
     state?.weeklyGoal?.weekStart === thisWeek ? state.weeklyGoal : null;
-  const recommendations = (state?.recommendations || []).filter(
+  const recommendations = (state?.recommendations || []).filter(x => !x.synthetic || includeSynthetic || selected.includes(x.id)).filter(
     (x) =>
       `${x.id} ${x.name} ${x.provider || ""}`
         .toLowerCase()
@@ -946,6 +952,14 @@ export default function App() {
             : x.kind === "course" &&
             x.conflicts?.some((c) => c.status === "No conflict detected"))),
   );
+  const syntheticToggle = catalog?.courses.some(x => x.synthetic) && (
+    <label className="check-row synthetic-toggle">
+      <input type="checkbox" checked={includeSynthetic} onChange={event => setIncludeSynthetic(event.target.checked)} />
+      Include synthetic demo courses
+    </label>
+  );
+  const hasSavedSynthetic = catalog?.courses.some(x => x.synthetic &&
+    (state?.profile.courses.includes(x.id) || Object.hasOwn(state?.activities || {}, x.id)));
   const planIds = state?.activitySummary?.ids || Object.keys(state?.activities || {});
   const planCompleted=state?.activitySummary?.completed ?? planIds.filter(id=>state?.activities[id]==='Completed').length;
   const completedPlanCourses = new Set(state?.completedCourseIds || state?.profile.courses || []);
@@ -2437,7 +2451,8 @@ export default function App() {
                               setProfile({
                                 ...changeCourses(
                                   profile.courses.filter((id) =>
-                                    allowed.some((r) => r.courseId === id),
+                                    allowed.some((r) => r.courseId === id) ||
+                                    catalog.courses.some(c => c.id === id && c.synthetic && c.programmeIds?.includes(programmeId)),
                                   ),
                                 ),
                                 programme: programmeId,
@@ -2613,6 +2628,11 @@ export default function App() {
                         </dd>
                       </div>
                     </dl>
+                    {!!(state.creditLedger?.demoEarned || state.creditLedger?.demoPlanned) && (
+                      <p className="panel-note">Synthetic demo credits · {state.creditLedger.demoEarned || 0} passed · {state.creditLedger.demoPlanned || 0} planned. Excluded from USM credits.</p>
+                    )}
+                    {syntheticToggle}
+                    {(includeSynthetic || hasSavedSynthetic) && <p className="panel-note">SYN courses are fictional examples. Saved demo work remains visible and may contribute to skill analysis when this option is off. Demo credits are excluded from USM credits.</p>}
                     {!!catalog.programmes?.length && !profile.programme && (
                       <p className="inline-warning">
                         Select your programme to see its courses.
@@ -2710,7 +2730,7 @@ export default function App() {
                                           "field-elective",
                                           "field elective",
                                         )}{" "}
-                                      · {x.credits} credits
+                                      · {x.credits} {x.synthetic ? "demo credits" : "credits"}
                                     </small>
                                   )}
                                 </span>
@@ -3506,6 +3526,8 @@ export default function App() {
                   className="rec-filter-bar"
                   aria-label="Recommendation filters"
                 >
+                  {syntheticToggle}
+                  {(includeSynthetic || hasSavedSynthetic) && <p className="panel-note">Synthetic courses use fictional credits and prerequisites. Saved demo learning may contribute to skill analysis.</p>}
                   <label>
                     Search learning
                     <div className="search-field">
@@ -3780,6 +3802,11 @@ export default function App() {
                 <section className="panel plan-toolbar">
                   <div>
                     <span className="badge">{planStatus}</span>
+                    {state.planGeneration && (
+                      <p className="panel-note">
+                        Generated by Gemini · {state.planGeneration.model} · {dateLabel(state.planGeneration.generatedAt, true)}
+                      </p>
+                    )}
                     {planNeedsRefresh && (
                       <p className="inline-warning" role="status">
                         {a
@@ -3844,31 +3871,6 @@ export default function App() {
                     </p>
                   </section>
                 )}
-                {a && state.unaddressedPlanSkills != null && (
-                  <section className="panel" aria-label="Saved plan skill coverage">
-                    <div className="panel-heading">
-                      <h2>{state.unaddressedPlanSkills.length
-                        ? "Skills not addressed by this plan"
-                        : "All current gaps are addressed by this plan"}</h2>
-                    </div>
-                    <p className="panel-note">
-                      {state.unaddressedPlanSkills.length
-                        ? "Your saved activities do not cover these skills yet. Add relevant learning in Recommendations."
-                        : "Your saved activities include learning for each current skill gap."}{" "}
-                      Planned learning does not increase readiness until completed.
-                    </p>
-                    {!!state.unaddressedPlanSkills.length && (
-                      <ul className="rec-coverage-pills">
-                        {state.unaddressedPlanSkills.map(id => (
-                          <li key={id} className="rec-coverage-pill is-unaddressed">− {skill(id)}</li>
-                        ))}
-                      </ul>
-                    )}
-                    <button type="button" className="button button-secondary" onClick={() => setTab(tabs[3])}>
-                      Browse recommendations <Icon name="arrow" />
-                    </button>
-                  </section>
-                )}
                 </>}
                 {!planIds.length && !activeAcademicRecordIds.length ? (
                   <section className="panel empty-state sketch-host">
@@ -3914,10 +3916,27 @@ export default function App() {
                       Completion is self-reported. Only accepted skill mappings
                       contribute to readiness.
                     </p>
+                    {a && state.unaddressedPlanSkills != null && (
+                      <div className="plan-skill-coverage" role="region" aria-label="Saved plan skill coverage">
+                        {state.unaddressedPlanSkills.length ? (
+                          <>
+                            <p className="panel-note">Skills not yet addressed by saved activities</p>
+                            <ul className="rec-coverage-pills">
+                              {state.unaddressedPlanSkills.map(id => (
+                                <li key={id} className="rec-coverage-pill is-unaddressed">− {skill(id)}</li>
+                              ))}
+                            </ul>
+                            <button type="button" className="button button-quiet" onClick={() => setTab(tabs[3])}>
+                              Browse recommendations <Icon name="arrow" />
+                            </button>
+                          </>
+                        ) : <p className="panel-note">All current skill gaps have saved learning planned.</p>}
+                      </div>
+                    )}
                     <LearningPlanTracks
                       university={trackItems.filter(x => x.kind === "course").map(x => ({
                         item: x,
-                        category: courseCategories[savedProgramme?.requirements.find(r => r.courseId === x.id)?.category || ""] || "Other USM courses",
+                        category: x.synthetic ? "Synthetic demo courses" : courseCategories[savedProgramme?.requirements.find(r => r.courseId === x.id)?.category || ""] || "Other USM courses",
                       }))}
                       external={trackItems.filter(x => x.kind === "external").map(x => ({
                         ...x,
@@ -3968,7 +3987,7 @@ export default function App() {
                                 <div className="plan-activity-meta">
                                   {!isExternal && x.credits != null && (
                                     <span className="badge">
-                                      {x.credits} credits · {x.credits * 40} h SLT
+                                      {x.credits} {x.synthetic ? "demo credits" : "credits"} · {x.credits * 40} h SLT
                                     </span>
                                   )}
                                   {isExternal && x.durationHours != null && (

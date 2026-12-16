@@ -461,3 +461,45 @@ Owner: local integration reviewer / `codex/hz-first-integration`. Adapt Elson `6
 Owner / branch: local integration reviewer / `codex/hz-first-integration`. Adapted `6e8494f` with `2bcef95` using the effective career, current NLP mappings and the saved activity set. Added a derived nullable workspace field and a Learning Plan panel with missing-skill pills and a Recommendations link. Known ineligible activities do not contribute. No stored records, readiness scores, credits or dependencies change.
 
 Checks: `npm.cmd test` passed 49, skipped 1 optional HTTP test; `npm.cmd run build:web` passed. `node scripts/verify-current-planning.cjs` passed six desktop/mobile fixture checks including the new saved-coverage display. The browser fixture used disposable local storage and mocked NLP, with Firebase, PostgreSQL and Gemini not exercised. Live provider and deployment checks remain outstanding. Coordinate the additive response field with API/UI owners.
+
+## Learning activities coverage placement — in progress
+
+Owner / branch: local integration reviewer / `codex/hz-first-integration`. Move the saved-plan gap pills into Learning activities. Preserve the existing coverage calculation and navigation. Verification pending.
+
+Learning activities coverage placement verified. The saved-plan gap pills now sit inside Learning activities below its description, with a Recommendations link when gaps remain. The separate panel was removed. Web build and six desktop/mobile fixture checks passed. No API or stored data changes. Browser checks used mocked NLP and disposable local storage; live providers were not exercised.
+
+## Revision-safe Gemini planning — in progress
+
+Owner / branch: local integration reviewer / `codex/hz-first-integration`. Adapt `3ab6a92` and `a35eeb5` for Gemini-only planning. Proposed change keeps provider work outside the student-state transaction and rechecks the revision before saving. Preserve the in-progress Learning activities layout changes. No provider, schema or dependency changes. Verification pending.
+
+Revision-safe Gemini planning verified. `/api/plan`, `/api/analyze` and career retrieval prepare drafts outside the student transaction and recheck the revision when saving. A concurrent save causes HTTP 409 and preserves the newer workspace and prior plan. Gemini remains the only AI provider. The existing Learning activities pill placement was preserved.
+
+Checks: 50 Node tests passed, 1 optional HTTP test skipped, and the web build passed. The new concurrency test used a mocked Gemini response and disposable local storage. Live PostgreSQL, Firebase and Gemini were not exercised. No API response or dependency changes.
+
+## Gemini plan provenance — in progress
+
+Owner / branch: local integration reviewer / `codex/hz-first-integration`. Adapt `8660d86` and the provenance cleanup from `a8a0d7d`. Proposed additive optional `planGeneration` metadata contains provider, model and generation timestamp. Clear it with the associated plan, retain it on failed generation, and preserve current UI work. Verification pending.
+
+Gemini plan provenance verified. Validated plans record and display the Gemini model and generation date. Local previews, reset and cleared plans remove the metadata. Failed generation retains the previous plan and metadata. Legacy workspaces without metadata remain supported.
+
+Checks: 50 Node tests passed, 1 optional HTTP test skipped, web build passed, and six desktop/mobile fixture checks passed including attribution display. Gemini and NLP were mocked for checks. Live Firebase, PostgreSQL and Gemini were not exercised. The optional workspace field is documented in `docs/CONTRACTS.md`.
+
+## Synthetic demo courses — in progress
+
+Owner / branch: local integration reviewer / `codex/hz-first-integration`. Adapt `f96e6d0` and `995bf73` synthetic catalogue support. Label all ten examples, keep official requirements and credit totals unchanged, retain saved demo work when options are hidden, and preserve current strict completion-year policy. Verification pending.
+
+Synthetic demo courses verified. Added ten labelled examples to the runtime catalogue with optional UI visibility, separate demo credit totals, prerequisite checks and NLP-derived matching. Saved demo work remains accessible with the toggle off. Official programme requirements and credit totals are unchanged. Strict completion-year behaviour was preserved. Restart the API and rerun Analysis to refresh the catalogue fingerprint.
+
+Checks: 52 Node tests passed, 1 optional HTTP test skipped, 4 Python catalogue tests passed, web build passed, and eight desktop/mobile fixture checks passed. Browser checks used mocked NLP and disposable local storage. Live Gemini, Firebase and PostgreSQL were not exercised. The runtime adds the examples to NLP matching even when the UI toggle is off, so the first analysis may take longer. See data/synthetic/README.md.
+
+## Demo toggle spacing
+
+Local integration reviewer / codex/hz-first-integration. Added spacing below the Academic Profile demo toggle and kept the Recommendations toggle on its own row. Web build and 52 Node tests passed, 1 optional test skipped. Browser fixture could not start because listening on 127.0.0.1:5173 was denied. No data or contract changes.
+
+## Final Elson P2 integration — in progress
+
+Local integration reviewer / codex/hz-first-integration. Compare a8a0d7d with current code. Preserve existing coverage, provenance, CI and layout. Adapt practice request cancellation and focus handling where missing. No shared API or dependency changes proposed.
+
+Final P2 integration verified. Existing assessment-profile, eligibility, ongoing coverage, provenance and CI changes were retained. Adapted practice cancellation to ignore late responses and restore focus, allowed closing during saves, and moved mobile notifications away from bottom controls. The browser fixture now reserves an available port and checks delayed/failed practice requests.
+
+Checks: 52 Node tests passed, 1 optional test skipped, web build passed, and 8 Chrome fixture checks passed at 1365px and 390px. One earlier browser run timed out saving a selection; the full rerun passed. NLP was mocked and storage disposable. Live Firebase, PostgreSQL and Gemini were not exercised. No API or dependency changes.

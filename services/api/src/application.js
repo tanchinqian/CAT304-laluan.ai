@@ -82,6 +82,11 @@ function view(s) {
   if (role?.source && (!s.nlpMappings || s.analysis?.mappingVersion !== s.nlpMappings.version || s.nlpMappings.inputVersion !== require("./nlp-mappings").inputVersion(role))) {
     s = { ...s, analysis: null, plan: [], analysisStatus: "Run Analysis to calculate your skills through NLP." };
   }
+  // Older workspaces may retain metadata after their plan was cleared.
+  if (!s.plan.length && s.planGeneration) {
+    s = { ...s };
+    delete s.planGeneration;
+  }
   const planningOptions = D.recommendations(s, { includeInProgress: true });
   const isOngoing = item => P.activityStatus(s, item.id) === "In Progress";
   return {
@@ -177,6 +182,7 @@ async function generate(s, mode) {
   );
   if (!s.analysis.missing.length) {
     s.plan = [];
+    delete s.planGeneration;
     s.planNeedsUpdate = false;
     s.planStatus = "No gap-based plan needed";
     return;
@@ -184,6 +190,7 @@ async function generate(s, mode) {
   if (mode === "local") {
     s.planNeedsUpdate=false;
     s.plan = D.localPlan(s, eligible);
+    delete s.planGeneration;
     s.planStatus = s.plan.length
       ? "Local preview (not Gemini)"
       : "No eligible activities; review prerequisites";
@@ -206,6 +213,7 @@ async function generate(s, mode) {
   );
   if (!options.length) {
     s.plan = [];
+    delete s.planGeneration;
     s.planNeedsUpdate = false;
     s.planStatus = "No matching resources available";
     return;
@@ -280,6 +288,7 @@ async function generate(s, mode) {
       s.planNeedsUpdate=false;
       s.plan = next;
       s.planCareerId = D.careerIdFor(s.profile);
+      s.planGeneration = { provider: "gemini", model, generatedAt: new Date().toISOString() };
       s.planStatus = "Gemini plan — validated";
       return;
     } catch {
@@ -337,9 +346,30 @@ function mutation(fn) {
     const s = await store.update(q.uid, q.body?.revision, async (s) => {
       Object.assign(s, D.reconcileCatalogue(s));
       await fn(s, q.body);
+      if (!s.plan.length) delete s.planGeneration;
       s.updatedAt = new Date().toISOString();
     });
     r.json(view(s));
+  };
+}
+// Prepare slow provider work without holding the student row lock. The store
+// checks the original revision again when committing the prepared draft.
+function preparedMutation(fn) {
+  return async (q, r) => {
+    const revision = q.body?.revision;
+    const current = await store.read(q.uid);
+    if (current.revision !== revision)
+      throw Object.assign(new Error("Saved data changed. Reload your workspace before saving again."), { status: 409 });
+    const draft = D.reconcileCatalogue(structuredClone(current));
+    await fn(draft, q.body);
+    if (!draft.plan.length) delete draft.planGeneration;
+    draft.updatedAt = new Date().toISOString();
+    const saved = await store.update(q.uid, revision, async state => {
+      for (const key of Object.keys(state))
+        if (!Object.hasOwn(draft, key)) delete state[key];
+      Object.assign(state, draft);
+    });
+    r.json(view(saved));
   };
 }
 app.get("/api/catalogue", (_q, r) => r.json(D.catalog));
@@ -441,7 +471,7 @@ app.post("/api/career/comparison", mutation(async (s, b) => {
 }));
 app.post(
   "/api/analyze",
-  mutation(async (s, b) => {
+  preparedMutation(async (s, b) => {
     await reviewedWorkspace(s);
     D.check(
       !s.catalogueChanged,
@@ -473,7 +503,7 @@ app.post(
     const result = existing ? null : await careerRetrieval.retrieveCustomCareer(title, D.catalog.skills, { sourceCode: q.body?.sourceCode });
     if (result && !result.ok && !["needs_confirmation", "no_source_found"].includes(result.reason))
       throw Object.assign(new Error(result.error), { status: result.reason === "invalid_title" ? 400 : 503 });
-    return mutation(async s => {
+    return preparedMutation(async s => {
       s.careerRetrievalQuery = title;
       if (existing) {
         s.careerRetrievalOutcome = "matched_catalogue";
@@ -652,7 +682,7 @@ app.post('/api/quiz', mutation(async (s,b) => {
 }));
 app.post(
   "/api/plan",
-  mutation(async (s, b) => {
+  preparedMutation(async (s, b) => {
     D.check(["local", "gemini"].includes(b.mode), "Select a plan generator.");
     const savedRecommendationsOnly = b.savedRecommendationsOnly === true;
     await generate(s, b.mode);

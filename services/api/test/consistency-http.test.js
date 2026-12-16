@@ -55,6 +55,10 @@ test('completion and result changes reuse saved mappings, preserve the roadmap a
   await req('/api/activities',{ids:[]},'PUT');assert.equal(s.plan.length,0);assert.equal(s.activitySummary.total,0);assert.equal(s.roadmap.status,'empty');
   await req('/api/planning',{planning:{weeks:4,otherCredits:0,blocks:[],estimates:{},timetableConfirmed:true}},'PUT');
   await req('/api/timetable',{semester:s.semester,timetable:[{course:'CCA202',group:'A',day:'Monday',start:'09:00',end:'10:00'}]},'PUT');assert.equal(s.planning.timetableConfirmed,false);
+  await store.update(uid, s.revision, async draft => {
+    draft.planGeneration = { provider: 'gemini', model: 'legacy-fixture', generatedAt: '2026-12-01T00:00:00.000Z' };
+  });
+  await req('/api/workspace');
   const beforeReset=await store.read(uid);
   const stale=await realFetch(base+'/api/profile/reset',{method:'POST',headers:{'Content-Type':'application/json','x-dev-session':id},body:JSON.stringify({revision:s.revision-1})});assert.equal(stale.status,409);assert.deepEqual((await store.read(uid)).profile,beforeReset.profile);
   await req('/api/profile/reset', {}, 'POST');

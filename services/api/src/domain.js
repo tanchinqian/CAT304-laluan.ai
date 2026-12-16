@@ -19,6 +19,7 @@ if (!process.env.CATALOGUE_PATH) {
     course.planningEvidence = inventory.filter(r => r.courseId === course.id).map(r => ({programmeId:r.programmeId,totalSLTHours:r.derivedTotalSLTHours,source:r.workloadSource,suggestedSemesters:r.studyPlanEntries.map(e=>({year:e.suggestedYear,semester:e.suggestedSemester,source:e.source})),prerequisiteStatus:r.prerequisiteStatus,enforceable:false}));
     course.prerequisiteCandidates = prereqCandidates.filter(r => r.successorId === course.id).map(r => ({programmeId:r.programmeId,predecessorId:r.predecessorId,gradeAsPrinted:r.gradeAsPrinted,relationshipAsPrinted:r.relationshipAsPrinted,source:r.source,reviewStatus:r.reviewStatus,enforceable:false}));
   }
+  require('./synthetic-catalogue').addSyntheticCourses(catalog);
 }
 const items = [
   ...catalog.courses.map((x) => ({ ...x, kind: "course" })),
@@ -69,6 +70,7 @@ for (const p of catalog.programmes || []) {
 }
 function courseAllowed(id, programme) {
   if (!catalog.programmes?.length) return true;
+  if (catalog.courses.some(course => course.id === id && course.synthetic && course.programmeIds.includes(programme))) return true;
   return !!catalog.programmes
     .find((p) => p.id === programme)
     ?.requirements.some((r) => r.courseId === id);
