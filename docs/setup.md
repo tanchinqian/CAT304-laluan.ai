@@ -10,7 +10,7 @@ With `AUTH_REQUIRED=false` and blank `DATABASE_URL`, the browser creates a devel
 
 ## NLP and local model (no API key)
 
-Run `npm run dev` from the repository root to start the web app, API and NLP together. The launcher reuses a healthy NLP service at the configured address. Set `NLP_PORT` to override the local NLP port for the launcher and API. Use `npm run dev:nlp` to start NLP on its own. On macOS or Linux, create the project’s `.venv` and install the dependencies first if needed:
+Run `npm run dev` from the repository root to start the web app, API and NLP together. The launcher waits for NLP to report readiness before starting the web app and API. It reuses a compatible NLP service at the configured address. If another service occupies the NLP port, startup reports the conflict and leaves that service running. Set `NLP_PORT` to override the local NLP port for the launcher and API. Use `npm run dev:nlp` to start NLP on its own. On macOS or Linux, create the project’s `.venv` and install the dependencies first if needed:
 
 ```sh
 python3 -m venv .venv
