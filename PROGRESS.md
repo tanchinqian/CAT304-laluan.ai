@@ -449,3 +449,5 @@ Task / human owner / branch: start NLP alongside local development and recover c
 - Browser CI verification: Playwright Chromium on Windows passed all six scenarios at 1365px and 390px before enabling the workflow. The fixture uses file-backed test workspaces and mocked NLP. The macOS and Linux jobs have not run locally.
 - Owner A, codex/hz-first-integration. Adapt the NLP readiness gate from 995bf73 without importing catalogue or academic changes.
 - NLP readiness verification: real NLP fresh startup reported ready before API startup, a foreign listener produced a clear error and stayed running, and reused NLP stayed healthy after the app stopped. Tested on isolated Windows ports with file-backed API and auth disabled. 48 API tests passed, 1 skipped.
+- Owner A, codex/hz-first-integration. Adapt the in-progress coverage preview from a8a0d7d without returning ongoing activities to Recommendations.
+- In-progress coverage verified in Chromium at 1365px and 390px: after saving and starting Git, it disappears from new Recommendations while Version control stays green and readiness stays unchanged. 48 API tests passed, 1 skipped. Web build passed.

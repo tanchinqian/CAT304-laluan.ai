@@ -82,10 +82,13 @@ function view(s) {
   if (role?.source && (!s.nlpMappings || s.analysis?.mappingVersion !== s.nlpMappings.version || s.nlpMappings.inputVersion !== require("./nlp-mappings").inputVersion(role))) {
     s = { ...s, analysis: null, plan: [], analysisStatus: "Run Analysis to calculate your skills through NLP." };
   }
+  const planningOptions = D.recommendations(s, { includeInProgress: true });
+  const isOngoing = item => P.activityStatus(s, item.id) === "In Progress";
   return {
     ...s,
     activities:Object.fromEntries(Object.keys(s.activities).map(id=>[id,P.activityStatus(s,id)])),
-    recommendations: D.recommendations(s),
+    recommendations: planningOptions.filter(item => !isOngoing(item)),
+    ongoingPlanOptions: planningOptions.filter(item => isOngoing(item) && Object.hasOwn(s.activities, item.id)),
     timetableCourses:D.items.filter(item=>item.kind==='course' && (P.activityIds(s, D.catalog).includes(item.id) || D.recommendations(s).some(r=>r.id===item.id) || item.planningEvidence?.some(e=>e.programmeId===s.profile.programme && e.suggestedSemesters.some(t=>String(t.year)===s.profile.year)))).map(item=>({...item,conflicts:D.conflicts(item,s)})),
     creditLedger: P.credits(s, D.catalog),
     activitySummary:P.summary(s, D.catalog),

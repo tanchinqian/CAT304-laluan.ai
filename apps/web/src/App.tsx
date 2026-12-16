@@ -172,6 +172,7 @@ type Workspace = PlanningState & {
     note: string;
   } | null;
   recommendations: Item[];
+  ongoingPlanOptions?: Item[];
   activityChecks: Record<string, Conflict[]>;
   plan: {
     id: string;
@@ -978,7 +979,7 @@ export default function App() {
   const preview = selectionPreview(
     a && a.careerId === effectiveCareerId ? a.missing : null,
     selected.filter(id => state?.activities[id] !== "Completed"),
-    state?.recommendations || [],
+    [...(state?.recommendations || []), ...(state?.ongoingPlanOptions || [])],
   );
   const unavailableSelectionCount = selected.filter(id => !item(id)).length;
   const planNeedsRefresh = !!state && (
@@ -3591,7 +3592,7 @@ export default function App() {
                     )}
                   </section>
                 )}
-                {recommendations.length > 0 && (() => {
+                {(recommendations.length > 0 || (preview?.activityCount ?? 0) > 0) && (() => {
                   const visibleRecs = recommendations.filter((x) => {
                     if (recTab === "courses") return x.kind === "course";
                     if (recTab === "selected") return selected.includes(x.id);

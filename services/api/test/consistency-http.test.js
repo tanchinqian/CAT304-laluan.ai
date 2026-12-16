@@ -21,6 +21,7 @@ test('completion and result changes reuse saved mappings, preserve the roadmap a
   const plan=structuredClone(s.plan),score=s.analysis.score;
   await req('/api/activity',{id:'MS-RELATIONAL-CONCEPTS',status:'In Progress'});
   assert.ok(!s.recommendations.some(row => row.id === 'MS-RELATIONAL-CONCEPTS'));
+  assert.ok(s.ongoingPlanOptions.some(row => row.id === 'MS-RELATIONAL-CONCEPTS' && row.addressed.includes('database-management')));
   await req('/api/plan', { mode: 'local', savedRecommendationsOnly: true }, 'POST');
   assert.equal(s.activities['MS-RELATIONAL-CONCEPTS'], 'In Progress');
   assert.equal(s.plan[0].id, 'MS-RELATIONAL-CONCEPTS');

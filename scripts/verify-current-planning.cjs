@@ -40,7 +40,7 @@ async function checkCoverage({ page, nav, session, webUrl, base }) {
     const r=await realFetch(base+'/api/workspace',{headers:{'x-dev-session':session}});
     const body=await r.json();
     body.analysis={careerId:'software',score:25,missing:['version-control','database-management'],covered:[],sources:{}};
-    body.recommendations=candidates;
+    body.recommendations=body.activities["MS-GIT-INTRO"] === "In Progress" ? [] : candidates;
     await route.fulfill({json:body,headers:{'access-control-allow-origin':webUrl}});
   });
   await page.goto(webUrl,{waitUntil:'domcontentloaded'});
@@ -64,6 +64,15 @@ async function checkCoverage({ page, nav, session, webUrl, base }) {
   await expect.poll(async()=>Object.keys((await store.read(identity)).activities)).toEqual(['MS-GIT-INTRO']);
   await nav('Learning Plan');
   await expect(page.getByRole('heading',{name:'Learning activities'})).toBeVisible();
+  await page.getByRole('region', { name: 'External learning' }).getByRole('button', { name: 'List', exact: true }).click();
+  await page.getByLabel(/Status for MS-GIT-INTRO/).selectOption('In Progress');
+  await expect.poll(async () => (await store.read(identity)).activities['MS-GIT-INTRO']).toBe('In Progress');
+  await page.reload();
+  await nav('Recommendations');
+  await expect(page.getByRole('checkbox',{name:/Eligible Git|Introduction to Git/})).toHaveCount(0);
+  await expect(preview.locator('.is-addressed')).toHaveText(/Version control/);
+  const ongoing = await store.read(identity);
+  assert.equal(ongoing.analysis.score, initial.analysis.score);
 }
 
 async function checkPractice({ page, nav, session, webUrl, base }) {
