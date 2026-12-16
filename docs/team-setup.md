@@ -179,25 +179,15 @@ You can leave both Gemini variables blank and use **Preview without AI**. This p
 
 After pulling the source-verification changes, restart the frontend/API launcher. It creates the two career-profile cache tables and immutable-version guard automatically; do not delete or recreate the PostgreSQL volume. **Find official career profile** uses eMASCO, validates source evidence and saves a shared draft. An authorised teammate must review/approve it with the [review CLI](CAREER_RETRIEVAL.md#review-and-refresh-commands) before custom NLP suggestions can run. Custom aggregate scoring remains separate work.
 
-Keep Docker Desktop and the database running. Open two PowerShell terminals in the repository root.
-
-**Terminal 1 — NLP service:**
-
-```powershell
-.venv\Scripts\python.exe -m uvicorn main:app --app-dir services/nlp --host 127.0.0.1 --port 8000
-```
-
-Wait for `Application startup complete`.
-
-**Terminal 2 — frontend and API:**
+Keep Docker Desktop and the database running. From the repository root, start the frontend, API and NLP together.
 
 ```powershell
 npm.cmd run dev
 ```
 
-Open **http://localhost:5173**. Both terminals must remain running. The expected ports are frontend 5173, API 4000, NLP 8000 and PostgreSQL 5432.
+Open **http://localhost:5173**. The default ports are frontend 5173, API 4000, NLP 8000 and PostgreSQL 5432. The launcher reuses an NLP service that passes its health check. Use `npm.cmd run dev:nlp` to run NLP separately if needed.
 
-After editing `.env`, press Ctrl+C in the relevant terminals and restart the services. The combined launcher uses a fixed frontend port and reports a startup error if an earlier server still occupies it.
+After editing the environment, restart the affected services. If a development port is occupied, use `WEB_PORT`, `API_PORT` or `NLP_PORT` to choose another port and update the relevant URLs or allowed origin.
 
 ## 10. Confirm setup with these checks
 

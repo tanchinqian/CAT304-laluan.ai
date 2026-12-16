@@ -52,19 +52,13 @@ docker compose up -d db
 docker compose ps db
 ```
 
-Terminal 1, keep NLP running:
-
-```powershell
-.\.venv\Scripts\python.exe -m uvicorn main:app --app-dir services/nlp --host 127.0.0.1 --port 8000
-```
-
-Terminal 2, keep the frontend and main API running:
+Start the web app, API and NLP together:
 
 ```powershell
 npm.cmd run dev
 ```
 
-Open **http://localhost:5173**. `dev` starts Vite (5173) and Express (4000), not Python (8000) or PostgreSQL (5432). The NLP model downloads on first start unless `SENTENCE_TRANSFORMER_MODEL` points to an installed model folder. A CPU is sufficient. Wait for startup and check:
+Open **http://localhost:5173**. The default ports are 5173 for Vite, 4000 for Express and 8000 for NLP. Start PostgreSQL separately when using it. The launcher reuses an NLP service that passes its health check. The NLP model downloads on first start unless `SENTENCE_TRANSFORMER_MODEL` points to an installed model folder. A CPU is sufficient. Wait for startup and check:
 
 ```powershell
 Invoke-RestMethod http://127.0.0.1:4000/api/health
