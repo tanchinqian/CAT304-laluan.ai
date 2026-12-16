@@ -241,10 +241,6 @@ export default function LearningPlanning({
               My saved timetable includes all current commitments ({activeClasses.length}{' '}
               {activeClasses.length === 1 ? 'class' : 'classes'} synced).
             </label>
-            <p className="panel-note">
-              Enter available study time outside your saved classes. Study blocks are checked live against your shared
-              semester timetable to prevent clashes with university classes and external courses.
-            </p>
             {planning.blocks.map((b, i) => {
               const hrs = durationHours(b.start, b.end);
               const clash = blockClashes[i];

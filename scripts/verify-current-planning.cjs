@@ -46,6 +46,13 @@ async function checkCoverage({ page, nav, session, webUrl, base }) {
     await route.fulfill({json:body,headers:{'access-control-allow-origin':webUrl}});
   });
   await page.goto(webUrl,{waitUntil:'domcontentloaded'});
+  await nav('Skill-Gap Analysis');
+  const skillList=page.locator('.skill-list-panel'), summary=page.getByRole('heading',{name:'Coverage summary'}).locator('..').locator('..');
+  await expect(skillList).toBeVisible();
+  await expect(summary).toBeVisible();
+  const listBox=await skillList.boundingBox(), summaryBox=await summary.boundingBox();
+  if(!listBox || !summaryBox) throw Error('Missing analysis panels');
+  if((await page.evaluate(()=>innerWidth))>1020 && Math.abs(listBox.y-summaryBox.y)>1) throw Error('Analysis panels are misaligned');
   await nav('Recommendations');
   await page.getByRole('checkbox',{name:/Eligible Git/}).check();
   const preview=page.getByRole('region',{name:'Selection coverage preview'});
@@ -189,10 +196,50 @@ async function checkSynthetic({ page, nav, session, webUrl }) {
   await page.getByRole('button', { name: 'Save profile', exact: true }).click();
   await expect.poll(async () => (await store.read('dev:' + session)).profile.courses.includes('SYN-WEB201')).toBe(true);
   await toggle.uncheck();
-  await expect(page.getByText(/Saved demo work remains visible/)).toBeVisible();
+  await expect(page.locator('[aria-label="Selected completed courses"]').getByText('SYN-WEB201', { exact: true })).toBeVisible();
   await nav('Learning Plan');
   await nav('Recommendations');
   await expect(page.getByRole('checkbox', { name: 'Include synthetic demo courses' })).not.toBeChecked();
+}
+
+async function checkPageSpacing({ page, nav, session, webUrl }) {
+  const identity = 'dev:' + session;
+  await store.update(identity, (await store.read(identity)).revision, async state => {
+    state.profile.careerId = 'software';
+    const role = D.catalog.careers.find(item => item.id === 'software');
+    state.nlpMappings = { careerId: role.id, version: 'spacing-fixture', inputVersion: inputVersion(role), courses: {} };
+    state.analysis = D.coverage(state);
+  });
+  await page.goto(webUrl, { waitUntil: 'domcontentloaded' });
+  for (const name of ['Overview & progress', 'Academic Profile', 'Skill-Gap Analysis', 'Recommendations', 'Learning Plan']) {
+    if (name !== 'Overview & progress') await nav(name);
+    const header = page.locator('.page-header');
+    await expect(header.getByRole('heading', { name, exact: true })).toBeVisible();
+    for (const button of await header.getByRole('button', { disabled: false }).all()) {
+      await button.click({ trial: true });
+    }
+    const metrics = await page.locator('.content').evaluate(content => {
+      const bounds = content.getBoundingClientRect();
+      const panels = [...content.querySelectorAll('.panel')].filter(panel => {
+        const rect = panel.getBoundingClientRect();
+        return rect.width && rect.height && getComputedStyle(panel).visibility !== 'hidden';
+      });
+      return {
+        overflow: document.documentElement.scrollWidth > innerWidth,
+        outside: panels.filter(panel => {
+          const rect = panel.getBoundingClientRect();
+          return rect.left < bounds.left - 1 || rect.right > bounds.right + 1;
+        }).map(panel => panel.className),
+        headerPadding: getComputedStyle(content.querySelector('.page-header')).padding,
+      };
+    });
+    assert.equal(metrics.overflow, false, `${name} page overflow`);
+    assert.deepEqual(metrics.outside, [], `${name} panels outside content`);
+    if (process.env.LAYOUT_SCREENSHOTS) {
+      await fs.mkdir(process.env.LAYOUT_SCREENSHOTS, { recursive: true });
+      await page.screenshot({ path: path.join(process.env.LAYOUT_SCREENSHOTS, `${name.replaceAll(' ', '-')}-${await page.evaluate(() => innerWidth)}.png`) });
+    }
+  }
 }
 
 async function main() {
@@ -228,6 +275,7 @@ async function main() {
         ['quiz close, retry and persistence', checkPractice],
         ['current-year timetable checklist', checkChecklist],
         ['synthetic course opt-in and saved work', checkSynthetic],
+        ['page spacing and overflow', checkPageSpacing],
       ]) {
         const session = randomUUID();
         sessions.push(session);

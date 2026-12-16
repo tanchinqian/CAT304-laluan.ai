@@ -503,3 +503,17 @@ Local integration reviewer / codex/hz-first-integration. Compare a8a0d7d with cu
 Final P2 integration verified. Existing assessment-profile, eligibility, ongoing coverage, provenance and CI changes were retained. Adapted practice cancellation to ignore late responses and restore focus, allowed closing during saves, and moved mobile notifications away from bottom controls. The browser fixture now reserves an available port and checks delayed/failed practice requests.
 
 Checks: 52 Node tests passed, 1 optional test skipped, web build passed, and 8 Chrome fixture checks passed at 1365px and 390px. One earlier browser run timed out saving a selection; the full rerun passed. NLP was mocked and storage disposable. Live Firebase, PostgreSQL and Gemini were not exercised. No API or dependency changes.
+
+## Page header copy cleanup
+
+Removed the five repetitive page subtitles. Programme and semester labels, actions, and functional guidance remain. Web build and eight desktop/mobile Chrome fixture checks passed. No API changes.
+
+Removed the requested explanatory notes and the equivalent synthetic-course note in Recommendations. Timetable, prerequisite and matching behavior remain unchanged. Updated the browser check to verify saved demo courses remain visible. Web build and all eight Chrome fixture checks passed.
+
+Removed the additional requested explanatory notes from Academic Profile, timetable, study availability and Skill-Gap Analysis. Aligned the skill list and coverage summary card at desktop widths, with stacked cards on narrow screens. Added a browser alignment check. Web build passed; all eight Chrome fixture checks passed on rerun after one selection-save timeout.
+
+## Page spacing audit
+
+Reviewed all five pages at 1365px and 390px using disposable browser fixtures and screenshots. Standardized panel/header spacing, timetable spacing and study controls. Hid header sketches where they could sit behind actions. Added page overflow, panel bounds and header-button hit checks.
+
+Verification passed: 52 Node tests, 1 optional skip, web build, 4 Python catalogue tests and 10 browser checks across desktop/mobile. Browser NLP was mocked; live Firebase, PostgreSQL and Gemini were not exercised. No API changes.

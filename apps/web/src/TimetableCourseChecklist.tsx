@@ -31,7 +31,7 @@ export default function TimetableCourseChecklist({ courses, sessions, saved, sem
       </summary>
       <div className="course-times-body">
         <p className="panel-note">
-          Year {year} · {programme || "Select your programme"}. This checklist uses the current year of study saved in Academic Profile. Add sessions for these courses on the timetable grid below.
+          Year {year} · {programme || "Select your programme"}
         </p>
         {!rows.length ? (
           <p className="muted">No incomplete courses are listed for your saved programme and year.</p>
