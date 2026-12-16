@@ -429,3 +429,21 @@ Task / human owner / branch: start NLP alongside local development and recover c
 - Integration checkpoint: 42 API tests passed, 1 skipped, and production web build passed. Preview commit 0e347ec remains pending review; e1a4ef7 is skipped.
 - Owner A, codex/hz-first-integration. Integrate Elson selection preview as a read-only calculation from confirmed eligible recommendations.
 - Selection preview verification: 43 API tests passed, 1 skipped; production web build passed. Disposable Edge checks at 1365px and 390px verified that unverified selections are excluded, toggling preserves saved state, and saving adds the chosen activity to the plan. Eligibility labels were supplied by the browser fixture.
+- Owner A, codex/hz-first-integration. Show selection coverage as skill pills above the recommendations list.
+- Coverage pills verified in disposable Edge fixtures at 1365px and 390px. Checked placement, addressed and unaddressed states, and save behavior. Web build passed.
+- Owner A, codex/hz-first-integration. Update preview pills immediately for selectable recommendations, including those awaiting eligibility checks.
+- Preview verified before save in Edge at 1365px and 390px. Unit test and web build passed. Explicitly ineligible recommendations are excluded.
+- Owner A, codex/hz-first-integration. Integrate completed and ongoing recommendation exclusions while retaining tracked work and compulsory retakes.
+- Recommendation exclusion verification: 46 API tests passed, 1 skipped; web build passed. HTTP fixture verified ongoing and completed external learning are absent from Recommendations, and plan refresh retains an ongoing activity and required retake. Coverage pill files were preserved.
+- Owner A, codex/hz-first-integration. Clarify current study year and keep the timetable checklist scoped to the saved programme and year.
+- Current year checklist verified with disposable Edge profiles at 1365px and 390px: saving Year 1 replaced Year 2 rows and kept completed CCA101 out. Web build passed.
+- Owner A, codex/hz-first-integration. Integrate combined NLP startup from Elson with service reuse and port override.
+- Combined startup verified using npm run dev on isolated ports: real spaCy and embeddings, healthy API reporting NLP ready, and Vite serving the app. Verified standalone NLP reuse and that stopping the combined launcher leaves it running. API fixtures used file storage with auth disabled. 46 API tests passed, 1 skipped.
+- Owner A, codex/hz-first-integration. Adapt Elson grade policy while preserving saved results and the current dropdown.
+- Grade policy verified: 47 API tests passed, 1 skipped. Edge desktop/mobile verified D-minus saves and reloads as unconfirmed with zero earned credits and C grants credits. Approved prerequisite fixture verified unconfirmed grades block clearance. Saved legacy D pass stayed passed in regression test.
+- Owner A, codex/hz-first-integration. Adapt only Elson quiz dismissal from a8a0d7d.
+- Quiz dismissal passed in Edge at 1365px and 390px: keyboard Close saved no attempt, restored Quick practice focus, and retry retained scroll position. Web build passed.
+- Owner A, codex/hz-first-integration. Adapt the per-course history sync from 995bf73 while preserving grade policy, revision checks and full reset.
+- Per-course history verification: 48 API tests passed, 1 skipped. Disposable HTTP test covered hidden grades and statuses, profile year save, stale revision rejection, invalid grade rollback and full reset. Web build passed.
+- Owner A, codex/hz-first-integration. Adapt only the browser CI portion of a8a0d7d. Verify the focused scenarios against disposable workspaces before editing the workflow.
+- Browser CI verification: Playwright Chromium on Windows passed all six scenarios at 1365px and 390px before enabling the workflow. The fixture uses file-backed test workspaces and mocked NLP. The macOS and Linux jobs have not run locally.

@@ -131,3 +131,8 @@ spans both semesters and is not a verified current-semester offering. Unspecifie
 elective choices are not invented. Add times pre-fills the course in the session
 editor; missing, unsaved and saved session states update as you edit. A recorded
 session does not certify that every lecture, tutorial and lab has been entered.
+
+
+## Browser regression checks
+
+GitHub Actions runs the current planning and practice browser checks on Windows, macOS and Linux. To run them locally, install Playwright Chromium with `npx playwright install chromium` (use `--with-deps` on Linux if system dependencies are missing), then run `node scripts/verify-current-planning.cjs`. The script starts isolated local services and uses disposable workspaces.
