@@ -25,26 +25,18 @@ const store = require('../services/api/src/store');
 const D = require('../services/api/src/domain');
 const { inputVersion } = require('../services/api/src/nlp-mappings');
 
-async function checkCoverage({ page, nav, session, webUrl, base }) {
+async function checkCoverage({ page, nav, session, webUrl }) {
   const identity='dev:'+session;
   await store.update(identity,(await store.read(identity)).revision,async state=>{
-    state.profile.careerId='software'; state.activities={};
+    state.profile.careerId='software'; state.activities={}; state.activityCompletedAt={};
     const role=D.catalog.careers.find(role=>role.id==='software');
-    state.nlpMappings={careerId:role.id,version:'preview-fixture',inputVersion:inputVersion(role),courses:{'MS-GIT-INTRO':[{skillId:'version-control',score:1,method:'phrase',evidence:'track changes'}]}};
+    state.nlpMappings={careerId:role.id,version:'preview-fixture',inputVersion:inputVersion(role),courses:{
+      'MS-GIT-INTRO':[{skillId:'version-control',score:1,method:'phrase',evidence:'track changes'}],
+      'MS-RELATIONAL-CONCEPTS':[{skillId:'database-management',score:1,method:'phrase',evidence:'relational database concepts'}],
+    }};
     state.analysis=D.coverage(state);
   });
   const initial=await store.read(identity);
-  const candidates=[
-    {...D.itemById('MS-GIT-INTRO'),name:'Eligible Git',skills:['version-control'],addressed:['version-control'],eligibility:{status:'eligible',reasons:[]},conflicts:[]},
-    {...D.itemById('MS-RELATIONAL-CONCEPTS'),name:'Unverified databases',skills:['database-management'],addressed:['database-management'],eligibility:{status:'unverified',reasons:[]},conflicts:[]},
-  ];
-  await page.route('**/api/workspace',async route=>{
-    const r=await realFetch(base+'/api/workspace',{headers:{'x-dev-session':session}});
-    const body=await r.json();
-    body.analysis={careerId:'software',score:25,missing:['version-control','database-management'],covered:[],sources:{}};
-    body.recommendations=body.activities["MS-GIT-INTRO"] === "In Progress" ? [] : candidates;
-    await route.fulfill({json:body,headers:{'access-control-allow-origin':webUrl}});
-  });
   await page.goto(webUrl,{waitUntil:'domcontentloaded'});
   await nav('Skill-Gap Analysis');
   const skillList=page.locator('.skill-list-panel'), summary=page.getByRole('heading',{name:'Coverage summary'}).locator('..').locator('..');
@@ -54,23 +46,27 @@ async function checkCoverage({ page, nav, session, webUrl, base }) {
   if(!listBox || !summaryBox) throw Error('Missing analysis panels');
   if((await page.evaluate(()=>innerWidth))>1020 && Math.abs(listBox.y-summaryBox.y)>1) throw Error('Analysis panels are misaligned');
   await nav('Recommendations');
-  await page.getByRole('checkbox',{name:/Eligible Git/}).check();
+  await page.getByRole('checkbox',{name:/Introduction to Git/}).check();
   const preview=page.getByRole('region',{name:'Selection coverage preview'});
-  await expect(preview).toContainText('1 of 2 skill gaps');
+  await expect(preview).toContainText(`1 of ${initial.analysis.missing.length} skill gaps`);
   await expect(preview.locator('.is-addressed')).toHaveCount(1);
-  await expect(preview.locator('.is-unaddressed')).toHaveCount(1);
+  await expect(preview.locator('.is-unaddressed')).toHaveCount(initial.analysis.missing.length - 1);
   if(!await preview.evaluate(node=>Boolean(node.previousElementSibling?.matches('.underline-tabs')&&node.nextElementSibling?.matches('.rec-list-panel')))) throw Error('Preview position is incorrect');
-  await page.getByRole('checkbox',{name:/Unverified databases/}).check();
+  await page.getByRole('checkbox',{name:/Explore fundamental relational data concepts/}).check();
   await expect(preview.locator('.is-addressed')).toHaveCount(2);
-  await expect(preview.locator('.is-unaddressed')).toHaveCount(0);
+  await expect(preview.locator('.is-unaddressed')).toHaveCount(initial.analysis.missing.length - 2);
   await nav('Learning Plan');
   await expect(page.getByRole('heading',{name:'Build your learning plan'})).toBeVisible();
   const after=await store.read(identity);
   if(after.revision!==initial.revision || Object.keys(after.activities).length || JSON.stringify(after.analysis)!==JSON.stringify(initial.analysis)) throw Error('Preview changed saved state');
   await nav('Recommendations');
-  await page.getByRole('checkbox',{name:/Unverified databases/}).uncheck();
-  await page.getByRole('button',{name:/Save selected activities/}).click();
-  await expect.poll(async()=>Object.keys((await store.read(identity)).activities)).toEqual(['MS-GIT-INTRO']);
+  await page.getByRole('checkbox',{name:/Explore fundamental relational data concepts/}).uncheck();
+  const [saveResponse] = await Promise.all([
+    page.waitForResponse(response => new URL(response.url()).pathname === '/api/activities' && response.request().method() === 'PUT'),
+    page.getByRole('button',{name:/Save selected activities/}).click(),
+  ]);
+  assert.equal(saveResponse.status(), 200, await saveResponse.text());
+  assert.deepEqual(Object.keys((await store.read(identity)).activities), ['MS-GIT-INTRO']);
   await nav('Learning Plan');
   await expect(page.getByRole('heading',{name:'Learning activities'})).toBeVisible();
   const savedCoverage = page.getByRole('region', { name: 'Saved plan skill coverage' });
@@ -89,7 +85,7 @@ async function checkCoverage({ page, nav, session, webUrl, base }) {
   await nav('Learning Plan');
   await expect(page.getByText(/Generated by Gemini · fixture-model/)).toBeVisible();
   await nav('Recommendations');
-  await expect(page.getByRole('checkbox',{name:/Eligible Git|Introduction to Git/})).toHaveCount(0);
+  await expect(page.getByRole('checkbox',{name:/Introduction to Git/})).toHaveCount(0);
   await expect(preview.locator('.is-addressed')).toHaveText(/Version control/);
   const ongoing = await store.read(identity);
   assert.equal(ongoing.analysis.score, initial.analysis.score);

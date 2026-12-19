@@ -1,5 +1,11 @@
 # Project progress
 
+## Browser coverage fixture reliability
+
+Task / human owner / branch: repair planning browser verification / integration / `codex/subtitle-cleanup`. The coverage check now seeds both mappings in the real disposable workspace instead of presenting fabricated recommendations to the browser. It checks the activity-save HTTP response and persisted selection. No product contracts or student data changed.
+
+Verification on Windows with local Chrome passed all ten planning browser checks at 1365px and 390px. API tests passed 52 with 1 skipped, web build passed, and 4 Python catalogue tests passed. Browser NLP responses were mocked and storage used disposable local files. Firebase, PostgreSQL and Gemini were unavailable in this check. Hosted Windows CI still needs to run on the pushed change.
+
 ## External catalogue contribution from Elson
 
 ## Additional external providers — 9 December 2026
