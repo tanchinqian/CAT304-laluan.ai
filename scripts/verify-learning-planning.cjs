@@ -36,7 +36,7 @@ let server,web,browser; const sessions=[]; try {
       const persisted=await store.read('dev:'+session); await store.update('dev:'+session,persisted.revision,async s => { s.activities['MS-RELATIONAL-CONCEPTS']='Pending'; s.plan=[{ id: 'MS-RELATIONAL-CONCEPTS',order: 1,explanation: 'Fixture: relational learning roadmap' }]; }); await page.reload({waitUntil:'domcontentloaded'});
       await nav('Learning Plan'); await expect(page.getByRole('heading',{name:'Academic results & credits',exact:true})).toHaveCount(0); await page.getByText('Set study availability and workload',{ exact: true }).click(); await page.getByLabel('Planning weeks',{ exact: true }).fill('4'); await page.getByLabel('Other registered credits',{ exact: true }).fill('0'); await page.getByLabel('My saved timetable includes all current commitments.').check(); await page.getByRole('button',{ name: 'Add study block',exact: true }).click();
       await page.getByLabel('Estimated total hours for MS-RELATIONAL-CONCEPTS',{ exact: true }).fill('2'); await page.getByRole('button',{ name: 'Save study availability',exact: true }).click(); await expect(page.getByText('Changes saved.',{ exact: true })).toBeVisible();
-      await expect(page.locator('.learning-planning .badge').first()).toHaveText('draft'); await expect(page.locator('.roadmap-milestones')).toContainText('Explore fundamental relational data concepts');
+      await expect(page.locator('.learning-planning .badge').first()).toHaveText('draft'); await expect(page.locator('.roadmap-milestones')).toHaveCount(0);
       await page.getByLabel('Planning weeks',{exact:true}).fill('5');
       await expect(page.getByLabel('Estimated total hours for CCA202',{exact:true})).toHaveAttribute('placeholder','120');
       await expect(page.getByText('Provider duration unknown',{exact:true})).toHaveCount(0);
@@ -110,7 +110,7 @@ let server,web,browser; const sessions=[]; try {
       await editor.getByLabel('Start',{exact:true}).fill('09:00');await editor.getByLabel('End',{exact:true}).fill('10:00');
       await editor.getByRole('button',{name:'Add to timetable',exact:true}).click();
       await expect(times.getByRole('status')).toHaveText('6 courses need times');await expect(times).toContainText('Changes not saved');
-      await page.getByRole('button',{name:'Save timetable & check conflicts',exact:true}).click();
+      await page.getByRole('button',{name:'Save timetable',exact:true}).click();
       await expect(times).toContainText('1 session entered · Saved');
       await page.reload({waitUntil:'domcontentloaded'});await nav('My Semester Timetable');await expect(times).toContainText('1 session entered · Saved');
       await page.getByRole('button',{name:'List',exact:true}).click();await page.getByRole('button',{name:'Remove session 1',exact:true}).click();

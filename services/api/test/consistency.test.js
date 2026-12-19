@@ -1,12 +1,12 @@
 const {test}=require('node:test'),assert=require('node:assert/strict');
 const P=require('../src/learning-planning');
-test('activity summary, roadmap workload and credits share selections plus generated items without double counting',()=>{
+test('activity summary, roadmap workload and credits share saved selections without double counting',()=>{
  const c={courses:[{id:'A'},{id:'B'}],programmes:[{id:'P',requirements:[{courseId:'A',credits:3,category:'core'},{courseId:'B',credits:4,category:'core'}]}]};
  const s={profile:{programme:'P',year:'2',careerId:'career',courses:['A']},academicRecords:[{courseId:'A',result:'passed'}],activities:{A:'Pending',B:'Pending',X:'Completed'},plan:[{id:'Y',order:1},{id:'B',order:2}],timetable:[]};
- assert.deepEqual(P.summary(s),{ids:['Y','B','A','X'],total:4,completed:2,remaining:2});
+ assert.deepEqual(P.summary(s),{ids:['B','A','X'],total:3,completed:2,remaining:1});
  const items=[{id:'A',kind:'course',credits:3},{id:'B',kind:'course',credits:4},{id:'X',kind:'external',durationHours:10},{id:'Y',kind:'external',durationHours:24}];
  assert.equal(P.credits(s,c).earned,3);assert.equal(P.credits(s,c).planned,4);
- const roadmap=P.roadmap(s,items,c);assert.equal(roadmap.hours,184);assert.equal(roadmap.milestones.length,4);assert.equal(roadmap.milestones.find(x=>x.id==='A').status,'Completed');
+ const roadmap=P.roadmap(s,items,c);assert.equal(roadmap.hours,160);assert.equal(roadmap.milestones.length,3);assert.equal(roadmap.milestones.find(x=>x.id==='A').status,'Completed');
  assert.deepEqual(P.workload(items[1],{}),{hours:160,basis:'total SLT (credits × 40)'});
  s.planCareerId='old-career';assert.ok(!P.activityIds(s).includes('Y'));
 });

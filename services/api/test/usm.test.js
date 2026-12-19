@@ -7,7 +7,7 @@ process.env.GEMINI_API_KEY = "";
 const D = require("../src/domain");
 
 test("USM programmes have distinct requirements and share canonical course IDs", () => {
-  assert.equal(D.catalog.courses.length, 47);
+  assert.equal(D.catalog.courses.filter(c => !c.synthetic).length, 47);
   const [se, ic, ci] = D.catalog.programmes;
   assert.deepEqual([se, ic, ci].map((p) => p.requirements.length), [34, 28, 28]);
   assert.equal(se.requirements.filter((r) => r.category === "core").length, 22);
@@ -32,7 +32,7 @@ test("USM programmes have distinct requirements and share canonical course IDs",
 test("handbook CLOs keep provenance and do not fabricate accepted mappings or timetables", async () => {
   const variants = require("../../../data/usm/2026-27/source-variants.json");
   assert.equal(variants.length, 89);
-  for (const c of D.catalog.courses) {
+  for (const c of D.catalog.courses.filter(c => !c.synthetic)) {
     assert.ok(c.description.length > 30 && c.outcomes.length >= 3, c.id);
     assert.ok(c.sources.length && c.sources.every((s) => s.pdfPages.length && s.printedPages.every(Number.isInteger)));
     for (const id of c.skills) {
@@ -118,10 +118,13 @@ test("HTTP saves the selected programme, rejects another programme's courses and
     const saved = await req("/api/profile", {revision: old.revision, profile});
     assert.equal(saved.status, 200);
     assert.equal(saved.data.catalogueChanged, false);
-    assert.equal(saved.data.analysis.score, 0);
+    assert.equal(saved.data.analysis, null);
+    const analyzed = await req("/api/analyze", {revision: saved.data.revision}, "POST");
+    assert.equal(analyzed.status, 200);
+    assert.equal(analyzed.data.analysis.score, 0);
     assert.deepEqual(saved.data.previousCatalogue.profile.courses, ["DEMO101"]);
     assert.deepEqual((await req("/api/workspace")).data.profile, profile);
-    assert.equal((await req("/api/profile", {revision: saved.data.revision,
+    assert.equal((await req("/api/profile", {revision: analyzed.data.revision,
       profile: {...profile, courses: ["CKS121"]}})).status, 400);
     assert.deepEqual((await req("/api/workspace")).data.profile, profile);
   } finally {

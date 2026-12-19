@@ -1,8 +1,9 @@
 # External learning sources
 
-Reviewed 8 December 2026. The current requester approved Microsoft Learn, Cisco
+Reviewed 8–9 December 2026. The current requester approved Microsoft Learn, Cisco
 Skills for All/Networking Academy and OpenLearn, prioritising free learning.
-`catalogue.json` contains five small source-checked entries. No inferred skill
+On 9 December the requester also approved IBM SkillsBuild, Kaggle and freeCodeCamp.
+`catalogue.json` contains fifteen source-checked entries. No inferred skill
 assignments are seeded: the existing NLP pipeline processes their actual outcome
 text. URLs, source version, provider, cost and nullable duration are retained.
 
@@ -30,3 +31,59 @@ by the current requester in chat on 8 December 2026. Not copied provider exams.
 One question per supported activity is an initial formative check, not a competency
 assessment. Provider version/ID remains attached to each attempt. New questions
 must be reviewed before `reviewStatus` is changed to approved.
+
+## Expansion checked 9 December 2026
+
+Six additional Microsoft Learn modules use new IDs; the five existing entries and
+all saved-history IDs remain unchanged. Each source below exposed its objectives,
+level and prerequisites during review. New outcome text is a bounded project
+paraphrase labelled with `evidenceKind`, not a verbatim syllabus or provider exam.
+Duration remains unknown because rendered pages did not expose numeric times.
+Free refers to training content per the FAQ above, not certification or cloud usage.
+
+- `MS-WEB-INTRO`: [Get started with web development using Visual Studio Code](https://learn.microsoft.com/en-us/training/modules/get-started-with-web-development/).
+- `MS-TSQL-INTRO`: [Introduction to Transact-SQL](https://learn.microsoft.com/en-us/training/modules/introduction-to-transact-sql/).
+- `MS-GITHUB-INTRO`: [Introduction to GitHub](https://learn.microsoft.com/en-us/training/modules/introduction-to-github/).
+- `MS-DEVOPS-INTRO`: [Introduction to DevOps](https://learn.microsoft.com/en-us/training/modules/introduction-to-devops/).
+- `MS-CLOUD-INTRO`: [Describe cloud computing](https://learn.microsoft.com/en-us/training/modules/describe-cloud-compute/).
+- `MS-AI-CONCEPTS`: [Introduction to AI concepts](https://learn.microsoft.com/en-us/training/modules/get-started-ai-fundamentals/).
+
+The NLP pipeline processes these outcomes and invalidates old input versions
+automatically. Inclusion does not guarantee a match to every career; recommendations
+still require missing-skill evidence. No quizzes are added or marked approved.
+Restart the API and run Analysis again to refresh an existing workspace.
+
+## Additional providers checked 9 December 2026
+
+Four new course IDs expand the catalogue from eleven to fifteen entries. Existing
+entries and completions retain their identifiers. Outcome text is a bounded project
+paraphrase of the evidence below, labelled in each record; no provider exams or
+full lessons are copied. No quizzes or hand-assigned skill mappings were added.
+
+- `IBM-UX-FUNDAMENTALS`: [IBM design catalogue](https://skillsbuild.org/learning-catalog?topic=design)
+  lists User Experience Design Fundamentals with research, wireframes, prototypes,
+  usability testing and feedback. [IBM-issued credential criteria](https://www.credly.com/org/ibm/badge/user-experience-design-fundamentals)
+  confirm intermediate level, free access, registration and case-study/teamwork
+  scope. The enrolment link intentionally opens the provider catalogue: search for
+  the exact course title there. The indexed provider description supplies evidence;
+  the direct page renders only its shell without JavaScript. Duration is a range
+  (10–40 hours), so the existing single-number duration field remains null.
+- `CISCO-NETWORKING-BASICS`: [official Cisco course guide, printed slide 75](https://www.netacad.com/authoring-resources/courses/ff9e491c-49be-4734-803e-a79e6e83dab1/850c6c9b-b788-4915-b7d1-ac915f584548/en-US/assets/IPD%20-%20Shaping%20Future%20Tech%20Careers%20Empowering%20Educators%20with%20Cisco%20Certification-Aligned%20Pathways_en-US_1755107650203.pdf#page=75)
+  supplies networking objectives, 22 hours and no prerequisites. The
+  [Cisco overview](https://www.cisco.com/site/us/en/learn/training-certifications/training/netacad/index.html)
+  confirms beginner level, free self-paced access and the enrolment link. The
+  NetAcad enrolment page requires JavaScript. Use self-paced access; academy-led
+  classes and certification exams can have separate terms.
+- `KAGGLE-PANDAS`: [indexed provider course page](https://www.kaggle.com/learn/pandas?trk=public_post-text)
+  lists six lessons, Python preparation, an estimated four hours and no cost.
+  Outcomes are limited to those lesson topics. The direct landing page returned
+  no readable body; no signed-in course or exercise completion was tested.
+- `FCC-RESPONSIVE-WEB-V9`: [provider course overview](https://www.freecodecamp.org/learn%2Fresponsive-web-design-v9)
+  supplies HTML/CSS, layout, accessibility and practical-project scope through its
+  indexed text. [Provider FAQ](https://www.freecodecamp.org/news/about//) confirms
+  free access. Duration, detailed prerequisites and a provider level label were
+  not verified and are not invented. The normal enrolment URL uses /learn/.
+
+Learning content is free; no university credit, accreditation equivalence or
+proficiency claim is implied. Actual career relevance still depends on the NLP
+matches. Restart the API and rerun Analysis to refresh existing recommendations.

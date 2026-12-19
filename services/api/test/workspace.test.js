@@ -118,6 +118,9 @@ test("custom goals persist; weekly targets do not change coverage; dated complet
     });
     assert.equal(state.profile.careerId, "software");
     assert.equal(state.profile.careerTitle, "Software developer");
+    assert.equal(state.analysis, null);
+    assert.equal(state.snapshots.length, 0);
+    await change("/api/analyze", "POST", {});
     assert.equal(state.analysis.score, 25);
     const snapshotCount = state.snapshots.length;
     await change("/api/goal", "PUT", {

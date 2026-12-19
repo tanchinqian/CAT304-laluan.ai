@@ -1,5 +1,15 @@
 # Shared contracts
 
+## Synthetic demo courses
+
+The default catalogue includes ten labelled `synthetic: true` courses. They have project-authored outcomes, demo credits and prerequisite links. They do not enter official programme requirements. `creditLedger.demoEarned` and `demoPlanned` report their credits separately. Saved demo activities may contribute to NLP-based skill coverage. See [the demo catalogue guide](../data/synthetic/README.md).
+
+Workspace responses may include `planGeneration: {provider: "gemini", model: string, generatedAt: ISO-8601 timestamp}` for a validated Gemini plan. Local previews and cleared plans have no generation metadata. A failed generation retains the previous plan and its metadata.
+
+## Saved plan skill coverage
+
+Workspace responses include `unaddressedPlanSkills: string[] | null`. The list contains current missing skill IDs that no saved plan activity addresses through accepted mappings. Ongoing activities count as planned coverage, while known ineligible activities do not. `null` means there is no current matching analysis or saved plan to evaluate. An empty list means all current gaps have planned coverage. This derived field does not change readiness, credits or saved data.
+
 Checked against the current code on 6 December 2026. These document existing behaviour, not proposed endpoints. Implementations: `services/api/src/{application,domain,store,nlp-mappings}.js`, `services/nlp/main.py`, `apps/web/src/App.tsx`. Propose changes to the integration owner before editing shared contracts.
 
 ## Related-profile discovery extension (6 December 2026)
@@ -45,14 +55,14 @@ All mutations include **`revision`**, copied from the latest returned workspace.
 | `GET /api/catalogue` | None; runtime catalogue JSON |
 | `GET /api/workspace` | None; current workspace |
 | `PUT /api/profile` | `profile:{programme,year,careerId,careerTitle?,courses:string[]}` |
-| `POST /api/analyze` | No other fields |
+| `POST /api/analyze` | Optional `regeneratePlan:false` refreshes recommendations and keeps the existing plan for a separate refresh |
 | `PUT /api/activities` | `ids:string[]`; replaces saved selection, max 100, deduplicated; retains existing selected statuses |
 | `PATCH /api/activity` | `id`, `status` from the enum below |
 | `PUT /api/goal` | `goal:{target,weekStart}` |
 | `PUT /api/timetable` | `semester`, `timetable:[{course,group,day,start,end}]`; replaces saved sessions |
-| `POST /api/plan` | `mode:"local"` or `"gemini"` |
+| `POST /api/plan` | `mode:"local"` or `"gemini"`. Optional `savedRecommendationsOnly:true` limits generation to saved eligible recommendations and removes stale pending activities after a successful refresh. Completed and ongoing learning are retained. |
 
-Profile rules: programme is an existing programme ID, year is a string `"1"`–`"4"`, completed courses are unique catalogue IDs belonging to that programme. Completion-year tags must also be between Year 1 and the selected year of study. Career ID is a catalogue ID or `""`. Optional career title is trimmed, at most 120 characters. The single frontend picker resolves recognised titles to IDs; an unknown title does not acquire skills merely by being saved. Changed career/course/programme data triggers refresh during profile save.
+Profile rules: programme is an existing programme ID, year is a string `"1"`–`"4"`, completed courses are unique catalogue IDs belonging to that programme. Completion-year tags must also be between Year 1 and the selected year of study. Career ID is a catalogue ID or `""`. Optional career title is trimmed, at most 120 characters. The single frontend picker resolves recognised titles to IDs; an unknown title does not acquire skills merely by being saved. Saving changed career, course or programme data invalidates current skill coverage. Use POST /api/analyze to recalculate it.
 
 ## Workspace and catalogue
 
@@ -240,10 +250,4 @@ disclosure. The main result list and unconfirmed count follow draft course selec
 passed/planned credit totals are labelled saved until the mutation succeeds.
 
 `POST /api/profile/reset` accepts revision only and uses the normal identity,
-transaction and stale-revision rules. After UI confirmation it resets programme,
-year (1), completed-course/year tags, academic results/programme result history,
-career/source/comparison choices, analysis/snapshots and generated plan. It keeps
-identity, timetable, semester, study availability, saved activities, completion dates
-and quiz history. Existing saved learning may still appear as personal draft learning;
-this is not an account/workspace deletion. The UI resets unsaved result drafts only
-on a successful response; cancellation or a failed/stale reset preserves saved data.
+transaction and stale-revision rules. After confirmation it restores the initial workspace, clearing academic records, career choices, analysis, plans, timetable, activities, study availability, goals and practice history. The account identity stays signed in and the revision advances. Cancellation or a failed or stale reset preserves saved data.

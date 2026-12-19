@@ -82,13 +82,22 @@ function view(s) {
   if (role?.source && (!s.nlpMappings || s.analysis?.mappingVersion !== s.nlpMappings.version || s.nlpMappings.inputVersion !== require("./nlp-mappings").inputVersion(role))) {
     s = { ...s, analysis: null, plan: [], analysisStatus: "Run Analysis to calculate your skills through NLP." };
   }
+  // Older workspaces may retain metadata after their plan was cleared.
+  if (!s.plan.length && s.planGeneration) {
+    s = { ...s };
+    delete s.planGeneration;
+  }
+  const planningOptions = D.recommendations(s, { includeInProgress: true });
+  const isOngoing = item => P.activityStatus(s, item.id) === "In Progress";
   return {
     ...s,
     activities:Object.fromEntries(Object.keys(s.activities).map(id=>[id,P.activityStatus(s,id)])),
-    recommendations: D.recommendations(s),
-    timetableCourses:D.items.filter(item=>item.kind==='course' && (P.activityIds(s).includes(item.id) || D.recommendations(s).some(r=>r.id===item.id) || item.planningEvidence?.some(e=>e.programmeId===s.profile.programme && e.suggestedSemesters.some(t=>String(t.year)===s.profile.year)))).map(item=>({...item,conflicts:D.conflicts(item,s)})),
+    recommendations: planningOptions.filter(item => !isOngoing(item)),
+    unaddressedPlanSkills: D.unaddressedPlanSkills(s),
+    ongoingPlanOptions: planningOptions.filter(item => isOngoing(item) && Object.hasOwn(s.activities, item.id)),
+    timetableCourses:D.items.filter(item=>item.kind==='course' && (P.activityIds(s, D.catalog).includes(item.id) || D.recommendations(s).some(r=>r.id===item.id) || item.planningEvidence?.some(e=>e.programmeId===s.profile.programme && e.suggestedSemesters.some(t=>String(t.year)===s.profile.year)))).map(item=>({...item,conflicts:D.conflicts(item,s)})),
     creditLedger: P.credits(s, D.catalog),
-    activitySummary:P.summary(s),
+    activitySummary:P.summary(s, D.catalog),
     completedCourseIds:D.completedCourses(s),
     roadmap: P.roadmap(s, D.items, D.catalog),
     quizAvailable: quizzes.filter(q => q.reviewStatus === 'approved').map(q => q.activityId),
@@ -98,7 +107,7 @@ function view(s) {
         D.conflicts(D.itemById(id), s),
       ]),
     ),
-    plan: s.plan.map((p) => ({
+    plan: s.plan.filter(p => Object.hasOwn(s.activities, p.id)).map((p) => ({
       ...p,
       item: D.itemById(p.id),
       conflicts: D.conflicts(D.itemById(p.id), s),
@@ -167,14 +176,21 @@ async function generate(s, mode) {
     s.analysis && s.analysis.careerId === D.careerIdFor(s.profile),
     "Run analysis for a valid career first.",
   );
+  const eligible = D.recommendations(s, { includeInProgress: true }).filter(item =>
+    item.eligibility.status !== "ineligible" &&
+    Object.hasOwn(s.activities, item.id),
+  );
   if (!s.analysis.missing.length) {
     s.plan = [];
+    delete s.planGeneration;
+    s.planNeedsUpdate = false;
     s.planStatus = "No gap-based plan needed";
     return;
   }
   if (mode === "local") {
     s.planNeedsUpdate=false;
-    s.plan = D.localPlan(s);
+    s.plan = D.localPlan(s, eligible);
+    delete s.planGeneration;
     s.planStatus = s.plan.length
       ? "Local preview (not Gemini)"
       : "No eligible activities; review prerequisites";
@@ -186,7 +202,7 @@ async function generate(s, mode) {
       "Awaiting refresh — configure Gemini or generate a local preview";
     return;
   }
-  const eligible = D.recommendations(s).filter(x => x.eligibility.status !== 'ineligible').map(
+  const options = eligible.map(
     ({ id, name, skills, prerequisites, eligibility }) => ({
       eligibility,
       id,
@@ -195,8 +211,10 @@ async function generate(s, mode) {
       prerequisites,
     }),
   );
-  if (!eligible.length) {
+  if (!options.length) {
     s.plan = [];
+    delete s.planGeneration;
+    s.planNeedsUpdate = false;
     s.planStatus = "No matching resources available";
     return;
   }
@@ -229,7 +247,7 @@ async function generate(s, mode) {
                         ),
                       ),
                       selected: Object.keys(s.activities),
-                      eligible,
+                      eligible: options,
                     }),
                   },
                 ],
@@ -266,10 +284,11 @@ async function generate(s, mode) {
         raw = data.candidates?.[0]?.content?.parts
           ?.map((x) => x.text || "")
           .join("");
-      const next = D.validatePlan(JSON.parse(raw).activities, s);
+      const next = D.validatePlan(JSON.parse(raw).activities, s, eligible);
       s.planNeedsUpdate=false;
       s.plan = next;
       s.planCareerId = D.careerIdFor(s.profile);
+      s.planGeneration = { provider: "gemini", model, generatedAt: new Date().toISOString() };
       s.planStatus = "Gemini plan — validated";
       return;
     } catch {
@@ -304,7 +323,7 @@ async function refresh(s, reason, {regeneratePlan=true,reuseMappings=false} = {}
       ? "Course-to-skill mappings are awaiting review. A readiness score is not available yet."
       : "Save a target career with available skill data on Academic Profile.";
   if (!s.analysis) {
-    s.plan = [];
+    if (regeneratePlan) s.plan = [];
     s.planStatus = D.mappingsPending(s)
       ? "Awaiting reviewed skill mappings"
       : "Awaiting valid career";
@@ -327,9 +346,30 @@ function mutation(fn) {
     const s = await store.update(q.uid, q.body?.revision, async (s) => {
       Object.assign(s, D.reconcileCatalogue(s));
       await fn(s, q.body);
+      if (!s.plan.length) delete s.planGeneration;
       s.updatedAt = new Date().toISOString();
     });
     r.json(view(s));
+  };
+}
+// Prepare slow provider work without holding the student row lock. The store
+// checks the original revision again when committing the prepared draft.
+function preparedMutation(fn) {
+  return async (q, r) => {
+    const revision = q.body?.revision;
+    const current = await store.read(q.uid);
+    if (current.revision !== revision)
+      throw Object.assign(new Error("Saved data changed. Reload your workspace before saving again."), { status: 409 });
+    const draft = D.reconcileCatalogue(structuredClone(current));
+    await fn(draft, q.body);
+    if (!draft.plan.length) delete draft.planGeneration;
+    draft.updatedAt = new Date().toISOString();
+    const saved = await store.update(q.uid, revision, async state => {
+      for (const key of Object.keys(state))
+        if (!Object.hasOwn(draft, key)) delete state[key];
+      Object.assign(state, draft);
+    });
+    r.json(view(saved));
   };
 }
 app.get("/api/catalogue", (_q, r) => r.json(D.catalog));
@@ -351,7 +391,7 @@ app.put(
     const next = D.validateProfile(b.profile, s.profile);
     for(const record of s.academicRecords||[]) {
       if(!D.courseAllowed(record.courseId,next.programme))continue;
-      D.check(record.result!=='passed'||next.courses.includes(record.courseId), `${record.courseId} has a passed result. Update that result before removing its completion.`);
+      D.check(record.result!=='passed'||!s.profile.courses.includes(record.courseId)||next.courses.includes(record.courseId), `${record.courseId} has a passed result. Update that result before removing its completion.`);
       D.check(!['failed','in-progress'].includes(record.result)||!next.courses.includes(record.courseId), `${record.courseId} has a ${record.result} result. Update its result before marking it completed.`);
     }
     const sameGoal = normalizeCareerTitle(next.careerTitle) === normalizeCareerTitle(s.profile.careerTitle);
@@ -377,8 +417,16 @@ app.put(
       s.careerRetrievalQuery = undefined;
       s.careerRetrievalOutcome = undefined;
     }
-    if (changed || programmeChanged || titleChanged || (!s.analysis && D.careerIdFor(next)))
-      await refresh(s, "Academic profile updated");
+    if (changed || programmeChanged || titleChanged) {
+      s.analysis = null;
+      s.candidates = null;
+      s.nlpMappings = undefined;
+      s.analysisStatus = D.careerIdFor(next)
+        ? "Academic profile saved. Run Analysis to update skill coverage."
+        : "Choose a target career with available skill data before running analysis.";
+      s.planNeedsUpdate = s.plan.length > 0;
+      if (s.planNeedsUpdate) s.planStatus = "Awaiting refresh";
+    }
     else if (s.analysis) {
       // Editing a year updates evidence labels without creating a new score or plan.
       for (const sources of Object.values(s.analysis.sources || {})) {
@@ -393,12 +441,10 @@ app.put(
       s.relatedProfiles = await relatedProfiles.suggest(next.careerTitle, D.catalog, nlpUrl);
   }),
 );
-app.post('/api/profile/reset', mutation(async s=>{
-  s.profile=D.initial().profile;
-  s.academicRecords=[];s.academicRecordHistory={};
-  s.analysis=null;s.candidates=null;s.snapshots=[];s.plan=[];
-  s.analysisStatus='Not run';s.planStatus='Not generated';s.planNeedsUpdate=false;s.catalogueChanged=false;
-  for(const field of ['nlpMappings','planCareerId','relatedProfiles','retrievedCareer','careerRetrievalStatus','careerSourceCandidates','careerRetrievalCached','careerRetrievalQuery','careerRetrievalOutcome'])delete s[field];
+app.post("/api/profile/reset", mutation(async (s) => {
+  const { revision } = s;
+  for (const key of Object.keys(s)) delete s[key];
+  Object.assign(s, D.initial(), { revision });
 }));
 app.post("/api/career/related", mutation(async (s, b) => {
   const title = typeof b.careerTitle === "string" ? b.careerTitle.normalize("NFKC").trim().replace(/\s+/g, " ") : "";
@@ -425,7 +471,7 @@ app.post("/api/career/comparison", mutation(async (s, b) => {
 }));
 app.post(
   "/api/analyze",
-  mutation(async (s) => {
+  preparedMutation(async (s, b) => {
     await reviewedWorkspace(s);
     D.check(
       !s.catalogueChanged,
@@ -435,7 +481,12 @@ app.post(
       D.careerIdFor(s.profile) || (s.retrievedCareer?.verificationStatus === "source-checked" && s.retrievedCareer?.reviewStatus === "approved" && s.retrievedCareer?.skills?.length),
       "Choose a supported target career or retrieve a source-checked, approved profile first.",
     );
-    await refresh(s, "Analysis requested");
+    const regeneratePlan = b.regeneratePlan !== false;
+    await refresh(s, "Analysis requested", { regeneratePlan });
+    if (!regeneratePlan && s.plan.length) {
+      s.planNeedsUpdate = true;
+      s.planStatus = "Awaiting refresh";
+    }
   }),
 );
 app.post(
@@ -452,7 +503,7 @@ app.post(
     const result = existing ? null : await careerRetrieval.retrieveCustomCareer(title, D.catalog.skills, { sourceCode: q.body?.sourceCode });
     if (result && !result.ok && !["needs_confirmation", "no_source_found"].includes(result.reason))
       throw Object.assign(new Error(result.error), { status: result.reason === "invalid_title" ? 400 : 503 });
-    return mutation(async s => {
+    return preparedMutation(async s => {
       s.careerRetrievalQuery = title;
       if (existing) {
         s.careerRetrievalOutcome = "matched_catalogue";
@@ -492,20 +543,24 @@ app.put(
   mutation(async (s, b) => {
     D.check(
       Array.isArray(b.ids) &&
-      b.ids.length <= 100 &&
-      b.ids.every((id) => D.itemById(id)),
-      "Select available activities.",
+      b.ids.every((id) => typeof id === "string"),
+      "Send a list of activity IDs.",
     );
+    const ids = [...new Set(b.ids)];
+    D.check(ids.every(id => D.itemById(id) || Object.hasOwn(s.activities, id)),
+      "A selected activity is no longer in the catalogue. Reload Recommendations and try again.");
+    const availableIds = ids.filter(id => D.itemById(id));
+    D.check(availableIds.length <= 100, "Select up to 100 activities.");
     const valid = new Set([
       ...D.recommendations(s).map((x) => x.id),
-      ...P.activityIds(s),
+      ...P.activityIds(s, D.catalog),
     ]);
     D.check(
-      b.ids.every((id) => valid.has(id) && (Object.hasOwn(s.activities,id) || P.eligibility(D.itemById(id),s,D.catalog).status !== 'ineligible')),
+      availableIds.every((id) => valid.has(id) && (Object.hasOwn(s.activities,id) || P.eligibility(D.itemById(id),s,D.catalog).status !== 'ineligible')),
       "Only eligible recommendations can be selected.",
     );
     const next = Object.fromEntries(
-      [...new Set(b.ids)].map((id) => [id, s.activities[id] || "Pending"]),
+      availableIds.map((id) => [id, s.activities[id] || "Pending"]),
     );
     const removed = Object.keys(s.activities).some(
       (id) => s.activities[id] === "Completed" && !next[id],
@@ -562,7 +617,8 @@ app.put(
   }),
 );
 app.put('/api/academic-records', mutation(async (s,b) => {
-  const records = P.validateRecords(b.records, D.catalog, s.profile.programme);
+  const previousRecords = new Map((s.academicRecords || []).map(record => [record.courseId, record]));
+  const records = P.validateRecords(b.records, D.catalog, s.profile.programme, s.academicRecords);
   if(b.selection!==undefined){
     D.check(b.selection&&Array.isArray(b.selection.courses),'Choose valid completed courses.');
     const next=D.validateProfile({...s.profile,courses:b.selection.courses,courseYears:b.selection.courseYears},s.profile);
@@ -571,18 +627,35 @@ app.put('/api/academic-records', mutation(async (s,b) => {
     s.profile={...s.profile,courses:next.courses,...(next.courseYears===undefined?{}:{courseYears:next.courseYears})};
   }
   const selected = new Set(s.profile.courses);
-  for (const r of records) {
+  const syncRecords = records.filter(record => {
+    const previous = previousRecords.get(record.courseId);
+    return selected.has(record.courseId) || !previous ||
+      previous.result !== record.result || (previous.grade || null) !== record.grade;
+  });
+  for (const r of syncRecords) {
     if (r.result === 'passed') selected.add(r.courseId);
-    else if (['failed','in-progress'].includes(r.result)) selected.delete(r.courseId);
+    else if (['failed','in-progress'].includes(r.result) || (r.result === 'unknown' && r.grade)) selected.delete(r.courseId);
   }
-  for(const record of records){if(!Object.hasOwn(s.activities,record.courseId))continue;
+  for(const record of syncRecords){if(!Object.hasOwn(s.activities,record.courseId))continue;
     if(record.result==='passed'){s.activities[record.courseId]='Completed';(s.activityCompletedAt||={})[record.courseId] ||= new Date().toISOString();}
-    else if(['failed','in-progress'].includes(record.result)){s.activities[record.courseId]=record.result==='in-progress'?'In Progress':'Pending';delete (s.activityCompletedAt||={})[record.courseId];}
+    else if(['failed','in-progress'].includes(record.result) || (record.result === 'unknown' && record.grade)){s.activities[record.courseId]=record.result==='in-progress'?'In Progress':'Pending';delete (s.activityCompletedAt||={})[record.courseId];}
   }
+  const coursesBefore = JSON.stringify([...s.profile.courses].sort());
   s.academicRecords = records;
   s.profile.courses = [...selected];
   if (s.profile.courseYears) s.profile.courseYears = Object.fromEntries(Object.entries(s.profile.courseYears).filter(([id]) => selected.has(id)));
-  await refresh(s, 'Academic results updated',{regeneratePlan:false,reuseMappings:true});
+  const coursesChanged = JSON.stringify([...s.profile.courses].sort()) !== coursesBefore;
+  if (b.analyze !== false) {
+    await refresh(s, 'Academic results updated',{regeneratePlan:false,reuseMappings:true});
+  } else if (coursesChanged) {
+    s.analysis = null;
+    s.candidates = null;
+    s.plan = [];
+    s.analysisStatus = D.careerIdFor(s.profile)
+      ? "Academic results saved. Run Analysis on Skill-Gap Analysis to update your skill coverage."
+      : "Save a target career with available skill data on Academic Profile.";
+    s.planStatus = "Awaiting analysis";
+  }
 }));
 app.put('/api/planning', mutation(async (s,b) => {
   const planning = P.validatePlanning(b.planning);
@@ -609,9 +682,22 @@ app.post('/api/quiz', mutation(async (s,b) => {
 }));
 app.post(
   "/api/plan",
-  mutation(async (s, b) => {
+  preparedMutation(async (s, b) => {
     D.check(["local", "gemini"].includes(b.mode), "Select a plan generator.");
+    const savedRecommendationsOnly = b.savedRecommendationsOnly === true;
     await generate(s, b.mode);
+    if (savedRecommendationsOnly && !s.planStatus.startsWith("Awaiting refresh")) {
+      const recommended = new Set(D.recommendations(s)
+        .filter(item => item.eligibility.status !== "ineligible")
+        .map(item => item.id));
+      const retakes = new Set(P.compulsoryRetakeIds(s, D.catalog));
+      for (const id of Object.keys(s.activities)) {
+        if (P.activityStatus(s, id) === "Pending" && !recommended.has(id) && !retakes.has(id)) {
+          delete s.activities[id];
+          delete s.activityCompletedAt?.[id];
+        }
+      }
+    }
   }),
 );
 app.use((e, _q, r, _n) =>

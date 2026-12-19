@@ -276,7 +276,7 @@ export function BackgroundSketch({
       viewBox={viewBoxes[variant]}
       fill="none"
       stroke="currentColor"
-      strokeWidth="1.1"
+      strokeWidth="1.4"
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"

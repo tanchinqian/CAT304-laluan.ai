@@ -52,19 +52,13 @@ docker compose up -d db
 docker compose ps db
 ```
 
-Terminal 1, keep NLP running:
-
-```powershell
-.\.venv\Scripts\python.exe -m uvicorn main:app --app-dir services/nlp --host 127.0.0.1 --port 8000
-```
-
-Terminal 2, keep the frontend and main API running:
+Start the web app, API and NLP together:
 
 ```powershell
 npm.cmd run dev
 ```
 
-Open **http://localhost:5173**. `dev` starts Vite (5173) and Express (4000), not Python (8000) or PostgreSQL (5432). The NLP model downloads on first start unless `SENTENCE_TRANSFORMER_MODEL` points to an installed model folder. A CPU is sufficient. Wait for startup and check:
+Open **http://localhost:5173**. The default ports are 5173 for Vite, 4000 for Express and 8000 for NLP. Start PostgreSQL separately when using it. The launcher reuses an NLP service that passes its health check. The NLP model downloads on first start unless `SENTENCE_TRANSFORMER_MODEL` points to an installed model folder. A CPU is sufficient. Wait for startup and check:
 
 ```powershell
 Invoke-RestMethod http://127.0.0.1:4000/api/health
@@ -75,8 +69,8 @@ Require `nlp: true` and `embeddingAvailable: true` for the semantic demo. Phrase
 
 ## Demo journey
 
-1. Open **Academic Profile**. Choose **Intelligent Computing**, year 2, **Software developer**, and completed courses **CCA101, CCA201, CCA102, CCA103**. Select **Save & analyse**. A cold run processes the catalogue and can take longer than repeat runs.
-2. Open **Skill-Gap Analysis**, run analysis, and inspect matched/missing skills and course evidence. The earlier two-profile baseline covered Programming and Systems design and recommended CCA202 and CKC314. Hz changes the vocabulary and denominator; rehearse this real-model example again before promising the same output.
+1. Open **Academic Profile**. Choose **Intelligent Computing**, year 2, **Software developer**, and completed courses **CCA101, CCA201, CCA102, CCA103**. Select **Save profile**.
+2. Open **Skill-Gap Analysis**, select **Run Analysis**, and inspect matched/missing skills and course evidence. The earlier two-profile baseline covered Programming and Systems design and recommended CCA202 and CKC314. Hz changes the vocabulary and denominator; rehearse this real-model example again before promising the same output.
 3. Follow **View recommendations**, save a relevant activity, generate a Gemini plan and change its status to **Completed**. Reload to check persistence. Selecting an activity alone must not increase coverage; completion adds only its supported skills. For isolated development checks a local preview is available. Timetable editing is available separately; unknown offering data must remain **Timetable not checked**.
 
 ## Checks and collaboration
@@ -137,3 +131,8 @@ spans both semesters and is not a verified current-semester offering. Unspecifie
 elective choices are not invented. Add times pre-fills the course in the session
 editor; missing, unsaved and saved session states update as you edit. A recorded
 session does not certify that every lecture, tutorial and lab has been entered.
+
+
+## Browser regression checks
+
+GitHub Actions runs the current planning and practice browser checks on Windows, macOS and Linux. To run them locally, install Playwright Chromium with `npx playwright install chromium` (use `--with-deps` on Linux if system dependencies are missing), then run `node scripts/verify-current-planning.cjs`. The script starts isolated local services and uses disposable workspaces.

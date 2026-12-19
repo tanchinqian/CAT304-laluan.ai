@@ -1,18 +1,22 @@
+const { academicGrades, resultForGrade } = require('../../../shared/academic-grades.mjs');
 const { createHash }=require('node:crypto');
 const hash=x => createHash('sha256').update(JSON.stringify(x)).digest('hex');
 const weekdays=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
 function check(ok,message) { if(!ok) throw Object.assign(Error(message),{ status: 400 }); }
-function validateRecords(rows,catalog,programme) {
+function validateRecords(rows,catalog,programme,previousRecords = []) {
   check(Array.isArray(rows)&&rows.length<=100,'Use at most 100 academic results.');
   const seen=new Set();
   return rows.map(r => {
     check(r&&catalog.courses.some(c => c.id===r.courseId)&&!seen.has(r.courseId),'Choose each recognised course once.'); seen.add(r.courseId);
-    check(!catalog.programmes?.length||catalog.programmes.find(p => p.id===programme)?.requirements.some(q => q.courseId===r.courseId),'Result must belong to your programme.');
+    check(!catalog.programmes?.length||catalog.programmes.find(p => p.id===programme)?.requirements.some(q => q.courseId===r.courseId)||catalog.courses.some(c=>c.id===r.courseId&&c.synthetic&&c.programmeIds?.includes(programme)),'Result must belong to your programme.');
     check(['passed','failed','in-progress','unknown'].includes(r.result),'Choose a result state.');
-    check(r.grade==null||['A','A-','B+','B','B-','C+','C','C-','D+','D','F'].includes(r.grade),'Choose a supported grade or unknown.');
+    check(r.grade==null||academicGrades.includes(r.grade),'Choose a supported grade or unknown.');
     check(r.semester==null||/^[\w/-]{1,30}$/.test(r.semester),'Choose a valid result semester.');
     check(!(r.result==='passed'&&r.grade==='F'),'A failed grade cannot be recorded as passed.');
-    return { courseId: r.courseId,result: r.result,grade: r.grade||null,semester: r.semester||null,provenance: 'student-reported' };
+    const previous = previousRecords.find(record => record.courseId === r.courseId);
+    const unchanged = previous?.grade === r.grade && previous?.result === r.result;
+    const result = r.grade && !unchanged ? resultForGrade(r.grade) : r.result;
+    return { courseId: r.courseId,result,grade: r.grade||null,semester: r.semester||null,provenance: 'student-reported' };
   });
 }
 function validatePlanning(p) {
@@ -35,15 +39,33 @@ function switchProgramme(s,next,catalog){
  if(next.programme===s.profile.programme)return;
  s.academicRecordHistory||={};
  s.academicRecordHistory[s.profile.programme]=structuredClone(s.academicRecords||[]);
- const allowed=new Set(catalog.programmes?.find(p=>p.id===next.programme)?.requirements.map(r=>r.courseId)||[]);
+ const allowed=new Set([...(catalog.programmes?.find(p=>p.id===next.programme)?.requirements.map(r=>r.courseId)||[]),...(catalog.courses||[]).filter(c=>c.synthetic&&c.programmeIds?.includes(next.programme)).map(c=>c.id)]);
  const shared=(s.academicRecords||[]).filter(r=>allowed.has(r.courseId));
  s.academicRecords=[...new Map([...(s.academicRecordHistory[next.programme]||[]).filter(r=>allowed.has(r.courseId)),...shared].map(r=>[r.courseId,r])).values()];
  next.courses=[...new Set([...next.courses,...s.academicRecords.filter(r=>r.result==='passed').map(r=>r.courseId)])];
 }
-function activityIds(s) {
+function compulsoryRetakeIds(s, catalog) {
+  const requirements = catalog.programmes?.find(p => p.id === s.profile.programme)?.requirements || [];
+  const compulsory = new Set(requirements.filter(r => ['core', 'specialisation'].includes(r.category)).map(r => r.courseId));
+  return (s.academicRecords || []).filter(r => r.result === 'failed' && compulsory.has(r.courseId)).map(r => r.courseId);
+}
+function failedPrerequisiteIds(item, s) {
+  const rule = item?.academicRules?.[s.profile.programme];
+  if (rule?.reviewStatus !== 'approved') return [];
+  return rule.prerequisites.filter(r => r.relation === 'before' || r.minimumGrade)
+    .filter(r => s.academicRecords?.some(record => record.courseId === r.courseId && record.result === 'failed'))
+    .map(r => r.courseId);
+}
+function activityIds(s, catalog) {
   const career=s.profile.careerId||s.profile.comparisonCareerId||'';
   const plan=!s.planCareerId||s.planCareerId===career?s.plan||[]:[];
-  return [...new Set([...plan.map(p=>p.id),...Object.keys(s.activities||{})])];
+  const ids = [...plan.filter(p => Object.hasOwn(s.activities || {}, p.id)).map(p => p.id), ...Object.keys(s.activities || {})];
+  if (!catalog) return [...new Set(ids)];
+  const retakes = compulsoryRetakeIds(s, catalog);
+  return [...new Set([...ids, ...retakes])].filter(id =>
+    retakes.includes(id) || activityStatus(s, id) !== 'Pending' ||
+    !failedPrerequisiteIds(catalog.courses.find(course => course.id === id), s).length);
+
 }
 function workload(item,planning) {
   const override=planning?.estimates?.[item.id];
@@ -54,27 +76,35 @@ function workload(item,planning) {
 }
 function activityStatus(s,id){
  const record=s.academicRecords?.find(r=>r.courseId===id);
- if(record?.result==='failed')return 'Pending';if(record?.result==='in-progress')return 'In Progress';
+ if(record?.result==='failed' || (record?.result==='unknown' && record.grade))return 'Pending';if(record?.result==='in-progress')return 'In Progress';
  return s.profile.courses.includes(id)||record?.result==='passed'?'Completed':s.activities[id]||'Pending';
 }
-function summary(s){const ids=activityIds(s);const completed=ids.filter(id=>activityStatus(s,id)==='Completed').length;return {ids,total:ids.length,completed,remaining:ids.length-completed};}
+function summary(s,catalog){const ids=activityIds(s,catalog);const completed=ids.filter(id=>activityStatus(s,id)==='Completed').length;return {ids,total:ids.length,completed,remaining:ids.length-completed};}
 function credits(s,catalog) {
   const requirements=catalog.programmes?.find(p => p.id===s.profile.programme)?.requirements||[];
   const records=s.academicRecords||[]; const passed=new Set(records.filter(r => r.result==='passed').map(r => r.courseId));
-  const selected=new Set(activityIds(s).filter(id => s.activities[id]!=='Completed'&&!s.profile.courses.includes(id)&&!passed.has(id)));
+  const selected=new Set(activityIds(s,catalog).filter(id => s.activities[id]!=='Completed'&&!s.profile.courses.includes(id)&&!passed.has(id)));
   const categories={}; let earned=0,planned=0;
   for(const r of requirements) {
     if(passed.has(r.courseId)) { earned+=r.credits; (categories[r.category]||={ earned: 0 }).earned+=r.credits; }
     if(selected.has(r.courseId)) planned+=r.credits;
   }
+  const demo=(catalog.courses||[]).filter(c=>c.synthetic&&c.programmeIds?.includes(s.profile.programme));
+  const demoEarned=demo.filter(c=>passed.has(c.id)).reduce((sum,c)=>sum+c.credits,0);
+  const demoPlanned=demo.filter(c=>selected.has(c.id)).reduce((sum,c)=>sum+c.credits,0);
   return {
-earned,planned,categories,otherRegistered: s.planning?.otherCredits??null,totalPlanned: s.planning?.otherCredits==null? null:planned+s.planning.otherCredits,
-    unconfirmed: [...new Set([...s.profile.courses,...Object.keys(s.activities).filter(id=>s.activities[id]==='Completed'&&requirements.some(r=>r.courseId===id))])].filter(id => !records.some(r => r.courseId===id&&['passed','failed','in-progress'].includes(r.result))).length,scope: 'Imported programme courses only; not a graduation audit',loadRuleStatus: 'unverified'
+earned,planned,demoEarned,demoPlanned,categories,otherRegistered: s.planning?.otherCredits??null,totalPlanned: s.planning?.otherCredits==null? null:planned+s.planning.otherCredits,
+    unconfirmed: [...new Set([...s.profile.courses,...records.filter(r => r.result === 'unknown' && r.grade).map(r => r.courseId),...Object.keys(s.activities).filter(id=>s.activities[id]==='Completed'&&requirements.some(r=>r.courseId===id))])].filter(id => !records.some(r => r.courseId===id&&['passed','failed','in-progress'].includes(r.result))).length,scope: 'Imported programme courses only; not a graduation audit',loadRuleStatus: 'unverified'
 };
 }
 function eligibility(item,s,catalog) {
   if(item.kind==='external') { const reasons=[]; if(item.reviewStatus!=='source-checked') reasons.push('External source has not been checked.'); if(item.prerequisiteText!=='None listed.'&&!s.planning?.readyExternal?.includes(item.id)) reasons.push('Read the provider prerequisites and confirm your preparation.'); return { status: reasons.length? 'unverified':'eligible',reasons }; }
-  const reasons=[]; let blocked=false;
+  if(item.synthetic) {
+    const missing=(item.prerequisites||[]).filter(id=>activityStatus(s,id)!=='Completed');
+    const reasons=['Synthetic demo course. Credits and prerequisites are fictional; no USM offering is verified.', ...missing.map(id=>`Complete demo prerequisite ${id} first.`)];
+    return {status:!item.programmeIds?.includes(s.profile.programme)||missing.length?'ineligible':'unverified',reasons};
+  }
+  const reasons=failedPrerequisiteIds(item,s).map(id => `Retake and pass ${id} before taking this course.`); let blocked=reasons.length>0;
   const p=catalog.programmes?.find(p => p.id===s.profile.programme);
   if(p&&!p.requirements.some(r => r.courseId===item.id)) { reasons.push('Not listed for your programme.'); blocked=true; }
   const rule=item.academicRules?.[s.profile.programme];
@@ -83,12 +113,17 @@ function eligibility(item,s,catalog) {
     if(rule.semesters?.length&&!rule.semesters.includes(s.semester)) { blocked=true; reasons.push('Not allowed in this semester.'); }
     for(const r of rule.prerequisites||[]) {
       const record=s.academicRecords?.find(x => x.courseId===r.courseId);
+      if (record?.result === 'unknown' && record.grade) {
+        blocked = true;
+        reasons.push('Confirm a passed result for ' + r.courseId + ' before registration.');
+        continue;
+      }
       if(r.relation==='concurrent'&&s.activities[r.courseId]&&s.activities[r.courseId]!=='Completed'&&!r.minimumGrade) continue;
       if(!record||record.result==='unknown') { reasons.push(`Confirm a passed result for ${r.courseId}.`); continue; }
       if(record.semester&&/^\d{4}\/\d{2}-[12]$/.test(record.semester)&&/^\d{4}\/\d{2}-[12]$/.test(s.semester)&&record.semester>s.semester) { blocked=true; reasons.push(`${r.courseId} is recorded after the planned semester.`); continue; }
       if(record.result!=='passed') { blocked=true; reasons.push(`${r.courseId} must be passed before registration.`); continue; }
       if(r.minimumGrade) {
-        const grades=['F','D','D+','C-','C','C+','B-','B','B+','A-','A'];
+        const grades=[...academicGrades].reverse();
         if(!record.grade) reasons.push(`Grade for ${r.courseId} is unknown.`);
         else if(grades.indexOf(record.grade)<grades.indexOf(r.minimumGrade)) { blocked=true; reasons.push(`${r.courseId} requires ${r.minimumGrade} or above.`); }
       }
@@ -104,7 +139,7 @@ function eligibility(item,s,catalog) {
 }
 function roadmap(s,items,catalog) {
   const planning=s.planning; const reasons=[]; let hours=0; const milestones=[];
-  for(const [index,id] of activityIds(s).entries()) {
+  for(const [index,id] of activityIds(s,catalog).entries()) {
     const row={id,order:index+1};
 const item=items.find(x => x.id===row.id); if(!item) { reasons.push('An activity is no longer in the catalogue.'); continue; }
     const completed=activityStatus(s,item.id)==='Completed';
@@ -129,6 +164,6 @@ const item=items.find(x => x.id===row.id); if(!item) { reasons.push('An activity
     let start=mins(b.start),end=mins(b.end);
     while(cursor<activeMilestones.length&&start<end) { if(remaining<=0) { cursor++; remaining=activeMilestones[cursor]?.hours==null? 0:Math.ceil(activeMilestones[cursor].hours*60); continue; } const duration=Math.min(remaining,end-start); allocations.push({ activityId: activeMilestones[cursor].id,week,day: b.day,start: time(start),end: time(start+duration) }); start+=duration; remaining-=duration; }
   }
-  return { allocations,status: !activityIds(s).length? 'empty':!activeMilestones.length?'completed':reasons.length? 'draft':'schedule-checked',reasons: [...new Set(reasons)],hours,capacity,milestones,fingerprint };
+  return { allocations,status: !activityIds(s,catalog).length? 'empty':!activeMilestones.length?'completed':reasons.length? 'draft':'schedule-checked',reasons: [...new Set(reasons)],hours,capacity,milestones,fingerprint };
 }
-module.exports={ switchProgramme, activityStatus, activityIds, summary, workload, validateRecords,validatePlanning,credits,eligibility,roadmap,hash };
+module.exports={ compulsoryRetakeIds, failedPrerequisiteIds, switchProgramme, activityStatus, activityIds, summary, workload, validateRecords,validatePlanning,credits,eligibility,roadmap,hash };
