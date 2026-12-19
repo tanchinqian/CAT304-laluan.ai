@@ -92,7 +92,6 @@ export default function TimetableGrid({ sessions, courseColors, onSelect, onEdit
   return (
     <>
       <div className="planning-toolbar">
-        <p className="panel-note">Drag {swapped ? "across" : "down"} one day to select a time range, or select a cell with Enter. Select a booked cell to edit it.</p>
         <div className="planning-toolbar-actions">
           <label className="inline-label">
             Show until
