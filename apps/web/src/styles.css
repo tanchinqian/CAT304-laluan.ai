@@ -48,6 +48,11 @@
   --shadow-sm: 0 1px 2px rgba(36, 25, 48, 0.05);
   --shadow-md: 0 8px 24px rgba(36, 25, 48, 0.08);
   --shadow-lg: 0 16px 40px rgba(36, 25, 48, 0.14);
+  --space-control: 8px;
+  --space-field: 12px;
+  --space-section: 20px;
+  --panel-inline: 24px;
+  --panel-block: 20px;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -320,7 +325,7 @@ nav button:focus-visible,
 .content {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: var(--space-section);
 }
 
 .page-header {
@@ -328,7 +333,7 @@ nav button:focus-visible,
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  padding: 16px 24px;
+  padding: var(--panel-block) var(--panel-inline);
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 16px;
@@ -366,14 +371,6 @@ h1 {
   line-height: 1.4;
 }
 
-.page-header .page-subtitle {
-  margin: 4px 0 0 30px;
-  color: var(--ink-secondary);
-  font-family: var(--font-sans);
-  font-size: 13px;
-  line-height: 1.45;
-  max-width: 68ch;
-}
 
 .meta-separator {
   margin: 0 8px;
@@ -425,7 +422,7 @@ strong {
 
 /* Panels & layout grids */
 .panel {
-  padding: 20px 24px;
+  padding: var(--panel-block) var(--panel-inline);
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 16px;
@@ -3171,8 +3168,7 @@ select {
   }
 
   .page-header p,
-  .page-header .page-meta,
-  .page-header .page-subtitle {
+  .page-header .page-meta {
     margin-left: 26px;
     font-size: 12px;
     line-height: 1.5;
@@ -4643,9 +4639,9 @@ blockquote {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  margin-top: 28px;
-  padding-top: 24px;
+  gap: var(--space-section);
+  margin-top: 0;
+  padding-top: var(--space-section);
   border-top: 1px solid var(--line);
 }
 
@@ -4671,7 +4667,7 @@ blockquote {
 .profile-workspace {
   display: grid;
   grid-template-columns: minmax(320px, 0.9fr) minmax(0, 1.35fr);
-  gap: 22px;
+  gap: var(--space-section);
   align-items: start;
 }
 .profile-form-stack {
@@ -4954,10 +4950,25 @@ blockquote {
 .analysis-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 310px;
-  gap: 22px;
+  column-gap: var(--space-section);
+  row-gap: 16px;
   align-items: start;
 }
+.analysis-layout > div {
+  display: contents;
+}
+.analysis-layout > div > .underline-tabs {
+  grid-column: 1;
+  grid-row: 1;
+  margin-bottom: 0;
+}
+.analysis-layout .skill-list-panel {
+  grid-column: 1;
+  grid-row: 2;
+}
 .analysis-rail {
+  grid-column: 2;
+  grid-row: 2;
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -5253,10 +5264,10 @@ blockquote {
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 .study-block-row {
-  padding: 10px 12px;
+  padding: var(--space-field);
   border: 1px solid var(--line);
   border-radius: 8px;
-  margin-bottom: 10px;
+  margin-bottom: var(--space-field);
   background: #faf9fc;
 }
 .study-block-row.has-clash {
@@ -5265,6 +5276,20 @@ blockquote {
 }
 .study-block-row .planning-fields {
   margin-block: 0;
+}
+.learning-planning .check-row {
+  margin-block: var(--space-field);
+}
+.learning-planning .actions {
+  gap: var(--space-control);
+  margin-block-start: var(--space-field);
+}
+
+/* Reserve room for header actions without drawing sketches behind controls. */
+@media (max-width: 1500px) {
+  .page-header .bg-sketch--header-right {
+    display: none;
+  }
 }
 .study-block-meta {
   display: flex;
@@ -5279,6 +5304,10 @@ blockquote {
   }
   .rec-filter-bar {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .analysis-rail {
+    grid-column: 1;
+    grid-row: 3;
   }
 }
 @media (max-width: 900px) {

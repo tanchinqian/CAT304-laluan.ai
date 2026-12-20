@@ -34,7 +34,7 @@ export default function TimetableCourseChecklist({ courses, sessions, saved, sem
       </summary>
       <div className="course-times-body">
         <p className="panel-note">
-          Year {year} · {semesterTerm ? `Semester ${semesterTerm} · ` : ""}{programme || "Select your programme"}. This checklist follows your saved year of study and selected semester ({semester}). Add sessions for these courses on the timetable grid below.
+          Year {year} · {semesterTerm ? `Semester ${semesterTerm} · ` : ""}{programme || "Select your programme"}
         </p>
         {!rows.length ? (
           <p className="muted">No incomplete courses are listed for Year {year}{semesterTerm ? ` Semester ${semesterTerm}` : ""} in your saved programme.</p>

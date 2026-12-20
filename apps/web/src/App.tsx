@@ -222,13 +222,6 @@ const tabSketches: SketchVariant[] = [
   "compass",
   "roadmap",
 ];
-const tabSubtitles = [
-  "Track your career readiness, active learning, and semester checks at a glance.",
-  "Manage your USM programme, coursework grades, target career, and weekly semester timetable.",
-  "Compare your completed USM course outcomes against your target career’s required skills.",
-  "Filter USM electives and free external resources ranked by the missing skills they cover.",
-  "Set weekly study capacity, follow your roadmap, and track learning progress.",
-];
 const weekdays = [
   "Monday",
   "Tuesday",
@@ -1018,8 +1011,6 @@ export default function App() {
       Include synthetic demo courses
     </label>
   );
-  const hasSavedSynthetic = catalog?.courses.some(x => x.synthetic &&
-    (state?.profile.courses.includes(x.id) || Object.hasOwn(state?.activities || {}, x.id)));
   const planIds = state?.activitySummary?.ids || Object.keys(state?.activities || {});
   const planCompleted=state?.activitySummary?.completed ?? planIds.filter(id=>state?.activities[id]==='Completed').length;
   const completedPlanCourses = new Set(state?.completedCourseIds || state?.profile.courses || []);
@@ -1251,9 +1242,6 @@ export default function App() {
         <div className="embedded-section-head">
           <div>
             <h2 id="semester-timetable-heading">Semester timetable</h2>
-            <p className="field-description">
-              Shared with Recommendations and Learning Plan study blocks to prevent class clashes.
-            </p>
           </div>
           <button
             type="button"
@@ -1618,9 +1606,6 @@ export default function App() {
                   {conflictingCourses.length === 1 ? "conflict" : "conflicts"}
                 </span>
               </div>
-              <p className="panel-note">
-                Compare alongside your schedule. Checks use saved sessions and known course groups; adjacent sessions do not clash.
-              </p>
               {conflictingCourses.length > 0 && (
                 <div className="timetable-clash-alert" role="alert">
                   <Icon name="alert" />
@@ -1877,9 +1862,6 @@ export default function App() {
                     "Programme not selected"}
                   <span className="meta-separator">/</span>
                   {state.semester}
-                </p>
-                <p className="page-subtitle">
-                  {tabSubtitles[tabs.indexOf(tab)]}
                 </p>
               </div>
               <div className="header-actions">
@@ -2519,9 +2501,6 @@ export default function App() {
                     <div className="panel-heading">
                       <h2>Degree &amp; goal</h2>
                     </div>
-                    <p className="field-description">
-                      Define your programme structure and target career track.
-                    </p>
                     <div className="profile-form-stack">
                       <label>
                         Programme
@@ -2739,7 +2718,6 @@ export default function App() {
                       <p className="panel-note">Synthetic demo credits · {state.creditLedger.demoEarned || 0} passed · {state.creditLedger.demoPlanned || 0} planned. Excluded from USM credits.</p>
                     )}
                     {syntheticToggle}
-                    {(includeSynthetic || hasSavedSynthetic) && <p className="panel-note">SYN courses are fictional examples. Saved demo work remains visible and may contribute to skill analysis when this option is off. Demo credits are excluded from USM credits.</p>}
                     {!!catalog.programmes?.length && !profile.programme && (
                       <p className="inline-warning">
                         Select your programme to see its courses.
@@ -3291,9 +3269,6 @@ export default function App() {
                         </section>
                       );
                     })()}
-                    <p className="panel-note">
-                      Failed compulsory courses stay in your Learning Plan as required retakes. Courses blocked by a recorded failed prerequisite are hidden from Recommendations and pending plan activities. Handbook prerequisites still awaiting verification are marked unverified.
-                    </p>
                   </section>
                 </div>
               </form>
@@ -3614,10 +3589,6 @@ export default function App() {
                               }}
                             />
                           </div>
-                          <p className="panel-note">
-                            Reflects recorded course outcomes, not verified
-                            proficiency.
-                          </p>
                         </section>
                         <section className="panel">
                           <div className="rail-card-head">
@@ -3649,11 +3620,6 @@ export default function App() {
                   <div className="panel-heading">
                     <h2>Course matching details</h2>
                   </div>
-                  <p className="panel-note">
-                    Phrase coverage is the percentage of CLOs containing the skill
-                    or an alias. Semantic similarity compares meaning. These
-                    percentages do not measure proficiency or confidence.
-                  </p>
                   {reviewCourses.length ? (
                     <>
                       <label>
@@ -3705,7 +3671,6 @@ export default function App() {
                   aria-label="Recommendation filters"
                 >
                   {syntheticToggle}
-                  {(includeSynthetic || hasSavedSynthetic) && <p className="panel-note">Synthetic courses use fictional credits and prerequisites. Saved demo learning may contribute to skill analysis.</p>}
                   <label>
                     Search learning
                     <div className="search-field">
