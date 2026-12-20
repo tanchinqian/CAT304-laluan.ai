@@ -18,7 +18,7 @@ function addSyntheticCourses(catalog) {
       prerequisiteStatus: 'Synthetic demo assumptions', offerings: [], mappingStatus: 'NLP computed',
       source: 'Project-authored synthetic demo; data/synthetic/courses.json', version: 'synthetic-v1',
       planningEvidence: programmeIds.map(programmeId => ({ programmeId, enforceable: false,
-        source: 'Synthetic demo assumption', suggestedSemesters: [{ year: row.demoYear, semester: 1, source: 'Demo plan' }] })),
+        source: 'Synthetic demo assumption', suggestedSemesters: [{ year: row.demoYear, semester: row.demoSemester || 1, source: 'Demo plan' }] })),
     });
   }
   return catalog;

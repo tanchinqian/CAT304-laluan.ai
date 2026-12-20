@@ -2140,6 +2140,13 @@ blockquote {
   }
 }
 
+.timetable-semester-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
 .timetable-toolbar>.actions {
   justify-content: flex-end;
 }
@@ -4804,10 +4811,94 @@ blockquote {
   padding: 5px 8px;
   font-size: 12px;
 }
-.coursework-item-actions select.year-exceeded {
+.coursework-item-actions select.year-exceeded,
+.coursework-item-actions select[aria-invalid="true"] {
   border-color: var(--danger-ink);
   background: var(--danger-bg);
   color: var(--danger-ink);
+}
+
+.coursework-panel-editing {
+  border-color: var(--purple-border);
+}
+
+.coursework-edit-toggle {
+  min-height: 32px;
+  padding: 4px 12px;
+  font-size: 13px;
+}
+
+.coursework-readonly-meta {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.coursework-status-note {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border: 1px solid var(--warning-border);
+  border-radius: 999px;
+  background: var(--warning-bg);
+  color: var(--warning-ink);
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.coursework-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 46px;
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface-subtle);
+  color: var(--ink-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.coursework-pill.is-passed {
+  border-color: var(--positive-border);
+  background: var(--positive-bg);
+  color: var(--positive-ink);
+  font-family: var(--font-mono);
+}
+
+.coursework-pill.is-progress {
+  border-color: var(--purple-border);
+  background: var(--purple-soft);
+  color: var(--deep);
+}
+
+.coursework-pill.is-unconfirmed {
+  border-color: var(--warning-border);
+  background: var(--warning-bg);
+  color: var(--warning-ink);
+  font-family: var(--font-mono);
+}
+
+.coursework-pill.is-failed,
+.coursework-pill.is-invalid {
+  border-color: var(--danger-border);
+  background: var(--danger-bg);
+  color: var(--danger-ink);
+}
+
+.coursework-pill.is-failed {
+  font-family: var(--font-mono);
+}
+
+.coursework-year-pill {
+  min-width: 66px;
+  font-variant-numeric: tabular-nums;
 }
 
 /* Underline tabs shared by Skill-Gap Analysis & Recommendations */

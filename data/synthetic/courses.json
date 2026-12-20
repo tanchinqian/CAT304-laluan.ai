@@ -3,6 +3,7 @@
     "id": "SYN-WEB201",
     "title": "Full-Stack Web Application Development",
     "demoYear": 2,
+    "demoSemester": 1,
     "demoCredits": 3,
     "prerequisites": [],
     "outcomes": [
@@ -15,6 +16,7 @@
     "id": "SYN-MOB301",
     "title": "Mobile Application Development",
     "demoYear": 3,
+    "demoSemester": 1,
     "demoCredits": 3,
     "prerequisites": [
       "SYN-WEB201"
@@ -29,6 +31,7 @@
     "id": "SYN-DATA301",
     "title": "Data Engineering and Pipelines",
     "demoYear": 3,
+    "demoSemester": 1,
     "demoCredits": 3,
     "prerequisites": [],
     "outcomes": [
@@ -41,6 +44,7 @@
     "id": "SYN-DEV301",
     "title": "DevOps and Continuous Delivery",
     "demoYear": 3,
+    "demoSemester": 1,
     "demoCredits": 3,
     "prerequisites": [],
     "outcomes": [
@@ -53,6 +57,7 @@
     "id": "SYN-REL401",
     "title": "Site Reliability Engineering",
     "demoYear": 4,
+    "demoSemester": 1,
     "demoCredits": 3,
     "prerequisites": [
       "SYN-DEV301"
@@ -67,6 +72,7 @@
     "id": "SYN-ML401",
     "title": "Machine Learning Operations",
     "demoYear": 4,
+    "demoSemester": 2,
     "demoCredits": 3,
     "prerequisites": [
       "SYN-DATA301",
@@ -82,6 +88,7 @@
     "id": "SYN-API301",
     "title": "API Design and Integration",
     "demoYear": 3,
+    "demoSemester": 2,
     "demoCredits": 3,
     "prerequisites": [
       "SYN-WEB201"
@@ -96,6 +103,7 @@
     "id": "SYN-ACC301",
     "title": "Accessible Frontend Engineering",
     "demoYear": 3,
+    "demoSemester": 2,
     "demoCredits": 3,
     "prerequisites": [
       "SYN-WEB201"
@@ -110,6 +118,7 @@
     "id": "SYN-DB401",
     "title": "Database Performance and Reliability",
     "demoYear": 4,
+    "demoSemester": 1,
     "demoCredits": 3,
     "prerequisites": [
       "SYN-DATA301"
@@ -124,6 +133,7 @@
     "id": "SYN-DIST401",
     "title": "Event-Driven Application Development",
     "demoYear": 4,
+    "demoSemester": 2,
     "demoCredits": 3,
     "prerequisites": [
       "SYN-API301",

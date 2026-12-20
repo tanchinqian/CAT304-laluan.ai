@@ -3,8 +3,8 @@ type Session = { course: string; group: string; day: string; start: string; end:
 const normalize = (text: string) => text.normalize('NFKC').trim().replace(/\s+/g, ' ').toLowerCase();
 const signature = (rows: Session[]) => rows.map(row => JSON.stringify([row.day, row.start, row.end, normalize(row.group)])).sort().join('|');
 
-export default function TimetableCourseChecklist({ courses, sessions, saved, semester, year, programme }: {
-  year: string; programme: string; courses: Course[]; sessions: Session[]; saved: Session[]; semester: string; onAdd?: (id: string) => void;
+export default function TimetableCourseChecklist({ courses, sessions, saved, semester, semesterTerm, year, programme }: {
+  year: string; programme: string; courses: Course[]; sessions: Session[]; saved: Session[]; semester: string; semesterTerm?: "1" | "2" | null; onAdd?: (id: string) => void;
 }) {
   const rows = courses.map(course => {
     const matches = (session: Session) => [normalize(course.id), normalize(course.name)].includes(normalize(session.course));
@@ -14,6 +14,7 @@ export default function TimetableCourseChecklist({ courses, sessions, saved, sem
   });
   const scheduled = rows.filter(row => row.count > 0).length;
   const allScheduled = rows.length > 0 && scheduled === rows.length;
+  const termCode = semesterTerm ? `Y${year}S${semesterTerm}` : `Year ${year}`;
   return <section className="panel" aria-labelledby="course-times-heading">
     <details
       key={allScheduled ? "all-scheduled" : "needs-schedule"}
@@ -22,19 +23,21 @@ export default function TimetableCourseChecklist({ courses, sessions, saved, sem
     >
       <summary className="course-times-summary">
         <div>
-          <h2 id="course-times-heading">Current year of study checklist</h2>
-          <span className="muted">Automatically checks off as you add each core course to your weekly timetable below</span>
+          <h2 id="course-times-heading">
+            Current year of study checklist{semesterTerm ? ` · ${termCode}` : ""}
+          </h2>
+          <span className="muted">Automatically checks off as you add each {termCode} course to your weekly timetable below</span>
         </div>
         <span className={`badge ${allScheduled ? 'badge-success' : ''}`} role="status">
-          {rows.length ? `${scheduled} / ${rows.length} scheduled` : 'No core courses'}
+          {rows.length ? `${scheduled} / ${rows.length} scheduled` : `No ${termCode} courses`}
         </span>
       </summary>
       <div className="course-times-body">
         <p className="panel-note">
-          Year {year} · {programme || "Select your programme"}. This checklist uses the current year of study saved in Academic Profile. Add sessions for these courses on the timetable grid below.
+          Year {year} · {semesterTerm ? `Semester ${semesterTerm} · ` : ""}{programme || "Select your programme"}. This checklist follows your saved year of study and selected semester ({semester}). Add sessions for these courses on the timetable grid below.
         </p>
         {!rows.length ? (
-          <p className="muted">No incomplete courses are listed for your saved programme and year.</p>
+          <p className="muted">No incomplete courses are listed for Year {year}{semesterTerm ? ` Semester ${semesterTerm}` : ""} in your saved programme.</p>
         ) : (
           <ul className="course-checklist-grid">
             {rows.map(({ course, count, dirty }) => (

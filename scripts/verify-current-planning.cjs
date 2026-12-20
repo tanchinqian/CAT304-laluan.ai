@@ -182,6 +182,7 @@ async function checkSynthetic({ page, nav, session, webUrl }) {
   const toggle = page.getByRole('checkbox', { name: 'Include synthetic demo courses' });
   await expect(toggle).not.toBeChecked();
   await toggle.check();
+  await page.getByRole('button', { name: 'Edit', exact: true }).click();
   await page.getByLabel('Course year').selectOption('2');
   await page.getByText('+ Add course', { exact: true }).click();
   await page.getByRole('searchbox', { name: /Search Year 2 course/ }).fill('SYN-WEB201');
