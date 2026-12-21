@@ -4,6 +4,7 @@ import LearningPlanTracks from "./LearningPlanTracks";
 import LearningPlanning, { CompletedActivities, type AcademicResult, type PlanningState, GRADES_DESC, encodeGradeStatus, decodeGradeStatus, durationHours, slotsOverlap } from "./LearningPlanning";
 import TimetableCourseChecklist from "./TimetableCourseChecklist";
 import TimetableGrid from "./TimetableGrid";
+import TimetableCoursePicker from "./TimetableCoursePicker";
 import CareerPicker from "./CareerPicker";
 import RelatedProfiles, { type RelatedResult } from "./RelatedProfiles";
 import { normalizeCareerTitle } from "../../../shared/career-titles.mjs";
@@ -55,6 +56,8 @@ type Item = {
   cost?: string;
   eligibility?: {status:string;reasons:string[]};
   recommendationReason?: string;
+  preparation?: { id: string; name: string; status: string; basis: string; minimumGrade?: string }[];
+  supports?: string[];
   category?: string;
   prerequisiteStatus?: string;
   durationHours?: number|null;
@@ -82,6 +85,7 @@ type Catalogue = {
 type Profile = {
   programme: string;
   year: string;
+  currentSemester?: "1" | "2";
   careerId: string;
   careerTitle?: string;
   comparisonCareerId?: string;
@@ -286,6 +290,7 @@ function normaliseProfile(p: Profile, c: Catalogue | null): Profile {
   return {
     programme: p.programme,
     year: p.year,
+    currentSemester: p.currentSemester,
     careerId: p.careerId,
     comparisonCareerId: p.comparisonCareerId,
     careerTitle:
@@ -298,6 +303,7 @@ function profileInputs(profile: Profile) {
   return {
     programme: profile.programme,
     year: profile.year,
+    currentSemester: profile.currentSemester ?? "",
     careerId: profile.careerId,
     comparisonCareerId: profile.comparisonCareerId ?? "",
     careerTitle: profile.careerTitle ?? "",
@@ -376,6 +382,7 @@ export default function App() {
   const [semester, setSemester] = useState("2026/27-1");
   const [checklistSemesterTerm, setChecklistSemesterTerm] = useState<"1" | "2" | null>(null);
   useEffect(() => setChecklistSemesterTerm(null), [semester]);
+  useEffect(() => setChecklistSemesterTerm(null), [state?.profile.currentSemester]);
   const [sessions, setSessions] = useState<Session[]>([]);
   const [entry, setEntry] = useState<Session>(blankSession());
   const [courseColors, setCourseColors] = useState<Record<string, string>>(() => {
@@ -394,8 +401,8 @@ export default function App() {
   const [timetableView, setTimetableView] = useState<"week" | "list">(() =>
     window.matchMedia("(max-width: 760px)").matches ? "list" : "week",
   );
+  const [gridToolbarTarget, setGridToolbarTarget] = useState<HTMLDivElement | null>(null);
   const [resourceSearch, setResourceSearch] = useState("");
-  const [includeSynthetic, setIncludeSynthetic] = useState(false);
   const [resourceType, setResourceType] = useState("all");
   const [resourceSkill, setResourceSkill] = useState("");
   const [resourceSchedule, setResourceSchedule] = useState("all");
@@ -406,6 +413,7 @@ export default function App() {
   const picker = useRef<HTMLDetailsElement>(null);
   const sessionCourse = useRef<HTMLInputElement>(null);
   const sessionAdd = useRef<HTMLButtonElement>(null);
+  const sessionEditor = useRef<HTMLElement>(null);
   const identityEpoch = useRef(0);
   const loadSequence = useRef(0);
   const thisWeek = weekStart();
@@ -431,6 +439,19 @@ export default function App() {
   useEffect(() => {
     if (sessionFormOpen && tab === tabs[1]) sessionCourse.current?.focus({preventScroll: true});
   }, [sessionFormOpen, tab]);
+  useEffect(() => {
+    if (!sessionFormOpen) return;
+    function dismissOutside(event: PointerEvent) {
+      const target = event.target;
+      if (!(target instanceof Node) || sessionEditor.current?.contains(target) ||
+          sessionAdd.current?.contains(target)) return;
+      setSessionFormOpen(false);
+      setEditingSession(null);
+      setSessionError("");
+    }
+    document.addEventListener("pointerdown", dismissOutside, true);
+    return () => document.removeEventListener("pointerdown", dismissOutside, true);
+  }, [sessionFormOpen]);
   function openTimetable() {
     setTab(tabs[1]);
     window.setTimeout(() => {
@@ -618,15 +639,23 @@ export default function App() {
       if (path === "/api/profile") {
         const b = body as { profile?: Profile };
         const p = b.profile;
+        const defaultCurrent = currentCoreIds.split(",").filter(id => id &&
+          !recordsDraft.some(r => r.courseId === id) && !profile.courses.includes(id));
+        const profileRecords = [...recordsDraft, ...defaultCurrent.map(courseId => ({
+          courseId, result: "in-progress" as const, grade: null, semester: null,
+        }))];
+        const profileRecordsDirty = recordsDirty || defaultCurrent.length > 0;
         const sameProgramme = Boolean(
           p && state.profile.programme && p.programme === state.profile.programme,
         );
         const filterRecords = (programmeId: string) => {
           const reqs = catalog?.programmes?.find((prog) => prog.id === programmeId)?.requirements;
-          return recordsDraft.filter(
+          return profileRecords.filter(
             (r) =>
               !reqs ||
               reqs.some((req) => req.courseId === r.courseId) ||
+              catalog?.programmes?.some(prog => prog.requirements.some(req =>
+                req.courseId === r.courseId && ["field-elective", "specialisation"].includes(req.category))) ||
               catalog?.courses.some(
                 (c) => c.id === r.courseId && c.synthetic && c.programmeIds?.includes(programmeId),
               ),
@@ -668,7 +697,7 @@ export default function App() {
             ...(cleanedYears === undefined ? {} : { courseYears: cleanedYears }),
           };
         };
-        if (recordsDirty && sameProgramme && p) {
+        if (profileRecordsDirty && sameProgramme && p) {
           const validRecords = filterRecords(p.programme);
           const cleaned = cleanedProfileFor(p, validRecords);
           next = await request("/api/academic-records", "PUT", {
@@ -697,14 +726,14 @@ export default function App() {
             if (epoch !== identityEpoch.current) return;
           }
         } else {
-          const targetRecords = p && recordsDirty ? filterRecords(p.programme) : [];
+          const targetRecords = p && profileRecordsDirty ? filterRecords(p.programme) : [];
           const profilePayload =
-            p && recordsDirty
+            p && profileRecordsDirty
               ? { ...body, profile: cleanedProfileFor(p, targetRecords), analyze: false, revision }
               : { ...body, analyze: false, revision };
           next = await request(path, method, profilePayload);
           if (epoch !== identityEpoch.current) return;
-          if (recordsDirty) {
+          if (profileRecordsDirty) {
             setState(next);
             const validRecords = filterRecords(next.profile.programme);
             next = await request("/api/academic-records", "PUT", {
@@ -823,10 +852,23 @@ export default function App() {
   const programme = catalog?.programmes?.find(
     (p) => p.id === profile.programme,
   );
+  const requiredCoursePlacements = (programme?.requirements || [])
+    .filter(r => r.category === "core")
+    .flatMap(r => {
+      const course = catalog?.courses.find(c => c.id === r.courseId);
+      const terms = course?.planningEvidence?.find(e => e.programmeId === profile.programme)?.suggestedSemesters || [];
+      const term = terms.length === 1 ? terms[0] : null;
+      if (!term || !profile.currentSemester) return [];
+      const position = term.year * 2 + term.semester;
+      const current = Number(profile.year) * 2 + Number(profile.currentSemester);
+      return position <= current ? [{ id: r.courseId, year: String(term.year), semester: String(term.semester), current: position === current }] : [];
+    });
+  const currentCoreIds = requiredCoursePlacements.filter(c => c.current).map(c => c.id).join(",");
   const savedProgramme = catalog?.programmes?.find(
     (p) => p.id === state?.profile.programme,
   );
   const [pickerYear, setPickerYear] = useState("1");
+  const [pickerSemester, setPickerSemester] = useState<"all" | "1" | "2">("all");
   const studyYears = ["1", "2", "3", "4"].slice(0, Number(profile.year));
   const selectedYear = studyYears.includes(pickerYear) ? pickerYear : profile.year;
   function courseCodeYear(courseId: string): number | null {
@@ -855,11 +897,12 @@ export default function App() {
       .map((r) => r.courseId),
   );
   const courseOptions = (catalog?.courses || [])
-    .filter(x => !x.synthetic || includeSynthetic || profile.courses.includes(x.id))
     .filter(
       (x) =>
         !catalog?.programmes?.length ||
-        x.programmeIds?.includes(profile.programme),
+        x.programmeIds?.includes(profile.programme) ||
+        catalog.programmes?.some(p => p.requirements.some(r => r.courseId === x.id &&
+          ["field-elective", "specialisation"].includes(r.category))),
     )
     .filter((x) => {
       if (x.synthetic) return x.planningEvidence?.some(e => e.programmeId === profile.programme &&
@@ -871,6 +914,10 @@ export default function App() {
         category === "field-elective" && (selectedYearNum === 3 || selectedYearNum === 4);
       return codeYear === selectedYearNum || isElectiveInUpperYear || failedPrevCompulsoryIds.has(x.id);
     })
+    .filter((x) =>
+      pickerSemester === "all" || x.planningEvidence?.some(e => e.programmeId === profile.programme &&
+        e.suggestedSemesters.some(s => s.year === selectedYearNum && String(s.semester) === pickerSemester))
+    )
     .filter((x) =>
       `${x.id} ${x.name}`.toLowerCase().includes(search.trim().toLowerCase()),
     )
@@ -924,14 +971,20 @@ export default function App() {
     (id) => state?.activities[id] !== "Completed",
   );
   const activeSemesterTerm = checklistSemesterTerm ??
+    state?.profile.currentSemester ??
     (/-([12])$/.exec(semester.trim())?.[1] as "1" | "2" | undefined) ?? null;
   const timetableYearCourses = new Set((catalog?.courses || []).filter(course =>
-    (!course.synthetic || includeSynthetic) &&
     course.planningEvidence?.some(evidence => evidence.programmeId === state?.profile.programme &&
       evidence.suggestedSemesters.some(entry =>
         String(entry.year) === state?.profile.year &&
         (!activeSemesterTerm || String(entry.semester) === activeSemesterTerm),
       ))).map(course => course.id));
+  const unspecifiedCourses = (catalog?.courses || []).filter(course =>
+    !course.synthetic &&
+    savedProgramme?.requirements.some(r => r.courseId === course.id) &&
+    !course.planningEvidence?.some(e => e.programmeId === state?.profile.programme &&
+      e.suggestedSemesters.some(s => [1, 2].includes(s.semester))) &&
+    !(state?.completedCourseIds || state?.profile.courses || []).includes(course.id));
   const nextId =
     activeIds.find((id) => state?.activities[id] === "In Progress") ||
     activeIds[0];
@@ -988,7 +1041,7 @@ export default function App() {
   ).length;
   const goal =
     state?.weeklyGoal?.weekStart === thisWeek ? state.weeklyGoal : null;
-  const recommendations = (state?.recommendations || []).filter(x => !x.synthetic || includeSynthetic || selected.includes(x.id)).filter(
+  const recommendations = (state?.recommendations || []).filter(
     (x) =>
       `${x.id} ${x.name} ${x.provider || ""}`
         .toLowerCase()
@@ -1003,12 +1056,6 @@ export default function App() {
             x.conflicts?.some((c) => c.status === "Timetable not checked")
             : x.kind === "course" &&
             x.conflicts?.some((c) => c.status === "No conflict detected"))),
-  );
-  const syntheticToggle = catalog?.courses.some(x => x.synthetic) && (
-    <label className="check-row synthetic-toggle">
-      <input type="checkbox" checked={includeSynthetic} onChange={event => setIncludeSynthetic(event.target.checked)} />
-      Include synthetic demo courses
-    </label>
   );
   const planIds = state?.activitySummary?.ids || Object.keys(state?.activities || {});
   const planCompleted=state?.activitySummary?.completed ?? planIds.filter(id=>state?.activities[id]==='Completed').length;
@@ -1085,11 +1132,10 @@ export default function App() {
   }
   function details(x: Item) {
     return (
-      <details className="resource-details">
-        <summary>View details — {x.name}</summary>
+      <details className="resource-details" open>
+        <summary>Details — {x.name}</summary>
         <div className="detail-body">
           <p>{x.description}</p>
-          {x.prerequisiteText && <p>Provider preparation: {x.prerequisiteText}</p>}
           {!!x.matches?.length && <details><summary>Why this learning matched</summary>{x.matches.map((m,i)=><div key={i}><strong>{skill(m.skillId)} · {m.method === 'phrase' ? 'Phrase match' : 'Semantic match'}</strong><blockquote>{m.evidence}</blockquote></div>)}</details>}
           <dl className="metadata">
             <div>
@@ -1098,7 +1144,7 @@ export default function App() {
                 {x.skills.map(skill).join(", ") || "Awaiting reviewed mappings"}
               </dd>
             </div>
-            <div>
+            {x.kind !== "external" && <div>
               <dt>Prerequisites</dt>
               <dd>
                 {x.prerequisiteStatus === "Not transcribed"
@@ -1107,7 +1153,7 @@ export default function App() {
                     .map((id) => item(id)?.name || id)
                     .join(", ") || "None listed"}
               </dd>
-            </div>
+            </div>}
           </dl>
           {!!x.unmet?.length && (
             <p className="inline-warning">
@@ -1118,16 +1164,6 @@ export default function App() {
             <blockquote key={i}>{outcome}</blockquote>
           ))}
           <p className="source">Source: {x.source}</p>
-          {x.url && (
-            <a
-              className="resource-link"
-              href={x.url}
-              target="_blank"
-              rel="noreferrer"
-            >
-              Open {x.provider} resource <Icon name="arrow" />
-            </a>
-          )}
         </div>
       </details>
     );
@@ -1242,78 +1278,20 @@ export default function App() {
           <div>
             <h2 id="semester-timetable-heading">Semester timetable</h2>
           </div>
-          <button
-            type="button"
-            className="button button-primary"
-            disabled={busy}
-            onClick={() => void action("/api/timetable", "PUT", { semester, timetable: sessions })}
-          >
-            Save timetable
-          </button>
-        </div>
-        <section className="panel timetable-toolbar">
-          <div className="timetable-semester-controls">
-            <label className="inline-label">
-              Semester
-              <input
-                value={semester}
-                maxLength={30}
-                onChange={(e) => setSemester(e.target.value)}
-              />
-            </label>
-            <span>Checklist semester</span>
-            <div className="segmented" role="group" aria-label="Checklist semester" aria-describedby="checklist-semester-note">
-              <button
-                type="button"
-                aria-pressed={activeSemesterTerm === "1"}
-                onClick={() => setChecklistSemesterTerm("1")}
-              >
-                Sem 1
-              </button>
-              <button
-                type="button"
-                aria-pressed={activeSemesterTerm === "2"}
-                onClick={() => setChecklistSemesterTerm("2")}
-              >
-                Sem 2
-              </button>
-            </div>
-          </div>
-          <div className="actions">
-            <span className={`save-state ${timetableDirty ? "unsaved" : ""}`}>
-              {timetableDirty
-                ? "Unsaved timetable changes"
-                : `${sessions.length} saved ${sessions.length === 1 ? "session" : "sessions"} · ${totalClassHours.toFixed(1)} h / wk`}
-            </span>
-            <div className="segmented" aria-label="Timetable view">
-              <button
-                type="button"
-                aria-pressed={timetableView === "week"}
-                onClick={() => setTimetableView("week")}
-              >
-                Week
-              </button>
-              <button
-                type="button"
-                aria-pressed={timetableView === "list"}
-                onClick={() => setTimetableView("list")}
-              >
-                List
-              </button>
-            </div>
+          <div className="timetable-save-actions">
+            {timetableDirty && <span className="save-state unsaved" role="status">Unsaved timetable changes</span>}
             <button
               type="button"
-              className="button button-secondary"
-              ref={sessionAdd}
-              onClick={() => openSession()}
+              className="button button-primary"
+              disabled={busy}
+              onClick={() => void action("/api/timetable", "PUT", { semester, timetable: sessions })}
             >
-              <Icon name="plus" />
-              Add class
+              Save timetable
             </button>
           </div>
-        </section>
+        </div>
         {sessionFormOpen && (
-          <section className="panel session-editor session-popover" role="dialog" aria-label="Session editor"
+          <section ref={sessionEditor} className="panel session-editor session-popover" role="dialog" aria-label="Session editor"
             style={sessionPosition}
             onKeyDown={event => { if (event.key === "Escape") closeSession(); }}>
             <div className="panel-heading">
@@ -1335,25 +1313,15 @@ export default function App() {
               </div>
             </div>
             <form className="session-form" onSubmit={saveSession}>
-              <label>
-                Course
-                <input
-                  ref={sessionCourse}
-                  aria-label="Course"
-                  required
-                  list="timetable-courses"
-                  maxLength={100}
-                  placeholder="e.g. CCA202"
-                  value={entry.course}
-                  onChange={(e) => {
-                    const nextCourse = e.target.value;
-                    setEntry({ ...entry, course: nextCourse });
-                    const existing = courseColors[courseColorKey(nextCourse)];
-                    if (existing) setEntryColor(existing);
-                  }}
-                />
-                <datalist id="timetable-courses">
-                  {(() => {
+              <TimetableCoursePicker
+                inputRef={sessionCourse}
+                value={entry.course}
+                onChange={(nextCourse) => {
+                  setEntry({ ...entry, course: nextCourse });
+                  const existing = courseColors[courseColorKey(nextCourse)];
+                  if (existing) setEntryColor(existing);
+                }}
+                choices={(() => {
                     const seen = new Set<string>();
                     const choices: { value: string; label: string }[] = [];
                     const addChoice = (value: string, label: string) => {
@@ -1367,6 +1335,9 @@ export default function App() {
                         const termLabel = activeSemesterTerm ? `Y${state.profile.year}S${activeSemesterTerm}` : `Year ${state.profile.year}`;
                         addChoice(c.id, `${termLabel} ${c.synthetic ? "demo" : "core"} · ${c.name}`);
                       }
+                    }
+                    for (const c of unspecifiedCourses) {
+                      addChoice(c.id, `Semester unspecified · ${c.name}`);
                     }
                     const chosenIds = new Set([
                       ...Object.keys(state.activities).filter(id => state.activities[id] !== "Completed"),
@@ -1384,14 +1355,9 @@ export default function App() {
                         addChoice(r.name, `External · ${r.provider || r.id}`);
                       }
                     }
-                    return choices.map((choice) => (
-                      <option key={choice.value} value={choice.value}>
-                        {choice.label}
-                      </option>
-                    ));
-                  })()}
-                </datalist>
-              </label>
+                    return choices;
+                })()}
+              />
               <label>
                 Class group
                 <input
@@ -1504,11 +1470,9 @@ export default function App() {
             </p>
           </section>
         )}
-        <p id="checklist-semester-note" className="panel-note">
-          Sem 1 / Sem 2 filters the course checklist and class suggestions only. Your timetable semester and existing classes stay unchanged.
-        </p>
         <div className="timetable-layout">
           <TimetableCourseChecklist
+            unspecified={unspecifiedCourses}
             courses={catalog.courses
               .filter(course =>
                 timetableYearCourses.has(course.id) &&
@@ -1534,17 +1498,37 @@ export default function App() {
                   {sessions.length} {sessions.length === 1 ? "session" : "sessions"} · {totalClassHours.toFixed(1)} h / wk
                 </span>
               </div>
-              {!sessions.length && (
-                <div className="timetable-empty-hint">
-                  <Icon name="calendar" />
-                  <p>
-                    Add your current semester classes to automatically detect clashes with recommended USM electives and study blocks.
-                  </p>
+              <div className="timetable-toolbar">
+                <div className="timetable-semester-controls">
+                  <label className="inline-label">
+                    Semester
+                    <input value={semester} maxLength={30} onChange={(e) => setSemester(e.target.value)} />
+                  </label>
+                  <div className="timetable-term-control">
+                    <span>Checklist semester</span>
+                    <div className="segmented" role="group" aria-label="Checklist semester">
+                      {(["1", "2"] as const).map(term => (
+                        <button key={term} type="button" aria-pressed={activeSemesterTerm === term}
+                          onClick={() => setChecklistSemesterTerm(term)}>Sem {term}</button>
+                      ))}
+                    </div>
+                  </div>
+                  {timetableView === "week" && <div ref={setGridToolbarTarget} className="timetable-grid-toolbar-target" />}
                 </div>
-              )}
+                <div className="actions">
+                  <div className="segmented" role="group" aria-label="Timetable view">
+                    <button type="button" aria-pressed={timetableView === "week"} onClick={() => setTimetableView("week")}>Week</button>
+                    <button type="button" aria-pressed={timetableView === "list"} onClick={() => setTimetableView("list")}>List</button>
+                  </div>
+                  <button type="button" className="button button-secondary" ref={sessionAdd} onClick={() => sessionFormOpen ? closeSession() : openSession()}>
+                    <Icon name="plus" /> Add class
+                  </button>
+                </div>
+              </div>
               {timetableView === "week" ? (
                 <TimetableGrid
                   sessions={sessions}
+                  toolbarTarget={gridToolbarTarget}
                   courseColors={courseColors}
                   onEdit={openSession}
                   onSelect={(range, anchor) => {
@@ -1629,7 +1613,15 @@ export default function App() {
               {courseChecks.length > 0 && timetableDirty && (
                 <p className="inline-warning">Save your timetable to update these checks.</p>
               )}
-              <div className="timetable-checks-list">
+              <div className={`timetable-checks-list${!courseChecks.length ? " is-empty" : ""}`}>
+                {!sessions.length && (
+                  <div className="timetable-empty-hint">
+                    <Icon name="calendar" />
+                    <p>
+                      Add your current semester classes to automatically detect clashes with recommended USM electives and study blocks.
+                    </p>
+                  </div>
+                )}
                 {[...courseChecks]
                   .sort((a, b) => {
                     const rank = (item: Item) =>
@@ -2459,7 +2451,7 @@ export default function App() {
                           <div className="check-result" key={x.id}>
                             <strong>{x.name}</strong>
                             {x.eligibility && <details><summary>{x.eligibility.status === 'eligible' ? 'Eligibility checked' : x.eligibility.status === 'ineligible' ? 'Not eligible' : 'Eligibility needs checking'}</summary><ul>{x.eligibility.reasons.map(reason=><li key={reason}>{reason}</li>)}</ul></details>}
-                            <p>{x.recommendationReason} {x.kind === 'course' ? `${x.category || 'Course'} · ${x.credits} credits · ${(x.credits || 0)*40} total SLT hours` : x.cost === 'free' ? 'Free learning' : 'Check provider pricing'}</p>
+                            <p>{x.recommendationReason} {x.kind === 'course' ? `${x.category || 'Course'} · ${x.credits} credits · ${(x.credits || 0)*40} total SLT hours` : x.cost === 'free' ? 'Free learning' : x.cost === 'audit' ? 'Audit access may be available · check provider pricing' : 'Check provider pricing'}</p>
                             {warnings(x.conflicts)}
                           </div>
                         ))}
@@ -2486,6 +2478,17 @@ export default function App() {
                 id="academic-profile"
                 onSubmit={(e) => {
                   e.preventDefault();
+                  const missing = requiredCoursePlacements.filter(c => !c.current &&
+                    !recordsDraft.some(r => r.courseId === c.id && (r.grade || r.result === "failed")));
+                  if (!profile.currentSemester || missing.length) {
+                    setEditingCoursework(true);
+                    setPickerYear(missing[0]?.year || profile.year);
+                    setPickerSemester("all");
+                    setFailed(true);
+                    setMessage(!profile.currentSemester ? "Select your current semester before saving." :
+                      `Enter grades for previous core courses before saving (${missing.map(c => c.id).join(", ")}).`);
+                    return;
+                  }
                   void action("/api/profile", "PUT", { profile });
                 }}
               >
@@ -2514,7 +2517,7 @@ export default function App() {
                             onChange={(e) => {
                               const programmeId = e.target.value;
                               setSearch("");
-                              const allowed =
+                    const allowed =
                                 catalog.programmes?.find(
                                   (p) => p.id === programmeId,
                                 )?.requirements || [];
@@ -2522,6 +2525,8 @@ export default function App() {
                                 ...changeCourses(
                                   profile.courses.filter((id) =>
                                     allowed.some((r) => r.courseId === id) ||
+                                    catalog.programmes?.some(p => p.requirements.some(r => r.courseId === id &&
+                                      ["field-elective", "specialisation"].includes(r.category))) ||
                                     catalog.courses.some(c => c.id === id && c.synthetic && c.programmeIds?.includes(programmeId)),
                                   ),
                                 ),
@@ -2561,6 +2566,19 @@ export default function App() {
                               onClick={() => setProfile({ ...profile, year: y })}
                             >
                               Year {y}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                      <div className="year-pills-group" role="group" aria-label="Current semester of study">
+                        <span className="year-pills-label">Current semester of study</span>
+                        <div className="year-pills">
+                          {(["1", "2"] as const).map(term => (
+                            <button key={term} type="button"
+                              aria-pressed={(profile.currentSemester ?? /-([12])$/.exec(state.semester)?.[1]) === term}
+                              className={(profile.currentSemester ?? /-([12])$/.exec(state.semester)?.[1]) === term ? "year-pill active" : "year-pill"}
+                              onClick={() => setProfile({ ...profile, currentSemester: term })}>
+                              Semester {term}
                             </button>
                           ))}
                         </div>
@@ -2671,10 +2689,6 @@ export default function App() {
                     <div className="panel-heading">
                       <h2>Completed coursework &amp; results</h2>
                       <div className="strip-actions">
-                        <span className="muted">
-                          {profile.courses.length}{" "}
-                          {profile.courses.length === 1 ? "course" : "courses"} recorded
-                        </span>
                         {editingCoursework && (profileDirty || recordsDirty) && (
                           <button
                             type="button"
@@ -2720,12 +2734,6 @@ export default function App() {
                     {!!(state.creditLedger?.demoEarned || state.creditLedger?.demoPlanned) && (
                       <p className="panel-note">Synthetic demo credits · {state.creditLedger.demoEarned || 0} passed · {state.creditLedger.demoPlanned || 0} planned. Excluded from USM credits.</p>
                     )}
-                    {syntheticToggle}
-                    {!!catalog.programmes?.length && !profile.programme && (
-                      <p className="inline-warning">
-                        Select your programme to see its courses.
-                      </p>
-                    )}
                     {editingCoursework && (
                       <div className="coursework-toolbar">
                       <details
@@ -2762,7 +2770,7 @@ export default function App() {
                           <div className="course-list">
                             {!courseOptions.length && (
                               <p>
-                                No Year {selectedYear} courses found.{" "}
+                                No Year {selectedYear}{pickerSemester !== "all" ? ` Semester ${pickerSemester}` : ""} courses found.{" "}
                                 {profile.programme ||
                                   !catalog.programmes?.length
                                   ? "Try another code, name, or study year."
@@ -2854,6 +2862,15 @@ export default function App() {
                           </option>
                         ))}
                       </select>
+                      <select
+                        aria-label="Course semester"
+                        value={pickerSemester}
+                        onChange={e => setPickerSemester(e.target.value as "all" | "1" | "2")}
+                      >
+                        <option value="all">All semesters</option>
+                        <option value="1">Semester 1</option>
+                        <option value="2">Semester 2</option>
+                      </select>
                       </div>
                     )}
                     <div aria-label="Selected completed courses">
@@ -2875,15 +2892,37 @@ export default function App() {
                               .map((r) => r.courseId),
                           ]),
                         ].filter((id) => !profile.courses.includes(id));
-                        const displayIds = [...profile.courses, ...extraCourseIds];
-                        const yearOf = (id: string) =>
-                          profile.courseYears?.[id] ||
-                          (extraCourseIds.includes(id)
-                            ? String(courseCodeYear(id) || profile.year)
-                            : "");
+                        const displayIds = [...new Set([...profile.courses, ...extraCourseIds, ...requiredCoursePlacements.map(c => c.id)])];
+                        const yearOf = (id: string) => {
+                          const savedYear = profile.courseYears?.[id];
+                          if (savedYear) return savedYear;
+                          const requiredYear = requiredCoursePlacements.find(c => c.id === id)?.year;
+                          if (requiredYear) return requiredYear;
+                          const years = new Set(item(id)?.planningEvidence
+                            ?.filter(e => e.programmeId === profile.programme)
+                            .flatMap(e => e.suggestedSemesters.map(s => String(s.year))) || []);
+                          if (years.size === 1) return [...years][0];
+                          const codeYear = courseCodeYear(id);
+                          return codeYear ? String(codeYear) : extraCourseIds.includes(id) ? profile.year : "";
+                        };
+                        const semesterOf = (id: string, year: string) => {
+                          const recorded = recordsDraft.find(r => r.courseId === id)?.semester?.match(/-([12])$/)?.[1];
+                          if (recorded) return recorded;
+                          const terms = new Set(item(id)?.planningEvidence
+                            ?.filter(e => e.programmeId === profile.programme)
+                            .flatMap(e => e.suggestedSemesters.filter(s => String(s.year) === year).map(s => String(s.semester))) || []);
+                          return terms.size === 1 ? [...terms][0] : "";
+                        };
+                        const visibleIds = displayIds.filter(id => {
+                          const year = yearOf(id);
+                          if (year !== selectedYear) return false;
+                          if (pickerSemester === "all") return true;
+                          const term = semesterOf(id, year);
+                          return term === pickerSemester;
+                        });
                         if (!displayIds.length) {
                           return (
-                            <div className="empty-state compact">
+                            <div className="empty-state compact coursework-empty">
                               <p>
                                 Your completed and in-progress courses will appear here grouped by study year.
                               </p>
@@ -2899,14 +2938,17 @@ export default function App() {
                             </div>
                           );
                         }
+                        if (!visibleIds.length) {
+                          return <div className="empty-state compact coursework-empty"><p>No coursework matches this year and semester filter.</p></div>;
+                        }
                         const yearGroups = [
                           ...new Set([
-                            ...displayIds.map(yearOf).filter(Boolean).sort(),
-                            ...(displayIds.some((id) => !yearOf(id)) ? [""] : []),
+                            ...visibleIds.map(yearOf).filter(Boolean).sort(),
+                            ...(visibleIds.some(id => !yearOf(id)) ? [""] : []),
                           ]),
                         ];
                         return yearGroups.map((year) => {
-                          const ids = displayIds.filter((id) => yearOf(id) === year);
+                          const ids = visibleIds.filter((id) => yearOf(id) === year);
                           if (!ids.length) return null;
                           return (
                             <section className="coursework-group" key={year}>
@@ -2919,14 +2961,20 @@ export default function App() {
                                   {ids.length === 1 ? "course" : "courses"}
                                 </span>
                               </div>
-                              <div className="coursework-list">
-                                {ids.map((id) => {
+                              {["1", "2", ""].map(term => {
+                                const termIds = ids.filter(id => semesterOf(id, year) === term);
+                                if (!termIds.length) return null;
+                                return (
+                                <div className="coursework-semester-group" key={term || "unspecified"}>
+                                  <h4>{term ? `Semester ${term}` : "Semester unspecified"}</h4>
+                                  <div className="coursework-list">
+                                {termIds.map((id) => {
                                   const courseObj = item(id);
                                   const record = recordsDraft.find((r) => r.courseId === id);
                                   const isPlannedOnly = extraCourseIds.includes(id);
                                   const effectiveRecord: AcademicResult | undefined =
                                     record ||
-                                    (isPlannedOnly
+                                    (isPlannedOnly || (!profile.courses.includes(id) && requiredCoursePlacements.some(c => c.id === id && c.current))
                                       ? { courseId: id, result: "in-progress", grade: null, semester: null }
                                       : undefined);
                                   const courseCategory = programme?.requirements.find((r) => r.courseId === id)?.category;
@@ -3014,40 +3062,6 @@ export default function App() {
                                               {effectiveRecord?.result === "unknown" && effectiveRecord.grade && (
                                                 <span className="muted">Unconfirmed result</span>
                                               )}
-                                              {!isPlannedOnly ? (
-                                                <select
-                                                  aria-label={`Completion year for ${id}`}
-                                                  aria-invalid={Boolean(year && !studyYears.includes(year))}
-                                                  value={year}
-                                                  onChange={(e) =>
-                                                    setProfile(
-                                                      changeCourses(profile.courses, {
-                                                        ...profile.courseYears,
-                                                        [id]: e.target.value,
-                                                      }),
-                                                    )
-                                                  }
-                                                >
-                                                  {!year && (
-                                                    <option value="">Unspecified</option>
-                                                  )}
-                                                  {year &&
-                                                    !studyYears.includes(year) && (
-                                                      <option value={year}>
-                                                        Year {year} (not reached)
-                                                      </option>
-                                                    )}
-                                                  {studyYears.map((y) => (
-                                                    <option key={y} value={y}>
-                                                      Year {y}
-                                                    </option>
-                                                  ))}
-                                                </select>
-                                              ) : year ? (
-                                                <span className="coursework-pill coursework-year-pill">
-                                                  Year {year}
-                                                </span>
-                                              ) : null}
                                               <button
                                                 type="button"
                                                 className="icon-button"
@@ -3182,7 +3196,10 @@ export default function App() {
                                     </div>
                                   );
                                 })}
-                              </div>
+                                  </div>
+                                </div>
+                                );
+                              })}
                             </section>
                           );
                         });
@@ -3673,7 +3690,6 @@ export default function App() {
                   className="rec-filter-bar"
                   aria-label="Recommendation filters"
                 >
-                  {syntheticToggle}
                   <label>
                     Search learning
                     <div className="search-field">
@@ -3906,6 +3922,9 @@ export default function App() {
                                 </span>
                               </div>
                               <div className="learning-description">
+                                {!!x.supports?.length && (
+                                  <p>Preparation for {x.supports.join(", ")}.</p>
+                                )}
                                 <p>
                                   Addresses {x.addressed?.length} of{" "}
                                   {a?.missing.length} missing{" "}
@@ -3919,6 +3938,34 @@ export default function App() {
                                     ))}
                                   </div>
                                 </div>
+                                {!!x.preparation?.length && (
+                                  <div className="inline-warning" role="status">
+                                    <strong>Complete first</strong>
+                                    <ul>
+                                      {x.preparation.map(step => {
+                                        const option = state.recommendations.find(r => r.id === step.id && r.eligibility?.status !== "ineligible");
+                                        return (
+                                          <li key={step.id}>
+                                            {step.id} · {step.name} · {step.status}
+                                            {step.minimumGrade && ` · minimum ${step.minimumGrade}`}
+                                            {step.basis === "planning assumption" && " · suggested preparation"}
+                                            {" "}
+                                            {option ? (
+                                              <button type="button" className="button button-quiet" disabled={selected.includes(step.id)}
+                                                onClick={() => setSelected(ids => ids.includes(step.id) ? ids : [...ids, step.id])}>
+                                                {selected.includes(step.id) ? "Selected" : "Select prerequisite"}
+                                              </button>
+                                            ) : (
+                                              <button type="button" className="button button-quiet" onClick={() => setTab(tabs[1])}>
+                                                Open Academic Profile
+                                              </button>
+                                            )}
+                                          </li>
+                                        );
+                                      })}
+                                    </ul>
+                                  </div>
+                                )}
                                 {!!x.unmet?.length && (
                                   <p className="inline-warning">
                                     Prerequisites still to complete:{" "}
@@ -4186,6 +4233,12 @@ export default function App() {
                                         ? "Failed course — retake to complete this requirement"
                                         : "Selected for your learning plan")}
                               </p>
+                              {isExternal && x.url && (
+                                <a className="button button-primary resource-cta" href={x.url}
+                                  target="_blank" rel="noreferrer">
+                                  Open {x.provider || "learning"} resource <Icon name="arrow" />
+                                </a>
+                              )}
                               {!completed && warnings(
                                 p?.conflicts || state.activityChecks?.[id],
                               )}
@@ -4256,7 +4309,7 @@ export default function App() {
                                   {completed ? "Undo completion" : "Mark complete"}
                                 </button>
                               )}
-                              {x.url && (
+                              {!isExternal && x.url && (
                                 <a
                                   className="button button-secondary"
                                   href={x.url}

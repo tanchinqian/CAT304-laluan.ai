@@ -3,8 +3,8 @@ type Session = { course: string; group: string; day: string; start: string; end:
 const normalize = (text: string) => text.normalize('NFKC').trim().replace(/\s+/g, ' ').toLowerCase();
 const signature = (rows: Session[]) => rows.map(row => JSON.stringify([row.day, row.start, row.end, normalize(row.group)])).sort().join('|');
 
-export default function TimetableCourseChecklist({ courses, sessions, saved, semester, semesterTerm, year, programme }: {
-  year: string; programme: string; courses: Course[]; sessions: Session[]; saved: Session[]; semester: string; semesterTerm?: "1" | "2" | null; onAdd?: (id: string) => void;
+export default function TimetableCourseChecklist({ courses, unspecified = [], sessions, saved, semester, semesterTerm, year, programme }: {
+  year: string; programme: string; courses: Course[]; unspecified?: Course[]; sessions: Session[]; saved: Session[]; semester: string; semesterTerm?: "1" | "2" | null; onAdd?: (id: string) => void;
 }) {
   const rows = courses.map(course => {
     const matches = (session: Session) => [normalize(course.id), normalize(course.name)].includes(normalize(session.course));
@@ -60,6 +60,15 @@ export default function TimetableCourseChecklist({ courses, sessions, saved, sem
               </li>
             ))}
           </ul>
+        )}
+        {unspecified.length > 0 && (
+          <details className="course-times-disclosure">
+            <summary>Semester unspecified · {unspecified.length} programme courses</summary>
+            <p className="muted">These courses have no confirmed study-plan placement for this programme. Add a class manually if you are taking one.</p>
+            <ul>
+              {unspecified.map(course => <li key={course.id}>{course.id} · {course.name}</li>)}
+            </ul>
+          </details>
         )}
       </div>
     </details>

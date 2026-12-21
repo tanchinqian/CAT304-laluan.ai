@@ -21,12 +21,12 @@ test("USM programmes have distinct requirements and share canonical course IDs",
   assert.equal(D.itemById("CCA101").programmeIds.length, 3);
   const p = {programme: ic.id, year: "1", careerId: "software", courses: ["CCA101", "CIC331"]};
   assert.deepEqual(D.validateProfile(p), p);
-  assert.throws(() => D.validateProfile({...p, programme: ci.id}), /programme/);
+  assert.deepEqual(D.validateProfile({...p, programme: ci.id}), {...p, programme: ci.id});
   assert.throws(() => D.validateProfile({...p, programme: "made-up"}), /programme/);
   assert.equal(D.courseAllowed("CKS121", se.id), true);
   assert.equal(D.courseAllowed("CKS121", ic.id), false);
   assert.equal(D.courseAllowed("CNS341", ci.id), true);
-  assert.equal(D.courseAllowed("CNS341", ic.id), false);
+  assert.equal(D.courseAllowed("CNS341", ic.id), true);
 });
 
 test("handbook CLOs keep provenance and do not fabricate accepted mappings or timetables", async () => {

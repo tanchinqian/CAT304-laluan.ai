@@ -4,6 +4,17 @@ delete process.env.CATALOGUE_PATH;
 const D = require("../src/domain");
 const { mappings } = require("../src/nlp-mappings");
 
+test("a reviewed false match is excluded from saved mappings and recommendations", () => {
+  const state = D.initial();
+  state.profile = { programme: 'US6481003', year: '2', careerId: 'software', courses: [] };
+  state.analysis = { careerId: 'software', missing: ['systems-design', 'embedded-systems'] };
+  const id = 'ARM-EMBEDDED-MICROBIT';
+  state.nlpMappings = { courses: { [id]: [{ skillId: 'systems-design' }, { skillId: 'embedded-systems' }] } };
+  const row = D.recommendations(state).find(option => option.id === id);
+  assert.deepEqual(row.addressed, ['embedded-systems']);
+  assert.deepEqual(row.matches.map(match => match.skillId), ['embedded-systems']);
+});
+
 test("NLP evidence drives coverage and recommendations, with shared cache and version invalidation", async t => {
   let calls = 0;
   let version = 1;
@@ -32,7 +43,7 @@ test("NLP evidence drives coverage and recommendations, with shared cache and ve
   assert.deepEqual(s.analysis.covered, ["programming"]);
   assert.equal(s.analysis.score, 13);
   assert.equal(s.analysis.sources.programming[0].matches[0].method, "phrase");
-  assert.deepEqual(D.recommendations(s).map(c => c.id), ["CCA202", "MS-RELATIONAL-CONCEPTS"]);
+  assert.deepEqual(D.recommendations(s).map(c => c.id), ["MS-RELATIONAL-CONCEPTS"]);
   s.activities['MS-RELATIONAL-CONCEPTS'] = 'Completed';
   assert.ok(D.coverage(s).covered.includes('database-management'));
   s.activities['MS-RELATIONAL-CONCEPTS'] = 'Pending';

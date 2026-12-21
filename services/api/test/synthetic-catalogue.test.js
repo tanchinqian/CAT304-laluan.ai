@@ -26,7 +26,7 @@ test('synthetic examples stay outside official requirements and credits', () => 
   assert.equal(ledger.planned, 0);
   assert.equal(ledger.demoPlanned, 3);
   assert.equal(P.eligibility(D.itemById('SYN-API301'), s, D.catalog).status, 'unverified');
-  assert.equal(P.eligibility(D.itemById('SYN-ML401'), s, D.catalog).status, 'ineligible');
+  assert.equal(P.eligibility(D.itemById('SYN-ML401'), s, D.catalog).status, 'unverified');
   const next = { ...s.profile, programme: 'US6481002', courses: [] };
   P.switchProgramme(s, next, D.catalog);
   assert.ok(s.academicRecords.some(r => r.courseId === 'SYN-WEB201'));

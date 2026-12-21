@@ -1,5 +1,280 @@
 # Project progress
 
+## Core prerequisites and recommendation validation
+
+Current requester / `codex/review-hz05-elson-semester`. Apply core-only
+prerequisites to project elective planning, validate handbook evidence, and
+review external options. Changes affect recommendation eligibility and course
+catalogue contents on the integration branch. Existing catalogue IDs and saved
+student records retain their meaning. Reviewed registration evidence remains
+separate from project planning assumptions.
+
+Removed elective-to-elective planning links, including the fictional catalogue
+chains. An elective's suggested preparation applies only to core courses in the
+student's programme and requires a recorded pass. The existing approved-rule
+overlay remains available for verified registration rules. The three local
+handbook hashes match the catalogue. The published USM timetable page and the
+handbook evidence inventory were reviewed. Suggested placements remain advisory
+and ambiguous minimum grades and offerings were left unverified.
+
+Added seven source-linked learning resources, bringing the total to 65.
+Excluded a reviewed false match between introductory micro:bit programming
+and software systems analysis and design. The relationship graph and coverage
+reports were regenerated. In the MiniLM audit of 720 baseline profiles there
+were zero cases with an uncovered current/future gap. Cases with single-option
+gaps fell from 639 to 181. 8,010 single failed-core variants and 720 prior-elective
+variants also had zero uncovered current-period gaps in the simulation.
+
+61 Node tests passed with one optional integration test skipped. Web build,
+four Python catalogue tests, all 16 desktop/narrow Chrome fixture checks,
+whitespace checks and the npm production advisory scan passed. The first
+browser run timed out saving a required-core fixture. The rerun passed.
+Browser NLP was mocked. The audit used local MiniLM. Firebase, PostgreSQL and
+Gemini were not exercised live. A fresh analysis picks up the new catalogue.
+
+## Recommendation diversity and coverage
+
+Current requester / catalogue, recommendation ranking and validation /
+`codex/review-hz05-elson-semester`. Expand traceable external options for
+remaining skill gaps and improve ranking for complementary selections.
+Preserve saved IDs and existing eligibility rules. USM offering verification
+remains outstanding.
+
+Added nine source-linked resources covering systems engineering, web architecture,
+embedded hardware, deployment, SQL, database design and UX. The active external
+catalogue now contains 58 resources. Ranking favors complementary skill coverage
+within the existing university/free-resource priority tiers. Saved IDs and
+eligibility are unchanged. Arm audit access and hardware costs require checking.
+
+The local MiniLM audit covered 720 simulated baseline cases across 30 careers,
+three programmes and eight study periods. Cases with a gap lacking any
+current/future non-blocked option fell from 62 to 0. Cases with at least one
+single-option gap fell from 673 to 639. These are textual matches with simulated
+histories and unverified university placements, so actual registration and
+coverage still need review. See `docs/audits/catalogue-coverage.md`.
+
+Verification passed 60 Node tests with one skipped, the web build, four Python
+catalogue tests and all 16 desktop/narrow Chrome fixture checks on retry. The
+first browser run timed out saving a required-core fixture. Browser NLP was
+mocked; the offline audit used local MiniLM. Live Firebase, PostgreSQL and Gemini
+were not exercised. The npm advisory endpoint was unreachable, so the current
+dependency advisory check remains outstanding. No dependency or storage changes.
+
+## External coverage expansion and prerequisite guidance
+
+Current requester / catalogue and recommendation flow / `codex/review-hz05-elson-semester`.
+Added 34 source-checked external resources with new stable IDs, bringing the
+active external catalogue to 49. Existing IDs and saved records remain unchanged.
+Blocked university options show preparation steps. Eligible elective preparation
+can be selected even without a direct skill match. Compulsory preparation stays
+in the academic profile workflow. Suggested placements remain distinct from
+verified offerings.
+
+Checks before final catalogue expansion passed 57 API tests with one skipped,
+the web build, four Python catalogue tests and desktop/narrow browser flows.
+The browser run passed on retry after intermittent fixture save failures.
+The new prerequisite-selection flow passed at 1365px and 390px, including
+keyboard selection and saving the prerequisite.
+Final checks passed 57 API tests (one skipped), web build, four Python tests
+and whitespace validation. The local MiniLM audit covered 720 baseline cases.
+62 still lack a current/future non-blocked option for at least one skill, and
+673 have at least one skill with only one option. The audit includes unverified
+placements and simulated histories. No live Firebase, PostgreSQL or Gemini
+services were exercised.
+
+## Catalogue coverage audit
+
+Current requester / catalogue validation / `codex/review-hz05-elson-semester`.
+Added an offline audit across 30 careers, three programmes and eight study
+periods, using the local MiniLM model and production matching rules. Reports in
+`docs/audits/` include baseline, single failed-core and prior-elective stress
+cases, per-skill options, and near matches for review. No catalogue or runtime
+rules changed. The audit found 705 of 720 baseline cases with at least one gap
+without a non-blocked current/future suggested option. Offerings and approved
+prerequisites remain unverified. These are simulated histories.
+
+Audit completed with direct NLP sample comparisons; API tests 55 passed, 1
+skipped, Python catalogue tests 4 passed, and whitespace check passed. Local
+model used for audit; live Firebase, PostgreSQL and Gemini were not exercised.
+
+## Learning resource visibility
+
+Current requester / student interface / `codex/review-hz05-elson-semester`.
+External activity details open by default. A primary resource link remains
+visible above the details, including when they are collapsed.
+Web build and whitespace checks passed. Desktop/mobile browser checks passed
+on retry after an intermittent quiz save error in the fixture run.
+
+## External course prerequisite confirmation
+
+Current requester / student interface and API / `codex/review-hz05-elson-semester`.
+Remove student prerequisite confirmation for external resources. Keep source
+verification and USM prerequisite rules. Existing saved confirmation fields
+remain accepted for compatibility.
+API tests passed (55 passed, 1 skipped), web build and desktop/mobile fixture
+browser checks passed. NLP was mocked in browser checks, with local disposable
+storage. Live Firebase, PostgreSQL and Gemini were not exercised.
+
+## Timetable cell selection
+
+Current requester / student interface / `codex/review-hz05-elson-semester`.
+Clicking outside the timetable cells or pressing Escape clears the highlight.
+Saved classes and timetable data are unchanged.
+Web build, whitespace check and desktop/mobile browser checks passed, including
+click-outside deselection. Browser checks used mocked NLP and disposable storage.
+
+## Timetable grid spacing
+
+Removed the redundant toolbar divider above the weekly timetable grid.
+Current requester / student interface / `codex/review-hz05-elson-semester`.
+Web build and whitespace check passed. Desktop/mobile browser suite passed on
+retry after one intermittent required-core persistence assertion timed out.
+
+## Timetable save indicator
+
+Current requester / student interface / `codex/review-hz05-elson-semester`.
+Moved the unsaved indicator beside Save timetable. It remains visible only
+while the timetable has unsaved changes.
+Web build, whitespace check and disposable desktop/mobile browser checks passed.
+
+## Timetable course suggestions
+
+Current requester / student interface / `codex/review-hz05-elson-semester`.
+Replaced the browser-native course suggestions with a themed, keyboard-accessible
+combobox. Free-text entry and existing course eligibility rules remain available.
+Web build and desktop/mobile disposable browser checks passed, including
+keyboard selection and dismissal. Whitespace check passed. NLP was mocked,
+with disposable local file storage. Live Firebase, PostgreSQL and Gemini
+were not exercised. No API or storage changes.
+
+## Required core results in the profile form
+
+The form requires grades for earlier core courses through the selected study
+period. Current-semester core courses default to In progress when no result
+exists. Existing results are preserved. Validation is currently in the web
+form; the existing API contract is unchanged.
+
+## Coursework display filter
+
+The year and semester selectors filter the displayed coursework and picker
+to the exact selected year and semester. All semesters shows both terms
+for that year. Filtering never changes results.
+
+## Empty coursework panel
+
+Removed the programme warning from the coursework panel and bordered its empty
+state.
+
+## Proposed mandatory coursework defaults
+
+Owner A (integration/API) agreement needed before changing the profile
+contract. Proposed optional `excludedMandatoryCourseIds: string[]` stores
+student removals from suggested mandatory courses. Existing profiles default
+to an empty exclusion list. The UI derives suggestions from programme and
+year/semester allocations, and only recorded passing grades count as passed.
+No existing course results or credits would be changed automatically.
+
+## Coursework semester sections
+
+Split each study-year group into semester sections. Recorded semester values
+take precedence over unique suggested placements. Courses without a matching
+semester remain under Semester unspecified.
+
+## Course picker semester filter
+
+Added an optional semester filter beside the course-year selector. Specific
+semesters use the selected programme's suggested allocations. All semesters
+retains courses without a known allocation.
+
+## Coursework year display
+
+Removed per-course completion-year dropdowns. Courses remain grouped by their
+recorded year, which is set when adding them.
+
+## Coursework heading
+
+Removed the redundant recorded-course count from the heading.
+
+## Coursework empty state spacing
+
+Added 12px spacing between the empty coursework message and Add courses.
+Web build and whitespace check passed.
+
+## Default synthetic course visibility
+
+Removed the synthetic course opt-in checkbox. Eligible synthetic courses now
+appear by default in course selection, recommendations and timetable suggestions.
+Synthetic metadata and separate credit accounting remain unchanged.
+
+## Timetable grid controls
+
+Placed Show until and Swap axes alongside the semester controls in Week view.
+The toolbar wraps on narrow screens and List view omits grid-only controls.
+
+## Timetable toolbar spacing
+
+Aligned semester labels above their controls and adjusted spacing between
+semester, view and grid settings. Controls wrap on narrow screens.
+
+## Timetable checks layout
+
+Moved the empty timetable hint into Recommendation checks, centred when no
+recommendations are available. Removed the checklist semester explanation;
+the semester controls retain their existing behaviour.
+
+## Class editor dismissal
+
+The timetable class editor closes on an outside pointer press without saving
+the draft or stealing focus from the clicked control. Escape, Cancel and the
+close button retain their existing behaviour. The browser checklist now
+checks inside and outside clicks.
+
+## Weekly schedule layout
+
+Moved semester, checklist filter, view switch and Add class controls into the
+Weekly schedule panel. Removed the duplicate session count. The timetable
+semester and checklist filter retain their separate behaviour.
+
+## Course relationship map
+
+Generated `docs/COURSE_RELATIONSHIPS.md` from the existing catalogue with
+`node scripts/map-course-relationships.cjs`. It shows programme membership,
+advisory placements, candidate prerequisite edges, external providers,
+synthetic prerequisites and the proposed cross-major planning assumption.
+The generator checks programme references, placement sources and synthetic
+prerequisite cycles. The requester approved logical planning assumptions for
+missing placements and preparation. These are recorded in
+`data/usm/2026-27/planning-assumptions.json`, separate from reviewed rules.
+Cross-major electives and specialisations can be considered, while core
+courses are excluded from new recommendations. Suggested preparation gates
+planning eligibility and the 27-credit threshold provides a warning.
+Synthetic titles were updated with stable IDs; synthetic provenance remains
+in metadata and the existing opt-in control. No live class offerings or
+official prerequisites were invented. Actual university approval remains unknown.
+
+Verification: 55 API tests passed, 1 skipped; web build and map generation
+passed. All 12 desktop/mobile browser fixture checks passed with mocked NLP
+and disposable local storage. Live Firebase, PostgreSQL and Gemini were not
+exercised. Restart the API to load the updated catalogue and rerun analysis
+when needed.
+
+## Profile semester and allocation visibility
+
+Task / branch: profile semester and handbook placement visibility /
+`codex/review-hz05-elson-semester`. The requester asked for a current semester
+field and course allocations. Added optional validated `profile.currentSemester`
+as the default checklist filter; saved timetable sessions remain unchanged.
+Unplaced programme courses are shown separately for manual scheduling.
+`docs/SEMESTER_ALLOCATIONS.md` lists the existing handbook placements and
+unresolved entries by programme. Regenerate with
+`node scripts/report-semester-allocations.cjs`.
+
+The source does not establish every elective's semester. Code conflicts and
+missing placements remain open in the handbook audit. No invented allocations
+or live offering claims were added. Profile contract and API validation changed;
+older clients retain the saved value. Desktop/mobile browser fixture checks and
+web build passed. Live Firebase, PostgreSQL, Gemini and NLP were not exercised.
+
 ## Semester checklist filter fix
 
 Task / human owner / branch: prevent semester checklist switching from migrating saved classes / Elson / `codex/fix-semester-switch`, based on `Hz05` at `16450c0` for PR #12.

@@ -251,3 +251,48 @@ passed/planned credit totals are labelled saved until the mutation succeeds.
 
 `POST /api/profile/reset` accepts revision only and uses the normal identity,
 transaction and stale-revision rules. After confirmation it restores the initial workspace, clearing academic records, career choices, analysis, plans, timetable, activities, study availability, goals and practice history. The account identity stays signed in and the revision advances. Cancellation or a failed or stale reset preserves saved data.
+# Academic profile semester
+
+`profile.currentSemester` is an optional string, `"1"` or `"2"`. Profile saves
+preserve an existing value when an older client omits it. The saved value sets
+the default checklist filter. The checklist can still be browsed independently.
+Changing this field does not move timetable sessions or change the timetable
+semester. Existing profiles without the field retain their timetable-based
+default until the student selects and saves a semester.
+
+## Elective planning assumptions
+
+New recommendations include field electives, specialisations and external
+resources. A course classified as core in the student's own programme is
+excluded from new recommendations. Electives from other programmes may be
+considered under the cross-programme planning assumption and can be recorded
+in academic history. This does not establish USM registration approval.
+
+`planningEvidence[].suggestedSemesters` may include `assumed: true` and a
+source explaining the project estimate. `planningPreparation` lists assumed
+core courses for planning eligibility. Only core courses in the student's
+programme apply. A recorded pass is required for each applicable core course.
+Reviewed academic rules remain
+separate. The 27-credit threshold is advisory when the total is known.
+Actual offerings, class times and approved minimum grades remain unverified.
+
+Fictional courses retain stable IDs and `synthetic: true` in the catalogue.
+Their display titles omit the demo suffix. The UI includes them by default
+subject to selection and eligibility rules. Their credits remain separate.
+
+Recommendation rows may include `preparation` entries with course ID, name,
+status, basis and an optional minimum grade. These derive from reviewed
+prerequisites or explicitly advisory planning assumptions. `supports` names
+the recommended courses for which an elective provides preparation. Such
+electives may be selected without a direct skill match. Compulsory courses
+remain in the academic profile workflow. Blocked courses cannot be selected;
+failed approved prerequisites continue to hide dependent recommendations.
+External provider preparation remains informational.
+
+Recommendation ordering keeps university courses first, followed by free
+external resources and other external resources. Within each tier, eligibility
+is considered before additional distinct missing skills, overall coverage,
+provider variety and stable ID. Blocked rows do not consume coverage for
+ranking. Ordering does not change eligibility, saved selections or readiness.
+An external resource with `cost: audit` may have paid hardware or certificates;
+the interface asks students to check provider pricing.

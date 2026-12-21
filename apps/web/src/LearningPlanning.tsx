@@ -139,7 +139,6 @@ export default function LearningPlanning({
     const hours = estimate ?? (item?.credits ? item.credits * 40 : item?.durationHours ?? null);
     return {
       id,
-      item,
       hours,
       basis:
         estimate != null
@@ -339,7 +338,7 @@ export default function LearningPlanning({
                 = {capacity.toFixed(1)} h). Save to update the roadmap checks.
               </p>
             )}
-            {loads.map(({ id, item, hours, basis }) => (
+            {loads.map(({ id, hours, basis }) => (
               <div key={id} className="planning-fields">
                 <label>
                   Estimated total hours for {id}
@@ -363,23 +362,6 @@ export default function LearningPlanning({
                     value.
                   </small>
                 </label>
-                {item?.prerequisiteText && (
-                  <label className="check-row">
-                    <input
-                      type="checkbox"
-                      checked={planning.readyExternal?.includes(id) || false}
-                      onChange={(e) =>
-                        setPlanning({
-                          ...planning,
-                          readyExternal: e.target.checked
-                            ? [...(planning.readyExternal || []), id]
-                            : (planning.readyExternal || []).filter((x) => x !== id),
-                        })
-                      }
-                    />
-                    I meet the prerequisites: {item.prerequisiteText}
-                  </label>
-                )}
               </div>
             ))}
           </details>

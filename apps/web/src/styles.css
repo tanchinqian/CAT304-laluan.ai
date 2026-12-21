@@ -957,15 +957,6 @@ input[type="radio"] {
   cursor: pointer;
 }
 
-.synthetic-toggle {
-  margin-block: 8px 14px;
-}
-
-.rec-filter-bar .synthetic-toggle {
-  grid-column: 1 / -1;
-  margin: 0;
-}
-
 .course-list .check-row {
   padding: 10px 8px;
   margin: 0;
@@ -1339,6 +1330,19 @@ input[type="radio"] {
 
 .empty-state.compact p {
   margin-bottom: 0;
+}
+
+.coursework-empty {
+  gap: 12px;
+  margin-top: 12px;
+  padding: 24px 16px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface-subtle);
+}
+
+.coursework-empty p {
+  margin: 0;
 }
 
 /* Metadata & course outcome review */
@@ -2144,6 +2148,26 @@ blockquote {
   flex-wrap: wrap;
 }
 
+.timetable-schedule-panel .timetable-toolbar {
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 12px 0;
+}
+
+.timetable-schedule-panel .timetable-toolbar .inline-label {
+  flex-wrap: wrap;
+}
+
+.timetable-schedule-panel .timetable-toolbar input {
+  width: 130px;
+}
+
+.timetable-schedule-panel .timetable-toolbar .actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 .timetable-toolbar>.actions {
   justify-content: flex-end;
 }
@@ -2566,6 +2590,25 @@ blockquote {
 
 .session-popover .session-form label:first-child {
   grid-column: 1 / -1;
+}
+
+.timetable-course-picker {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+
+.timetable-course-picker .career-input {
+  margin-top: 6px;
+}
+
+.timetable-course-picker .career-option {
+  align-items: flex-start;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.timetable-course-picker .career-option-note {
+  flex-shrink: 1;
 }
 
 .session-popover .session-form label:nth-child(4),
@@ -4245,6 +4288,68 @@ blockquote {
 }
 .timetable-empty-hint > .icon { color: var(--purple); flex-shrink: 0; }
 .timetable-empty-hint p { margin: 0; font-size: 13px; }
+.timetable-checks-list > .timetable-empty-hint { margin: 0; flex-shrink: 0; }
+.timetable-checks-list.is-empty { justify-content: center; }
+.timetable-schedule-panel .timetable-toolbar {
+  align-items: flex-end;
+  gap: 12px 20px;
+  padding: 8px 0 12px;
+}
+.timetable-semester-controls,
+.timetable-term-control {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+.timetable-term-control,
+.timetable-schedule-panel .timetable-semester-controls .inline-label {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+.timetable-term-control > span,
+.timetable-semester-controls .inline-label {
+  color: var(--ink-secondary);
+  font-size: 13px;
+  font-weight: 500;
+}
+.timetable-schedule-panel .timetable-toolbar .actions {
+  align-items: center;
+  gap: 8px;
+}
+.timetable-grid-toolbar-target,
+.timetable-grid-controls {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+.timetable-grid-controls .button-quiet {
+  min-height: 36px;
+}
+.timetable-schedule-panel .planning-toolbar {
+  justify-content: flex-start;
+  margin: 0;
+  padding: 10px 0;
+}
+.timetable-schedule-panel .planning-toolbar-actions {
+  gap: 8px 12px;
+}
+.timetable-schedule-panel .planning-toolbar .inline-label {
+  color: var(--ink-secondary);
+  font-size: 13px;
+  font-weight: 500;
+}
+.timetable-schedule-panel .planning-toolbar .button-quiet {
+  min-height: 36px;
+}
+@media (max-width: 600px) {
+  .timetable-schedule-panel .timetable-toolbar .actions {
+    width: auto;
+    justify-content: flex-start;
+  }
+}
 .course-times-summary {
   display: flex;
   align-items: center;
@@ -4493,6 +4598,11 @@ blockquote {
   flex-direction: column;
   gap: 8px;
 }
+
+.resource-cta {
+  align-self: flex-start;
+  margin-block: 4px;
+}
 .plan-activity-summary {
   margin: 0;
   font-size: 13px;
@@ -4719,7 +4829,7 @@ blockquote {
 }
 .coursework-toolbar {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 140px;
+  grid-template-columns: minmax(0, 1fr) 140px 150px;
   gap: 10px;
   align-items: start;
   margin-bottom: 18px;
@@ -4750,6 +4860,15 @@ blockquote {
   font-size: 12px;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
+}
+.coursework-semester-group + .coursework-semester-group {
+  margin-top: 14px;
+}
+.coursework-semester-group h4 {
+  margin: 0 0 6px;
+  color: var(--ink-secondary);
+  font-size: 13px;
+  font-weight: 600;
 }
 .coursework-list {
   border: 1px solid var(--line);
@@ -5248,6 +5367,14 @@ blockquote {
   gap: 16px;
   flex-wrap: wrap;
 }
+
+.timetable-save-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 12px;
+}
 .embedded-section-head h2 {
   font-size: 20px;
   margin-bottom: 4px;
@@ -5317,7 +5444,10 @@ blockquote {
 }
 @media (max-width: 760px) {
   .coursework-toolbar {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .coursework-toolbar .course-picker {
+    grid-column: 1 / -1;
   }
   .unified-skill-summary {
     flex-direction: column;

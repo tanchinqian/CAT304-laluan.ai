@@ -1,9 +1,10 @@
 const { createHash } = require("node:crypto");
 const D = require("./domain");
 const cache = new Map();
+const versionedCourse = c => [c.id, c.outcomes, c.version, c.excludedSkillMatches];
 
 function inputVersion(role) {
-  return createHash('sha256').update(JSON.stringify({role:role.id,skills:role.skills.map(id=>D.catalog.skills.find(s=>s.id===id)),items:[...D.catalog.courses,...D.catalog.resources.filter(r=>!r.archived&&r.reviewStatus==='source-checked')].map(c=>[c.id,c.outcomes,c.version])})).digest('hex');
+  return createHash('sha256').update(JSON.stringify({role:role.id,skills:role.skills.map(id=>D.catalog.skills.find(s=>s.id===id)),items:[...D.catalog.courses,...D.catalog.resources.filter(r=>!r.archived&&r.reviewStatus==='source-checked')].map(versionedCourse)})).digest('hex');
 }
 async function mappings(role, base) {
   const healthResponse = await fetch(base + "/health", {
@@ -14,7 +15,7 @@ async function mappings(role, base) {
   const skills = role.skills.map(id => D.catalog.skills.find(s => s.id === id));
   const courses = [...D.catalog.courses, ...D.catalog.resources.filter(r => !r.archived && r.reviewStatus === 'source-checked' && r.outcomes?.length)];
   const key = createHash("sha256").update(JSON.stringify({
-    careerId: role.id, configuration, skills, courses: courses.map(c => [c.id, c.outcomes, c.version]),
+    careerId: role.id, configuration, skills, courses: courses.map(versionedCourse),
   })).digest("hex");
   if (!cache.has(key)) {
     const task = (async () => {
@@ -35,7 +36,7 @@ async function mappings(role, base) {
         const data = await response.json();
         comparisons[course.id] = data.comparisons || [];
         if (!Array.isArray(data.matches)) throw Error("Invalid NLP response");
-        result[course.id] = data.matches.map(match => {
+        result[course.id] = D.acceptedMatches(course, data.matches.map(match => {
           const skill = skills.find(s => s.name === match.name);
           if (!skill || !["phrase", "embedding"].includes(match.method) ||
               !Number.isFinite(match.score) || match.score < 0 || match.score > 1 ||
@@ -44,7 +45,7 @@ async function mappings(role, base) {
             throw Error("NLP returned unsupported evidence");
           }
           return { ...match, skillId: skill.id };
-        });
+        }));
       }
       return { careerId: role.id, version: key, inputVersion:inputVersion(role), configuration, courses: result, comparisons };
     })();
