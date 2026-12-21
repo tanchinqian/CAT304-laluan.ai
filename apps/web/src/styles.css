@@ -5390,6 +5390,83 @@ blockquote {
 .planning-totals-4 {
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
+.learning-planning .planning-totals small {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted);
+}
+.study-capacity-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, .9fr);
+  gap: var(--space-field);
+  align-items: start;
+}
+.study-capacity-card {
+  min-width: 0;
+  padding: var(--space-field);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+}
+.study-capacity-heading,
+.study-capacity-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-control);
+}
+.study-capacity-heading h3 {
+  margin: 0;
+}
+.study-capacity-empty {
+  margin: var(--space-field) 0 0;
+  padding: var(--space-field);
+  border-radius: 8px;
+  background: var(--surface-subtle);
+  color: var(--muted);
+}
+.workload-list,
+.workload-defaults {
+  margin-top: var(--space-field);
+}
+.workload-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(7rem, 9rem);
+  align-items: center;
+  gap: var(--space-control);
+  padding-block: .65rem;
+  border-top: 1px solid var(--line);
+  margin: 0;
+}
+.workload-course small {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+}
+.workload-input {
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+  color: var(--muted);
+}
+.workload-input input {
+  min-width: 0;
+}
+.workload-defaults > summary {
+  padding: .6rem .75rem;
+  border-radius: 8px;
+  background: var(--surface-subtle);
+  cursor: pointer;
+}
+.study-capacity-footer {
+  margin-block: var(--space-field);
+}
+@media (max-width: 900px) {
+  .study-capacity-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 .study-block-row {
   padding: var(--space-field);
   border: 1px solid var(--line);
@@ -5403,6 +5480,23 @@ blockquote {
 }
 .study-block-row .planning-fields {
   margin-block: 0;
+}
+.study-capacity-card .study-block-row .planning-fields {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-control);
+}
+.study-capacity-card .study-block-meta {
+  grid-column: 1 / -1;
+  justify-content: space-between;
+}
+@media (max-width: 520px) {
+  .study-capacity-card .study-block-row .planning-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .study-capacity-card .study-block-row .planning-fields > label:first-child {
+    grid-column: 1 / -1;
+  }
 }
 .learning-planning .check-row {
   margin-block: var(--space-field);
@@ -5471,6 +5565,15 @@ blockquote {
   }
   .planning-totals-4 {
     grid-template-columns: 1fr;
+  }
+  .learning-planning .planning-totals-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .learning-planning .planning-totals-4 > div {
+    padding: .75rem;
+  }
+  .learning-planning .planning-totals-4 dd {
+    font-size: 1.15rem;
   }
 }
 /* Keep answer controls beside their text, including when long answers wrap. */

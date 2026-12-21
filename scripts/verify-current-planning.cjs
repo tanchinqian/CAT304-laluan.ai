@@ -138,6 +138,42 @@ async function checkPreparation({ page, nav, session, webUrl }) {
   assert.equal((await store.read(identity)).activities.CIC432, 'Pending');
 }
 
+async function checkSavedOutcomes({ page, nav, session, webUrl }) {
+  const identity = 'dev:' + session;
+  await store.update(identity, (await store.read(identity)).revision, async state => {
+    state.profile.courses = [];
+    state.academicRecords = [
+      { courseId: 'CCA201', result: 'in-progress', grade: null },
+      { courseId: 'CCA102', result: 'failed', grade: 'F' },
+    ];
+    state.activities = {};
+  });
+  const openOutcomes = async () => {
+    await page.goto(webUrl, { waitUntil: 'domcontentloaded' });
+    await nav('Skill-Gap Analysis');
+    await page.getByText('Review saved course outcomes', { exact: true }).click();
+  };
+  await openOutcomes();
+  const picker = page.getByRole('combobox', { name: 'Course to review', exact: true });
+  await expect(picker).toHaveValue('CCA201');
+  await expect(picker.locator('option')).toHaveCount(1);
+  const ongoing = page.getByRole('region', { name: 'Course outcomes for CCA201' });
+  await expect(ongoing.getByText('In progress', { exact: true })).toBeVisible();
+  await expect(ongoing.getByRole('listitem').first()).toBeVisible();
+
+  await store.update(identity, (await store.read(identity)).revision, async state => {
+    state.profile.courses = ['CCA101'];
+    state.academicRecords.push({ courseId: 'CCA101', result: 'passed', grade: 'B' });
+  });
+  await openOutcomes();
+  await expect(picker.locator('option')).toHaveCount(2);
+  await expect(picker).toHaveValue('CCA101');
+  await picker.focus();
+  await picker.press('ArrowDown');
+  await expect(picker).toHaveValue('CCA201');
+  await expect(ongoing.getByRole('listitem').first()).toBeVisible();
+}
+
 async function checkPractice({ page, nav, session, webUrl, base }) {
   await page.goto(webUrl,{waitUntil:'domcontentloaded'});
   await nav('Learning Plan');
@@ -370,6 +406,57 @@ async function checkRequiredCore({ page, nav, session, webUrl }) {
     ?.find(r => r.courseId === 'CCA203')?.result).toBe('in-progress');
 }
 
+async function checkStudyCapacity({ page, nav, session, webUrl }) {
+  const identity = 'dev:' + session;
+  await store.update(identity, (await store.read(identity)).revision, async state => {
+    state.activities = { 'MS-RELATIONAL-CONCEPTS': 'Pending', 'OL-SOFTWARE-APPROACHES': 'Pending' };
+  });
+  async function openPlan() {
+    await page.goto(webUrl, { waitUntil: 'domcontentloaded' });
+    await nav('Learning Plan');
+  }
+  await openPlan();
+  const hours = page.getByRole('region', { name: 'Course hours' });
+  const availability = page.getByRole('region', { name: 'Study availability' });
+  const estimate = hours.getByRole('spinbutton', { name: /Explore fundamental relational data concepts/ });
+  const override = hours.getByRole('spinbutton', { name: /Approaches to software development/ });
+  await expect(availability).toContainText('Add a weekly study block');
+  await expect(page.locator('.learning-planning .planning-totals')).toContainText('1 activity needs an estimate');
+  await expect(estimate).toBeVisible();
+  await expect(override).toBeHidden();
+  const defaults = hours.getByText('Adjust default hours (1)', { exact: true });
+  await defaults.focus();
+  await defaults.press('Enter');
+  await expect(override).toBeVisible();
+  await override.fill('8');
+  await estimate.fill('4');
+  await availability.getByRole('button', { name: 'Add study block' }).click();
+  const save = page.getByRole('button', { name: 'Save study settings' });
+  await availability.getByLabel('End 1', { exact: true }).fill('18:00');
+  await expect(availability.getByRole('alert')).toContainText('End time must be later');
+  await expect(save).toBeDisabled();
+  await availability.getByLabel('End 1', { exact: true }).fill('21:00');
+  await expect(page.locator('.learning-planning .planning-totals')).toContainText('28.0 h');
+  await expect(page.locator('.learning-planning .planning-totals')).toContainText('12.0 h');
+  await expect(save).toBeEnabled();
+  const [response] = await Promise.all([
+    page.waitForResponse(r => new URL(r.url()).pathname === '/api/planning' && r.request().method() === 'PUT'),
+    save.click(),
+  ]);
+  assert.equal(response.status(), 200, await response.text());
+  await openPlan();
+  await expect(estimate).toHaveValue('4');
+  await expect(availability.getByLabel('End 1', { exact: true })).toHaveValue('21:00');
+  await hours.getByText('Adjust default hours (1)', { exact: true }).click();
+  await expect(override).toHaveValue('8');
+  if (process.env.LAYOUT_SCREENSHOTS) {
+    await fs.mkdir(process.env.LAYOUT_SCREENSHOTS, { recursive: true });
+    await page.getByRole('region', { name: 'Roadmap & study capacity' }).screenshot({
+      path: path.join(process.env.LAYOUT_SCREENSHOTS, 'study-capacity-' + await page.evaluate(() => innerWidth) + '.png'),
+    });
+  }
+}
+
 async function checkPageSpacing({ page, nav, session, webUrl }) {
   const identity = 'dev:' + session;
   await store.update(identity, (await store.read(identity)).revision, async state => {
@@ -440,6 +527,8 @@ async function main() {
     for (const width of [1365, 390]) {
       for (const [label, verify] of [
         ['coverage pills and saved selections', checkCoverage],
+        ['saved outcomes for completed and ongoing courses', checkSavedOutcomes],
+        ['study capacity and course hours', checkStudyCapacity],
         ['core prerequisite eligibility', checkPreparation],
         ['quiz close, retry and persistence', checkPractice],
         ['current-year timetable checklist', checkChecklist],

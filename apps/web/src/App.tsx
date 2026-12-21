@@ -958,9 +958,18 @@ export default function App() {
   })();
   const history =
     state?.snapshots.filter((x) => x.careerId === effectiveCareerId) || [];
-  const reviewCourses = (state?.profile.courses || [])
+  const activeAcademicRecordIds = (state?.academicRecords || [])
+    .filter((record) => record.result === "in-progress")
+    .map((record) => record.courseId);
+  const ongoingCourseIds = new Set(activeAcademicRecordIds);
+  const reviewCourses = [...new Set([
+    ...(state?.profile.courses || []),
+    ...activeAcademicRecordIds,
+  ])]
     .map(item)
     .filter((course): course is Item => !!course);
+  const reviewCourseLabel = (course: Item) =>
+    `${course.id} — ${course.name}${ongoingCourseIds.has(course.id) ? " (In progress)" : ""}`;
   const reviewCourse =
     reviewCourses.find((course) => course.id === reviewCourseId) ||
     reviewCourses[0];
@@ -1060,9 +1069,6 @@ export default function App() {
   const planIds = state?.activitySummary?.ids || Object.keys(state?.activities || {});
   const planCompleted=state?.activitySummary?.completed ?? planIds.filter(id=>state?.activities[id]==='Completed').length;
   const completedPlanCourses = new Set(state?.completedCourseIds || state?.profile.courses || []);
-  const activeAcademicRecordIds = (state?.academicRecords || [])
-    .filter((r) => r.result === "in-progress")
-    .map((r) => r.courseId);
   const trackItems = [
     ...new Set([
       ...planIds,
@@ -3355,7 +3361,7 @@ export default function App() {
                             >
                               {reviewCourses.map((course) => (
                                 <option key={course.id} value={course.id}>
-                                  {course.id} — {course.name}
+                                  {reviewCourseLabel(course)}
                                 </option>
                               ))}
                             </select>
@@ -3375,6 +3381,9 @@ export default function App() {
                           <h3>
                             {reviewCourse.id} — {reviewCourse.name}
                           </h3>
+                          {ongoingCourseIds.has(reviewCourse.id) && (
+                            <span className="badge">In progress</span>
+                          )}
                           <h4>Learning outcomes</h4>
                           {reviewCourse.outcomes?.length ? (
                             <ol className="outcome-list">
@@ -3418,7 +3427,7 @@ export default function App() {
                         </div>
                       </div>
                     ) : (
-                      <p>Select completed courses on Academic Profile.</p>
+                      <p>Save completed or in-progress courses on Academic Profile.</p>
                     )}
                   </details>
                 </section>
@@ -3645,7 +3654,7 @@ export default function App() {
                       <label>
                         Course matching breakdown
                         <select value={reviewCourse?.id || ""} onChange={e => setReviewCourseId(e.target.value)}>
-                          {reviewCourses.map(course => <option key={course.id} value={course.id}>{course.id} — {course.name}</option>)}
+                          {reviewCourses.map(course => <option key={course.id} value={course.id}>{reviewCourseLabel(course)}</option>)}
                         </select>
                       </label>
                       <div className="matching-breakdown" role="region" aria-label="Skill comparisons" tabIndex={0}>
@@ -3680,7 +3689,7 @@ export default function App() {
                         )}
                       </div>
                     </>
-                  ) : <p>Select completed courses on Academic Profile to inspect their matches.</p>}
+                  ) : <p>Save completed or in-progress courses on Academic Profile to inspect their matches.</p>}
                 </section>
               </>
             )}

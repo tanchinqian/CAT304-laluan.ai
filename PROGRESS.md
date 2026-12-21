@@ -1,5 +1,36 @@
 # Project progress
 
+## Study capacity layout
+
+Current requester / `codex/review-hz05-elson-semester`. Redesign the Learning
+Plan capacity and workload controls in `LearningPlanning.tsx` and `styles.css`.
+Existing planning payload, save behavior and conflict checks remain in use.
+
+Split study availability and course-hour estimates into responsive sections.
+Show missing estimates first by course name, with default hours in a separate
+disclosure. The summary previews edits and counts remaining estimates. A single
+action saves both sections. Desktop and mobile browser fixtures checked keyboard
+access, live totals, invalid block times, saving and reloading both types of
+estimate. The web build, 61 Node tests, four Python catalogue tests, all 20 Chrome
+checks and whitespace validation passed. One optional Node test was skipped.
+Browser tests used mocked NLP and disposable local storage. No live Firebase,
+PostgreSQL or Gemini checks were needed for this layout change.
+
+## Saved course outcomes
+
+Current requester / `codex/review-hz05-elson-semester`. Show saved in-progress
+academic records in the Skill-Gap Analysis course picker. Display-only change
+in `App.tsx` with disposable browser checks. No shared contract changes.
+
+The picker shows completed courses alongside saved in-progress coursework
+and labels ongoing courses in the picker and outcome panel. The matching
+details picker uses the same selection. Readiness calculation is unchanged.
+The web build, 61 Node tests, four Python catalogue tests and 18 browser
+checks passed. One optional Node test was skipped. A browser retry resolved an
+intermittent Windows fixture-file rename failure after the test locator was
+corrected. Browser tests used mocked NLP and disposable local storage.
+No live Firebase, PostgreSQL or Gemini checks were needed for this display change.
+
 ## Core prerequisites and recommendation validation
 
 Current requester / `codex/review-hz05-elson-semester`. Apply core-only
