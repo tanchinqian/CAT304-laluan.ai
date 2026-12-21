@@ -1,5 +1,13 @@
 # Project progress
 
+## Semester checklist filter fix
+
+Task / human owner / branch: prevent semester checklist switching from migrating saved classes / Elson / `codex/fix-semester-switch`, based on `Hz05` at `16450c0` for PR #12.
+
+Sem 1/Sem 2 now filters the checklist and class suggestions independently of the timetable semester. Switching the filter preserves sessions and does not mark the timetable dirty. An explicit edit to the Semester field resets the filter to that semester. The controls include an accessible label and explanatory copy. No backend, schema, dependency or completion-year changes. Files: apps/web/src/App.tsx, scripts/verify-current-planning.cjs, PROGRESS.md.
+
+Verification: web build passed; API tests 52 passed, 1 existing skip; all 12 current-planning browser checks passed at 1365px and 390px, including keyboard filter selection in both directions, save payload, persisted sessions and reload preservation; git diff --check passed. Tests used installed Node 26.9.0 rather than pinned 24.23.0, mocked NLP and disposable local file storage. Live Firebase, PostgreSQL and Gemini were not exercised. The manual Semester field retains its existing whole-timetable editing behaviour. Completion-year finding remains outside this fix. Integration target: Hz05; coordinate App.tsx before merging.
+
 ## Browser coverage fixture reliability
 
 Task / human owner / branch: repair planning browser verification / integration / `codex/subtitle-cleanup`. The coverage check now seeds both mappings in the real disposable workspace instead of presenting fabricated recommendations to the browser. It checks the activity-save HTTP response and persisted selection. No product contracts or student data changed.

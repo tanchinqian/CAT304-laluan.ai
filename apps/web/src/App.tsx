@@ -374,6 +374,8 @@ export default function App() {
   const [toastPaused, setToastPaused] = useState(false);
   const [selected, setSelected] = useState<string[]>([]);
   const [semester, setSemester] = useState("2026/27-1");
+  const [checklistSemesterTerm, setChecklistSemesterTerm] = useState<"1" | "2" | null>(null);
+  useEffect(() => setChecklistSemesterTerm(null), [semester]);
   const [sessions, setSessions] = useState<Session[]>([]);
   const [entry, setEntry] = useState<Session>(blankSession());
   const [courseColors, setCourseColors] = useState<Record<string, string>>(() => {
@@ -921,11 +923,8 @@ export default function App() {
   const activeIds = Object.keys(state?.activities || {}).filter(
     (id) => state?.activities[id] !== "Completed",
   );
-  const activeSemesterTerm: "1" | "2" | null = /-([12])$/.exec(semester.trim())?.[1] as "1" | "2" | undefined ?? null;
-  const setSemesterTerm = (term: "1" | "2") => {
-    const trimmed = semester.trim() || "2026/27-1";
-    setSemester(/-[12]$/.test(trimmed) ? trimmed.replace(/-[12]$/, `-${term}`) : `${trimmed}-${term}`);
-  };
+  const activeSemesterTerm = checklistSemesterTerm ??
+    (/-([12])$/.exec(semester.trim())?.[1] as "1" | "2" | undefined) ?? null;
   const timetableYearCourses = new Set((catalog?.courses || []).filter(course =>
     (!course.synthetic || includeSynthetic) &&
     course.planningEvidence?.some(evidence => evidence.programmeId === state?.profile.programme &&
@@ -1262,18 +1261,19 @@ export default function App() {
                 onChange={(e) => setSemester(e.target.value)}
               />
             </label>
-            <div className="segmented" role="group" aria-label="Current semester">
+            <span>Checklist semester</span>
+            <div className="segmented" role="group" aria-label="Checklist semester" aria-describedby="checklist-semester-note">
               <button
                 type="button"
                 aria-pressed={activeSemesterTerm === "1"}
-                onClick={() => setSemesterTerm("1")}
+                onClick={() => setChecklistSemesterTerm("1")}
               >
                 Sem 1
               </button>
               <button
                 type="button"
                 aria-pressed={activeSemesterTerm === "2"}
-                onClick={() => setSemesterTerm("2")}
+                onClick={() => setChecklistSemesterTerm("2")}
               >
                 Sem 2
               </button>
@@ -1504,6 +1504,9 @@ export default function App() {
             </p>
           </section>
         )}
+        <p id="checklist-semester-note" className="panel-note">
+          Sem 1 / Sem 2 filters the course checklist and class suggestions only. Your timetable semester and existing classes stay unchanged.
+        </p>
         <div className="timetable-layout">
           <TimetableCourseChecklist
             courses={catalog.courses

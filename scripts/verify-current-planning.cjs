@@ -179,6 +179,42 @@ async function checkChecklist({ page, nav, session, webUrl, base }) {
   await expect(checklist.getByText('CCA101',{exact:true})).toHaveCount(0);
 }
 
+async function checkSemesterFilter({ page, nav, session, webUrl }) {
+  for (const term of ['1', '2']) {
+    const semester = `2026/27-${term}`;
+    const timetable = [{ course: 'CCA202', group: 'L1', day: 'Monday', start: '09:00', end: '10:00', semester }];
+    await store.update('dev:' + session, (await store.read('dev:' + session)).revision, async state => {
+      state.semester = semester;
+      state.timetable = timetable;
+    });
+    await page.goto(webUrl, { waitUntil: 'domcontentloaded' });
+    await nav('Academic Profile');
+    const filter = page.getByRole('group', { name: 'Checklist semester', exact: true });
+    const otherTerm = term === '1' ? '2' : '1';
+    const button = filter.getByRole('button', { name: `Sem ${otherTerm}`, exact: true });
+    await button.focus();
+    await button.press('Space');
+    await expect(button).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('heading', { name: `Current year of study checklist · Y2S${otherTerm}` })).toBeVisible();
+    await expect(page.getByLabel('Semester', { exact: true })).toHaveValue(semester);
+    await expect(page.getByText('Unsaved timetable changes', { exact: true })).toHaveCount(0);
+    const [response] = await Promise.all([
+      page.waitForResponse(r => new URL(r.url()).pathname === '/api/timetable' && r.request().method() === 'PUT'),
+      page.getByRole('button', { name: 'Save timetable', exact: true }).click(),
+    ]);
+    assert.equal(response.status(), 200, await response.text());
+    const payload = response.request().postDataJSON();
+    assert.equal(payload.semester, semester);
+    assert.deepEqual(payload.timetable, timetable);
+    await page.reload();
+    await nav('Academic Profile');
+    await expect(page.getByLabel('Semester', { exact: true })).toHaveValue(semester);
+    const saved = await store.read('dev:' + session);
+    assert.equal(saved.semester, semester);
+    assert.deepEqual(saved.timetable, timetable);
+  }
+}
+
 async function checkSynthetic({ page, nav, session, webUrl }) {
   await page.goto(webUrl, { waitUntil: 'domcontentloaded' });
   await nav('Academic Profile');
@@ -271,6 +307,7 @@ async function main() {
         ['coverage pills and saved selections', checkCoverage],
         ['quiz close, retry and persistence', checkPractice],
         ['current-year timetable checklist', checkChecklist],
+        ['semester filter preserves saved classes', checkSemesterFilter],
         ['synthetic course opt-in and saved work', checkSynthetic],
         ['page spacing and overflow', checkPageSpacing],
       ]) {
