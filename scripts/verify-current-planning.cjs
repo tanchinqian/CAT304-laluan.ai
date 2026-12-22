@@ -486,9 +486,11 @@ async function checkElectiveResults({ page, nav, session, webUrl }) {
   assert.equal((await read()).revision, revision);
   await page.getByRole('group', {name:'Current semester of study'}).getByRole('button', {name:'Semester 1'}).click();
   await current.selectOption('grade:B');
+  await current.press('Escape');
   await current.press('Tab');
   await expect(current).toHaveValue('grade:B');
-  await save.click();
+  await save.focus();
+  await save.press('Enter');
   await expect.poll(async () => (await read()).academicRecords.find(r => r.courseId === 'CIC331')?.grade).toBe('B');
   await expect.poll(async () => D.completedCourses(await read()).length).toBe(before + 1);
   assert.ok((await read()).profile.courses.includes('CIC331'));
