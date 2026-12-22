@@ -6,7 +6,7 @@ function electiveOrigins(catalog, id) {
 function selectableElective(catalog, id, programme) {
   if (!catalog.programmes?.length) return true;
   const own = catalog.programmes?.find(p => p.id === programme)?.requirements.find(r => r.courseId === id);
-  return own?.category !== 'core' && electiveOrigins(catalog, id).length > 0;
+  return !['core', 'specialisation'].includes(own?.category) && electiveOrigins(catalog, id).length > 0;
 }
 function allowedHistory(catalog, id, programme) {
   return !!catalog.programmes?.find(p => p.id === programme)?.requirements.some(r => r.courseId === id)

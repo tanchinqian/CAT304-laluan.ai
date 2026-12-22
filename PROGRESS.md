@@ -1,5 +1,21 @@
 # Project progress
 
+## Problem 2.1 — course classification and grade checks
+
+Current requester (Lau) / `codex/macos-selection-ci`. As agreed with Tan,
+own core and specialisation courses now populate coursework and the default
+checklist. Other majors' options remain selectable and recommendable. The
+profile form blocks missing grades in earlier terms, including selected
+electives. Current results may stay in progress. No API or storage migration.
+Node 24.23.0 passed 63 tests with one optional skip. Web build and four Python
+catalogue tests passed. Chrome verified all 24 programme/year/term combinations
+at 1365px and 390px, keyboard selection and previous-grade blocking. Browser
+checks used disposable files and mocked NLP without live Firebase, PostgreSQL
+or Gemini. All seven focused flows passed across both widths on combined
+runs. Two narrow semester-switch click runs timed out before persistence.
+Keyboard submission passed with HTTP 200. Narrow pointer reliability remains
+unconfirmed. Problem 4 remains separate.
+
 ## Prerequisite result timing
 
 Current requester / `codex/macos-selection-ci`. Problem 3 only. Check dated

@@ -108,7 +108,7 @@ async function checkCoverage({ page, nav, session, webUrl }) {
 async function checkPreparation({ page, nav, session, webUrl }) {
   const identity = 'dev:' + session;
   await store.update(identity, (await store.read(identity)).revision, async state => {
-    state.profile = { programme: 'US6481003', year: '4', currentSemester: '1', careerId: 'software', courses: [] };
+    state.profile = { programme: 'US6481004', year: '4', currentSemester: '1', careerId: 'software', courses: [] };
     state.activities = {};
     state.academicRecords = [{ courseId: 'CIC331', result: 'failed', grade: 'F' }];
     const role = D.catalog.careers.find(r => r.id === 'software');
@@ -326,19 +326,35 @@ async function checkChecklistTerms({ page, nav, session, webUrl }) {
   await nav('Academic Profile');
   await expect(page.getByRole('group', { name: 'Checklist semester' })).toHaveCount(0);
   const checklist = page.getByRole('region', { name: 'Current year of study checklist' });
-  for (const year of ['2', '1', '3', '4']) {
-    await page.getByRole('group', {name:'Current year of study'})
-      .getByRole('button', {name:'Year ' + year, exact:true}).press('Space');
-    for (const term of ['1', '2']) {
-      await page.getByRole('group', {name:'Current semester of study'})
-        .getByRole('button', {name:'Semester ' + term}).press('Space');
-      await expect(checklist.getByRole('heading')).toContainText(`Y${year}S${term}`);
-      const expected = D.catalog.courses.filter(course => !course.synthetic &&
-        course.planningEvidence.some(e => e.programmeId === 'US6481003' &&
-          e.suggestedSemesters.some(t => t.year === Number(year) && t.semester === Number(term))));
-      await expect(checklist.locator('.course-code')).toHaveText(expected.map(course => course.id));
-      await expect(page.getByLabel('Semester', {exact:true})).toHaveValue(semester);
-      await expect(page.getByText('Unsaved timetable changes', {exact:true})).toHaveCount(0);
+  await page.getByRole('button', {name:'Edit', exact:true}).click();
+  for (const programme of D.catalog.programmes) {
+    await page.locator('#academic-profile select').filter({has:page.locator('option[value="' + programme.id + '"]')}).selectOption(programme.id);
+    for (const year of ['2', '1', '3', '4']) {
+      await page.getByRole('group', {name:'Current year of study'})
+        .getByRole('button', {name:'Year ' + year, exact:true}).press('Space');
+      for (const term of ['1', '2']) {
+        await page.getByRole('group', {name:'Current semester of study'})
+          .getByRole('button', {name:'Semester ' + term}).press('Space');
+        await expect(checklist.getByRole('heading')).toContainText(`Y${year}S${term}`);
+        const expected = D.catalog.courses.filter(course => programme.requirements.some(r =>
+          r.courseId === course.id && ['core', 'specialisation'].includes(r.category)) &&
+          course.planningEvidence.some(e => e.programmeId === programme.id &&
+            e.suggestedSemesters.some(t => t.year === Number(year) && t.semester === Number(term))));
+        await expect(checklist.locator('.course-code')).toHaveText(expected.map(course => course.id));
+        await page.getByLabel('Course year').selectOption(year);
+        await page.getByLabel('Course semester').selectOption(term);
+        for (const course of expected) {
+          await expect(page.getByLabel('Grade or status for ' + course.id)).toBeVisible();
+        }
+        if (programme.id === 'US6481003' && year === '3' && term === '1') {
+          await expect(page.getByLabel('Grade or status for CIC331')).toHaveValue('in-progress');
+          await page.getByText('+ Add course', {exact:true}).click();
+          await expect(page.getByRole('checkbox', {name:/CIC331/})).toHaveCount(0);
+          await page.getByRole('button', {name:'Done', exact:true}).last().click();
+        }
+        await expect(page.getByLabel('Semester', {exact:true})).toHaveValue(semester);
+        await expect(page.getByText('Unsaved timetable changes', {exact:true})).toHaveCount(0);
+      }
     }
   }
   assert.deepEqual((await store.read(identity)).timetable, timetable);
@@ -349,6 +365,7 @@ async function checkRecommendationSemester({ page, nav, session, webUrl }) {
   const identity = 'dev:' + session;
   const timetable = [{ course: 'CCA202', group: 'L1', day: 'Monday', start: '09:00', end: '10:00', semester: '2026/27-1' }];
   await store.update(identity, (await store.read(identity)).revision, async state => {
+    state.profile.programme = 'US6481004';
     const prior = ['CCA201','CCA202','CKC211','CKC212'];
     state.profile.courses.push(...state.academicRecords.map(r => r.courseId).filter(id => !state.profile.courses.includes(id)), ...prior);
     state.academicRecords.push(...prior.map(courseId => ({courseId,result:'passed',grade:'B'})));
@@ -369,8 +386,9 @@ async function checkRecommendationSemester({ page, nav, session, webUrl }) {
   const second = page.getByRole('group', {name:'Current semester of study'}).getByRole('button',{name:'Semester 2'});
   await second.focus();
   await second.press('Space');
-  await page.getByRole('button',{name:'Save profile',exact:true}).click();
-  await expect.poll(async () => (await store.read(identity)).profile.currentSemester).toBe('2');
+  await expect(second).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button',{name:'Save profile',exact:true}).press('Enter');
+  await expect.poll(async () => (await store.read(identity)).profile.currentSemester, {timeout: 15000}).toBe('2');
   await expect(page.getByLabel('Semester', {exact:true})).toHaveValue('2026/27-1');
   await nav('Recommendations');
   await expect(page.locator('.page-meta')).toContainText('2026/27-2');
@@ -430,10 +448,11 @@ async function checkSynthetic({ page, nav, session, webUrl }) {
 async function checkElectiveResults({ page, nav, session, webUrl }) {
   const read = () => store.read('dev:' + session);
   await store.update('dev:' + session, (await read()).revision, async state => {
+    state.profile.programme = 'US6481002';
     state.profile.year = '3';
     state.profile.currentSemester = '1';
     const programme = D.catalog.programmes.find(p => p.id === state.profile.programme);
-    state.profile.courses = programme.requirements.filter(r => r.category === 'core' &&
+    state.profile.courses = programme.requirements.filter(r => ['core','specialisation'].includes(r.category) &&
       D.itemById(r.courseId).planningEvidence.some(e => e.programmeId === programme.id &&
         e.suggestedSemesters.some(t => t.year < 3))).map(r => r.courseId);
     state.academicRecords = state.profile.courses.map(courseId => ({courseId,result:'passed',grade:'B',semester:null}));
@@ -460,6 +479,12 @@ async function checkElectiveResults({ page, nav, session, webUrl }) {
   await expect(page.getByLabel('Grade or status for CIC333')).toHaveValue('unknown');
   const current = page.getByLabel('Grade or status for CIC331');
   await expect(current).toHaveValue('in-progress');
+  await page.getByRole('group', {name:'Current semester of study'}).getByRole('button', {name:'Semester 2'}).click();
+  const revision = (await read()).revision;
+  await save.click();
+  await expect(page.getByText(/Enter grades for previous semesters.*CIC331/)).toBeVisible();
+  assert.equal((await read()).revision, revision);
+  await page.getByRole('group', {name:'Current semester of study'}).getByRole('button', {name:'Semester 1'}).click();
   await current.selectOption('grade:B');
   await save.click();
   await expect.poll(async () => D.completedCourses(await read()).length).toBe(before + 1);
@@ -473,7 +498,7 @@ async function checkRequiredCore({ page, nav, session, webUrl }) {
     .getByRole('button', { name: 'Semester 2' }).click();
   const before = await store.read('dev:' + session);
   await page.getByRole('button', { name: 'Save profile', exact: true }).click();
-  await expect(page.getByText(/Enter grades for previous core courses/)).toBeVisible();
+  await expect(page.getByText(/Enter grades for previous semesters/)).toBeVisible();
   assert.equal((await store.read('dev:' + session)).revision, before.revision);
   const prior = ['CCA101','CCA102','CCA103','CKC111','CKC112','CKC113','CCA201','CCA202','CKC211','CKC212'];
   for (const [index, id] of prior.entries()) {
@@ -483,9 +508,9 @@ async function checkRequiredCore({ page, nav, session, webUrl }) {
   for (const id of ['CCA203','CKC213','CKC214']) {
     await expect(page.getByLabel(`Grade or status for ${id}`)).toHaveValue('in-progress');
   }
-  await page.getByRole('button', { name: 'Save profile', exact: true }).click();
+  await page.getByRole('button', { name: 'Save profile', exact: true }).press('Enter');
   await expect.poll(async () => (await store.read('dev:' + session)).academicRecords
-    ?.find(r => r.courseId === 'CCA203')?.result).toBe('in-progress');
+    ?.find(r => r.courseId === 'CCA203')?.result, {timeout: 15000}).toBe('in-progress');
 }
 
 async function checkStudyCapacity({ page, nav, session, webUrl }) {

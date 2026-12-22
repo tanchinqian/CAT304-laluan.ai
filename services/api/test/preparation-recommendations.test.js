@@ -6,7 +6,7 @@ const P = require('../src/learning-planning');
 test('CIC333 requires both passes by the profile term, even with a later timetable', () => {
   const s = D.initial();
   s.semester = '2026/27-2';
-  s.profile = { programme: 'US6481003', year: '3', currentSemester: '1', careerId: 'software', courses: ['CKC113', 'CKC213'] };
+  s.profile = { programme: 'US6481004', year: '3', currentSemester: '1', careerId: 'software', courses: ['CKC113', 'CKC213'] };
   s.analysis = { careerId: 'software', missing: ['testing'] };
   s.nlpMappings = { careerId: 'software', courses: { CIC333: [{ skillId: 'testing' }] } };
   s.academicRecords = [
@@ -49,7 +49,7 @@ test('preparation identifies missing, ongoing, failed and grade-limited results'
 
 test('an elective requires a passed core result and never requires the former elective', () => {
   const s = D.initial();
-  s.profile = { programme: 'US6481003', year: '4', careerId: 'software', courses: [] };
+  s.profile = { programme: 'US6481004', year: '4', careerId: 'software', courses: [] };
   s.analysis = { careerId: 'software', missing: ['testing'] };
   s.nlpMappings = { careerId: 'software', courses: { CIC432: [{ skillId: 'testing' }] } };
   const target = () => D.recommendations(s).find(r => r.id === 'CIC432');
@@ -59,6 +59,8 @@ test('an elective requires a passed core result and never requires the former el
     assert.equal(target().eligibility.status, result === 'passed' ? 'unverified' : 'ineligible');
     assert.equal(D.recommendations(s).some(row => row.id === 'CIC331'), false);
   }
+  s.profile.programme = 'US6481003';
+  assert.equal(target(), undefined);
   s.profile.programme = 'US6481002';
   s.academicRecords = [];
   assert.equal(target().eligibility.status, 'unverified');

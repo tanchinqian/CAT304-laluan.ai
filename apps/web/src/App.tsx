@@ -637,7 +637,7 @@ export default function App() {
       if (path === "/api/profile") {
         const b = body as { profile?: Profile };
         const p = b.profile;
-        const defaultCurrent = currentCoreIds.split(",").filter(id => id &&
+        const defaultCurrent = currentRequiredIds.split(",").filter(id => id &&
           !recordsDraft.some(r => r.courseId === id) && !profile.courses.includes(id));
         const profileRecords = [...recordsDraft, ...defaultCurrent.map(courseId => ({
           courseId, result: "in-progress" as const, grade: null, semester: null,
@@ -850,8 +850,9 @@ export default function App() {
   const programme = catalog?.programmes?.find(
     (p) => p.id === profile.programme,
   );
-  const requiredCoursePlacements = (programme?.requirements || [])
-    .filter(r => r.category === "core")
+  const requiredCourses = (programme?.requirements || [])
+    .filter(r => ["core", "specialisation"].includes(r.category));
+  const requiredCoursePlacements = requiredCourses
     .flatMap(r => {
       const course = catalog?.courses.find(c => c.id === r.courseId);
       const terms = course?.planningEvidence?.find(e => e.programmeId === profile.programme)?.suggestedSemesters || [];
@@ -861,7 +862,7 @@ export default function App() {
       const current = Number(profile.year) * 2 + Number(profile.currentSemester);
       return position <= current ? [{ id: r.courseId, year: String(term.year), semester: String(term.semester), current: position === current }] : [];
     });
-  const currentCoreIds = requiredCoursePlacements.filter(c => c.current).map(c => c.id).join(",");
+  const currentRequiredIds = requiredCoursePlacements.filter(c => c.current).map(c => c.id).join(",");
   const savedProgramme = catalog?.programmes?.find(
     (p) => p.id === state?.profile.programme,
   );
@@ -880,12 +881,34 @@ export default function App() {
       courseYears: Object.fromEntries(Object.entries(years).filter(([id]) => courses.includes(id))),
     };
   }
+  function studyTerms(id: string) {
+    const evidence = item(id)?.planningEvidence || [];
+    // For a cross-programme option use its originating plan only when unambiguous.
+    const own = evidence.find(e => e.programmeId === profile.programme);
+    return own?.suggestedSemesters ?? evidence.flatMap(e => e.suggestedSemesters);
+  }
+  const yearOf = (id: string) => {
+    const savedYear = profile.courseYears?.[id];
+    if (savedYear) return savedYear;
+    const requiredYear = requiredCoursePlacements.find(c => c.id === id)?.year;
+    if (requiredYear) return requiredYear;
+    const years = new Set(studyTerms(id).map(s => String(s.year)));
+    if (years.size === 1) return [...years][0];
+    const codeYear = courseCodeYear(id);
+    return codeYear ? String(codeYear) : recordsDraft.some(r => r.courseId === id) ? profile.year : "";
+  };
+  const semesterOf = (id: string, year: string) => {
+    const recorded = recordsDraft.find(r => r.courseId === id)?.semester?.match(/-([12])$/)?.[1];
+    if (recorded) return recorded;
+    const terms = new Set(studyTerms(id).filter(s => String(s.year) === year).map(s => String(s.semester)));
+    return terms.size === 1 ? [...terms][0] : "";
+  };
   const selectedYearNum = Number(selectedYear);
   const courseOptions = (catalog?.courses || [])
     .filter(x => {
       if (!catalog?.programmes?.length) return true;
       if (x.synthetic) return x.programmeIds?.includes(profile.programme);
-      if (programme?.requirements.some(r => r.courseId === x.id && r.category === "core")) return false;
+      if (requiredCourses.some(r => r.courseId === x.id)) return false;
       return catalog.programmes.some(p => p.requirements.some(r =>
         r.courseId === x.id && ["field-elective", "specialisation"].includes(r.category)));
     })
@@ -900,8 +923,7 @@ export default function App() {
       return codeYear === selectedYearNum || isElectiveInUpperYear;
     })
     .filter((x) =>
-      pickerSemester === "all" || x.planningEvidence?.some(e => e.programmeId === profile.programme &&
-        e.suggestedSemesters.some(s => s.year === selectedYearNum && String(s.semester) === pickerSemester))
+      pickerSemester === "all" || semesterOf(x.id, selectedYear) === pickerSemester
     )
     .filter((x) =>
       `${x.id} ${x.name}`.toLowerCase().includes(search.trim().toLowerCase()),
@@ -1462,7 +1484,7 @@ export default function App() {
         <div className="timetable-layout">
           <TimetableCourseChecklist
             unspecified={unspecifiedCourses}
-            courses={timetableYearCourses.filter(course => !course.synthetic)}
+            courses={timetableYearCourses.filter(course => requiredCourses.some(r => r.courseId === course.id))}
             year={profile.year}
             semesterTerm={activeSemesterTerm}
             programme={programme?.name || profile.programme}
@@ -2453,15 +2475,24 @@ export default function App() {
                 id="academic-profile"
                 onSubmit={(e) => {
                   e.preventDefault();
-                  const missing = requiredCoursePlacements.filter(c => !c.current &&
-                    !recordsDraft.some(r => r.courseId === c.id && (r.grade || r.result === "failed")));
+                  const ids = new Set([...requiredCoursePlacements.map(c => c.id), ...profile.courses,
+                    ...recordsDraft.map(r => r.courseId)]);
+                  const missing = [...ids].filter(id => {
+                    if (recordsDraft.some(r => r.courseId === id && r.grade)) return false;
+                    const required = requiredCoursePlacements.find(c => c.id === id);
+                    if (required) return !required.current;
+                    const year = yearOf(id);
+                    const term = semesterOf(id, year);
+                    return !!year && (Number(year) < Number(profile.year) ||
+                      (year === profile.year && term === "1" && profile.currentSemester === "2"));
+                  });
                   if (!profile.currentSemester || missing.length) {
                     setEditingCoursework(true);
-                    setPickerYear(missing[0]?.year || profile.year);
+                    setPickerYear(missing.length ? yearOf(missing[0]) : profile.year);
                     setPickerSemester("all");
                     setFailed(true);
                     setMessage(!profile.currentSemester ? "Select your current semester before saving." :
-                      `Enter grades for previous core courses before saving (${missing.map(c => c.id).join(", ")}).`);
+                      `Enter grades for previous semesters before saving (${missing.join(", ")}).`);
                     return;
                   }
                   void action("/api/profile", "PUT", { profile });
@@ -2764,9 +2795,7 @@ export default function App() {
                                   onChange={(e) => {
                                     if (e.target.checked) {
                                       const current = selectedYear === profile.year &&
-                                        x.planningEvidence?.some(e => e.programmeId === profile.programme &&
-                                          e.suggestedSemesters.some(t => String(t.year) === selectedYear &&
-                                            String(t.semester) === profile.currentSemester));
+                                        semesterOf(x.id, selectedYear) === profile.currentSemester;
                                       updateCourseRecord(x.id, { result: current ? "in-progress" : "unknown" });
                                     } else {
                                       setRecordsDraft(rows => rows.filter(r => r.courseId !== x.id));
@@ -2850,26 +2879,6 @@ export default function App() {
                           ]),
                         ].filter((id) => !profile.courses.includes(id));
                         const displayIds = [...new Set([...profile.courses, ...extraCourseIds, ...requiredCoursePlacements.map(c => c.id)])];
-                        const yearOf = (id: string) => {
-                          const savedYear = profile.courseYears?.[id];
-                          if (savedYear) return savedYear;
-                          const requiredYear = requiredCoursePlacements.find(c => c.id === id)?.year;
-                          if (requiredYear) return requiredYear;
-                          const years = new Set(item(id)?.planningEvidence
-                            ?.filter(e => e.programmeId === profile.programme)
-                            .flatMap(e => e.suggestedSemesters.map(s => String(s.year))) || []);
-                          if (years.size === 1) return [...years][0];
-                          const codeYear = courseCodeYear(id);
-                          return codeYear ? String(codeYear) : extraCourseIds.includes(id) ? profile.year : "";
-                        };
-                        const semesterOf = (id: string, year: string) => {
-                          const recorded = recordsDraft.find(r => r.courseId === id)?.semester?.match(/-([12])$/)?.[1];
-                          if (recorded) return recorded;
-                          const terms = new Set(item(id)?.planningEvidence
-                            ?.filter(e => e.programmeId === profile.programme)
-                            .flatMap(e => e.suggestedSemesters.filter(s => String(s.year) === year).map(s => String(s.semester))) || []);
-                          return terms.size === 1 ? [...terms][0] : "";
-                        };
                         const visibleIds = displayIds.filter(id => {
                           const year = yearOf(id);
                           if (year !== selectedYear) return false;

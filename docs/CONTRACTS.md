@@ -269,8 +269,10 @@ different term does not satisfy the roadmap's timetable confirmation.
 ## Elective planning assumptions
 
 New recommendations include field electives, specialisations and external
-resources. A course classified as core in the student's own programme is
-excluded from new recommendations. Electives from other programmes may be
+resources. Own core and specialisation courses with a unique study term
+appear automatically in coursework and the corresponding timetable checklist.
+Both categories are excluded from Add course and new recommendations.
+The profile form requires grades for courses in earlier semesters. Electives from other programmes may be
 considered under the cross-programme planning assumption and can be recorded
 in academic history. This does not establish USM registration approval.
 
