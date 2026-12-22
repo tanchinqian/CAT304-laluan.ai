@@ -1,4 +1,5 @@
 const { academicGrades, resultForGrade } = require('../../../shared/academic-grades.mjs');
+const { planningSemester } = require('../../../shared/academic-semester.mjs');
 const { allowedHistory, electiveOrigins } = require('./course-selection');
 const { createHash }=require('node:crypto');
 const hash=x => createHash('sha256').update(JSON.stringify(x)).digest('hex');
@@ -142,6 +143,7 @@ function eligibility(item,s,catalog) {
     const reasons=['Synthetic demo course. Credits and prerequisites are fictional; no USM offering is verified.', ...missing.map(id=>`Complete demo prerequisite ${id} first.`)];
     return {status:!item.programmeIds?.includes(s.profile.programme)||missing.length?'ineligible':'unverified',reasons};
   }
+  const semester = planningSemester(s.semester, s.profile.currentSemester);
   const reasons=failedPrerequisiteIds(item,s).map(id => `Retake and pass ${id} before taking this course.`); let blocked=reasons.length>0;
   const p=catalog.programmes?.find(p => p.id===s.profile.programme);
   if(p&&!p.requirements.some(r => r.courseId===item.id)) {
@@ -156,7 +158,7 @@ function eligibility(item,s,catalog) {
   const rule=item.academicRules?.[s.profile.programme];
   if(!rule||rule.reviewStatus!=='approved') reasons.push('Prerequisite and semester rules await verification.');
   else {
-    if(rule.semesters?.length&&!rule.semesters.includes(s.semester)) { blocked=true; reasons.push('Not allowed in this semester.'); }
+    if(rule.semesters?.length&&!rule.semesters.includes(semester)) { blocked=true; reasons.push('Not allowed in this semester.'); }
     for(const r of rule.prerequisites||[]) {
       const record=s.academicRecords?.find(x => x.courseId===r.courseId);
       if (record?.result === 'unknown' && record.grade) {
@@ -169,7 +171,7 @@ function eligibility(item,s,catalog) {
         if(r.relation==='before') blocked=true;
         reasons.push(`Confirm a passed result for ${r.courseId}.`); continue;
       }
-      if(record.semester&&/^\d{4}\/\d{2}-[12]$/.test(record.semester)&&/^\d{4}\/\d{2}-[12]$/.test(s.semester)&&record.semester>s.semester) { blocked=true; reasons.push(`${r.courseId} is recorded after the planned semester.`); continue; }
+      if(record.semester&&/^\d{4}\/\d{2}-[12]$/.test(record.semester)&&/^\d{4}\/\d{2}-[12]$/.test(semester)&&record.semester>semester) { blocked=true; reasons.push(`${r.courseId} is recorded after the planned semester.`); continue; }
       if(record.result!=='passed') { blocked=true; reasons.push(`${r.courseId} must be passed before registration.`); continue; }
       if(r.minimumGrade) {
         const grades=[...academicGrades].reverse();
@@ -178,9 +180,10 @@ function eligibility(item,s,catalog) {
       }
     }
   }
-  const offers=(item.offerings||[]).filter(o => o.semester===s.semester&&o.verificationStatus==='verified'&&o.sessions?.length);
+  const offers=(item.offerings||[]).filter(o => o.semester===semester&&o.verificationStatus==='verified'&&o.sessions?.length);
   if(!offers.length) reasons.push('No verified current-semester class group.');
-  else if(offers.every(o => o.sessions.some(a => (s.timetable||[]).some(b => b.semester===s.semester&&overlap(a,b))))) { blocked=true; reasons.push('All verified class groups clash with your timetable.'); }
+  else if(offers.every(o => o.sessions.some(a => (s.timetable||[]).some(b => (b.semester || s.semester)===semester&&overlap(a,b))))) { blocked=true; reasons.push('All verified class groups clash with your timetable.'); }
+  if (semester !== s.semester) reasons.push(`The saved timetable is for ${s.semester}. Check the timetable for ${semester}.`);
   // No approved load policy exists in the supplied contradictory handbook tables.
   if(p?.loadPolicy?.reviewStatus!=='approved') reasons.push('Programme credit-load rule requires confirmation.');
   else { const total=credits(s,catalog).totalPlanned; const load=total==null? null:total+(s.activities[item.id]&&s.activities[item.id]!=='Completed'? 0:item.credits||0); if(load==null) reasons.push('Other registered credits are unknown.'); else if(load>p.loadPolicy.maximumCredits) { blocked=true; reasons.push('Planned load exceeds the approved credit limit.'); } }
@@ -192,6 +195,7 @@ function eligibility(item,s,catalog) {
 }
 function roadmap(s,items,catalog) {
   const planning=s.planning; const reasons=[]; let hours=0; const milestones=[];
+  const semester = planningSemester(s.semester, s.profile.currentSemester);
   for(const [index,id] of activityIds(s,catalog).entries()) {
     const row={id,order:index+1};
 const item=items.find(x => x.id===row.id); if(!item) { reasons.push('An activity is no longer in the catalogue.'); continue; }
@@ -203,9 +207,10 @@ const item=items.find(x => x.id===row.id); if(!item) { reasons.push('An activity
   }
   if(s.planNeedsUpdate)reasons.push('Learning choices changed. Regenerate the roadmap to update its order.');
   if(!planning?.blocks?.length) reasons.push('Add available study blocks.');
-  if(!planning?.timetableConfirmed) reasons.push('Confirm your saved timetable includes all current commitments.');
+  if (semester !== s.semester) reasons.push(`Save and confirm the timetable for ${semester}.`);
+  else if(!planning?.timetableConfirmed) reasons.push('Confirm your saved timetable includes all current commitments.');
   const blocks=planning?.blocks||[];
-  if(blocks.some(a => (s.timetable||[]).some(b => b.semester===s.semester&&overlap(a,b)))) reasons.push('Study availability overlaps a saved class.');
+  if(blocks.some(a => (s.timetable||[]).some(b => (b.semester || s.semester)===semester&&overlap(a,b)))) reasons.push('Study availability overlaps a saved class.');
   const capacity=blocks.reduce((n,b) => n+(mins(b.end)-mins(b.start))/60,0)*(planning?.weeks||0);
   if(hours>capacity) reasons.push(`Planned workload exceeds capacity by ${Math.ceil(hours-capacity)} hours.`);
   const fingerprint=hash({ semester: s.semester,timetable: s.timetable,planning: s.planning,records: s.academicRecords,profile: s.profile,activities: s.activities,plan: s.plan,items: items.map(i => [i.id,i.version,i.academicRules,i.offerings]) });

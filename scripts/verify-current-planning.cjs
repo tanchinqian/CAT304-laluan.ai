@@ -341,6 +341,40 @@ async function checkSemesterFilter({ page, nav, session, webUrl }) {
   }
 }
 
+async function checkRecommendationSemester({ page, nav, session, webUrl }) {
+  await seedPriorCoreResults(session);
+  const identity = 'dev:' + session;
+  const timetable = [{ course: 'CCA202', group: 'L1', day: 'Monday', start: '09:00', end: '10:00', semester: '2026/27-1' }];
+  await store.update(identity, (await store.read(identity)).revision, async state => {
+    const prior = ['CCA201','CCA202','CKC211','CKC212'];
+    state.profile.courses.push(...state.academicRecords.map(r => r.courseId).filter(id => !state.profile.courses.includes(id)), ...prior);
+    state.academicRecords.push(...prior.map(courseId => ({courseId,result:'passed',grade:'B'})));
+    state.academicRecords.push(...['CCA203','CKC213','CKC214'].map(courseId => ({courseId,result:'in-progress',grade:null})));
+    state.profile.careerId = 'software';
+    state.timetable = timetable;
+    const role = D.catalog.careers.find(r => r.id === 'software');
+    state.profile.careerTitle = role.name;
+    state.nlpMappings = {careerId: role.id, version:'semester-fixture', inputVersion:inputVersion(role),
+      courses:{CIC432:[{skillId:'testing',score:1,method:'phrase',evidence:'Fixture evidence'}]}};
+    state.analysis = D.coverage(state);
+  });
+  await page.goto(webUrl, {waitUntil:'domcontentloaded'});
+  await nav('Recommendations');
+  const card = page.locator('article').filter({has:page.getByRole('checkbox',{name:/CIC432/})});
+  await expect(card).toContainText(/2026\/27-1.*Timetable not checked/);
+  await nav('Academic Profile');
+  const second = page.getByRole('group', {name:'Current semester of study'}).getByRole('button',{name:'Semester 2'});
+  await second.focus();
+  await second.press('Space');
+  await page.getByRole('button',{name:'Save profile',exact:true}).click();
+  await expect.poll(async () => (await store.read(identity)).profile.currentSemester).toBe('2');
+  await expect(page.getByLabel('Semester', {exact:true})).toHaveValue('2026/27-1');
+  await nav('Recommendations');
+  await expect(page.locator('.page-meta')).toContainText('2026/27-2');
+  await expect(card).toContainText(/2026\/27-2.*Timetable not checked/);
+  assert.deepEqual((await store.read(identity)).timetable, timetable);
+}
+
 async function checkSynthetic({ page, nav, session, webUrl }) {
   await seedPriorCoreResults(session);
   await page.goto(webUrl, { waitUntil: 'domcontentloaded' });
@@ -539,6 +573,7 @@ async function main() {
         ['quiz close, retry and persistence', checkPractice],
         ['current-year timetable checklist', checkChecklist],
         ['semester filter preserves saved classes', checkSemesterFilter],
+        ['recommendations follow profile semester without moving saved classes', checkRecommendationSemester],
         ['default synthetic courses and saved work', checkSynthetic],
         ['required core results and current status', checkRequiredCore],
         ['page spacing and overflow', checkPageSpacing],

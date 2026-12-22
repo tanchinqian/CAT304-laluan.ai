@@ -1,5 +1,6 @@
 const path = require("node:path");
 const { normalizeCareerTitle } = require("../../../shared/career-titles.mjs");
+const { planningSemester } = require("../../../shared/academic-semester.mjs");
 require("dotenv").config({
   path: path.resolve(__dirname, "../../../.env"),
   quiet: true,
@@ -88,6 +89,7 @@ function view(s) {
     delete s.planGeneration;
   }
   const planningOptions = D.recommendations(s, { includeInProgress: true });
+  const activePlanningSemester = planningSemester(s.semester, s.profile.currentSemester);
   const isOngoing = item => P.activityStatus(s, item.id) === "In Progress";
   return {
     ...s,
@@ -104,13 +106,13 @@ function view(s) {
     activityChecks: Object.fromEntries(
       Object.keys(s.activities).map((id) => [
         id,
-        D.conflicts(D.itemById(id), s),
+        D.conflicts(D.itemById(id), s, activePlanningSemester),
       ]),
     ),
     plan: s.plan.filter(p => Object.hasOwn(s.activities, p.id)).map((p) => ({
       ...p,
       item: D.itemById(p.id),
-      conflicts: D.conflicts(D.itemById(p.id), s),
+      conflicts: D.conflicts(D.itemById(p.id), s, activePlanningSemester),
     })),
   };
 }
@@ -661,7 +663,8 @@ app.put('/api/planning', mutation(async (s,b) => {
   const planning = P.validatePlanning(b.planning);
   D.check(Object.keys(planning.estimates).every(id => D.itemById(id)), 'Unknown workload activity.');
   D.check(planning.readyExternal.every(id => D.itemById(id)?.kind === 'external'), 'Unknown external prerequisite confirmation.');
-  D.check(!planning.blocks.some(a => s.timetable.some(t => t.semester === s.semester && a.day === t.day && a.start < t.end && t.start < a.end)), 'Study blocks overlap saved classes.');
+  const semester = planningSemester(s.semester, s.profile.currentSemester);
+  D.check(!planning.blocks.some(a => s.timetable.some(t => (t.semester || s.semester) === semester && a.day === t.day && a.start < t.end && t.start < a.end)), 'Study blocks overlap saved classes.');
   s.planning = planning;
 }));
 const quizzes = require('../../../data/external/quizzes.json');

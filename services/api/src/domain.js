@@ -1,6 +1,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const { findCatalogueCareer } = require("../../../shared/career-titles.mjs");
+const { planningSemester } = require("../../../shared/academic-semester.mjs");
 const catalog = JSON.parse(
   fs.readFileSync(
     process.env.CATALOGUE_PATH || path.join(__dirname, "catalogue.json"),
@@ -210,23 +211,23 @@ function mappedSkills(item, state) {
   if (!role?.source) return item.skills;
   return unique(acceptedMatches(item, state.nlpMappings?.courses[item.id]).map(m => m.skillId));
 }
-function conflicts(item, state) {
+function conflicts(item, state, semester = state.semester) {
   if (!item || item.kind !== "course") return [];
   const offerings = (item.offerings || []).filter(
-    (o) => o.semester === state.semester,
+    (o) => o.semester === semester,
   );
   if (!offerings.length)
     return [
       { group: "Unknown", status: "Timetable not checked", overlaps: [] },
     ];
+  const sessions = state.timetable.filter(t => (t.semester || state.semester) === semester);
   return offerings.map((o) => {
-    if (!state.timetable.length || !o.sessions.length)
+    if (!sessions.length || !o.sessions.length)
       return { group: o.group, status: "Timetable not checked", overlaps: [] };
     const overlaps = [];
     for (const s of o.sessions)
-      for (const t of state.timetable)
+      for (const t of sessions)
         if (
-          t.semester === state.semester &&
           s.day === t.day &&
           s.start < t.end &&
           t.start < s.end
@@ -245,6 +246,7 @@ function recommendations(state, { includeInProgress = false } = {}) {
   const a = state.analysis;
   if (!a || a.careerId !== careerIdFor(state.profile)) return [];
   const completed = completedLearning(state);
+  const semester = planningSemester(state.semester, state.profile.currentSemester);
   const retakes = new Set(P.compulsoryRetakeIds(state, catalog));
   const candidates = items
     .filter((x) => !x.archived && !completed.includes(x.id) && !retakes.has(x.id))
@@ -264,7 +266,7 @@ function recommendations(state, { includeInProgress = false } = {}) {
         retake: x.kind === "course" && state.academicRecords?.some(record => record.courseId === x.id && record.result === "failed") === true,
         rank: a.missing.length ? addressed.length / a.missing.length : 0,
         unmet: x.prerequisites.filter((id) => !completed.includes(id)),
-        conflicts: conflicts(x, state),
+        conflicts: conflicts(x, state, semester),
         eligibility: P.eligibility(x, state, catalog),
         preparation: P.preparationSteps(x, state, catalog),
         matches: acceptedMatches(x, state.nlpMappings?.courses[x.id]),

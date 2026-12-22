@@ -7,6 +7,7 @@ import TimetableGrid from "./TimetableGrid";
 import TimetableCoursePicker from "./TimetableCoursePicker";
 import CareerPicker from "./CareerPicker";
 import RelatedProfiles, { type RelatedResult } from "./RelatedProfiles";
+import { planningSemester } from "../../../shared/academic-semester.mjs";
 import { normalizeCareerTitle } from "../../../shared/career-titles.mjs";
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import {
@@ -1003,6 +1004,7 @@ export default function App() {
   const courseChecks = (state?.recommendations || []).filter(
     (x) => x.kind === "course",
   );
+  const activePlanningSemester = state ? planningSemester(state.semester, state.profile.currentSemester) : semester;
   const conflictingCourses = courseChecks.filter((x) =>
     x.conflicts?.some((c) => c.overlaps.length),
   );
@@ -1110,7 +1112,7 @@ export default function App() {
       : state?.planStatus === "Local preview (not Gemini)"
         ? "Local preview"
         : state?.planStatus || "Not generated";
-  function warnings(checks: Conflict[] = []) {
+  function warnings(checks: Conflict[] = [], checkSemester = activePlanningSemester) {
     return checks.map((c, i) => (
       <div
         className={`schedule-status ${c.overlaps.length ? "is-conflict" : c.status === "Timetable not checked" ? "is-unknown" : "is-clear"}`}
@@ -1127,7 +1129,7 @@ export default function App() {
         />
         <div>
           <strong>
-            {state?.semester} · Group {c.group}: {c.status}
+            {checkSemester} · Group {c.group}: {c.status}
           </strong>
           {c.overlaps.map((text) => (
             <p key={text}>{text}</p>
@@ -1273,6 +1275,12 @@ export default function App() {
     ? (state?.planning?.blocks || []).filter((b) => slotsOverlap(b, entry))
     : [];
   function renderTimetableSection() {
+    const timetableChecks = courseChecks.map(course =>
+      state?.timetableCourses?.find(item => item.id === course.id) ?? course
+    );
+    const timetableConflicts = timetableChecks.filter(course =>
+      course.conflicts?.some(check => check.overlaps.length)
+    );
     if (!state || !catalog) return null;
     return (
       <section
@@ -1585,7 +1593,7 @@ export default function App() {
               )}
             </section>
             <section
-              className={`panel sketch-host timetable-checks-panel${conflictingCourses.length ? " has-conflicts" : ""}`}
+              className={`panel sketch-host timetable-checks-panel${timetableConflicts.length ? " has-conflicts" : ""}`}
               aria-label="Timetable conflict checks"
             >
               <BackgroundSketch
@@ -1594,18 +1602,18 @@ export default function App() {
               />
               <div className="panel-heading">
                 <h2>Recommendation checks</h2>
-                <span className={`badge${conflictingCourses.length ? " badge-danger" : ""}`}>
-                  {conflictingCourses.length}{" "}
-                  {conflictingCourses.length === 1 ? "conflict" : "conflicts"}
+                <span className={`badge${timetableConflicts.length ? " badge-danger" : ""}`}>
+                  {timetableConflicts.length}{" "}
+                  {timetableConflicts.length === 1 ? "conflict" : "conflicts"}
                 </span>
               </div>
-              {conflictingCourses.length > 0 && (
+              {timetableConflicts.length > 0 && (
                 <div className="timetable-clash-alert" role="alert">
                   <Icon name="alert" />
                   <div>
                     <strong>
-                      {conflictingCourses.length}{" "}
-                      {conflictingCourses.length === 1
+                      {timetableConflicts.length}{" "}
+                      {timetableConflicts.length === 1
                         ? "course clashes"
                         : "courses clash"}{" "}
                       with your timetable
@@ -1628,7 +1636,7 @@ export default function App() {
                     </p>
                   </div>
                 )}
-                {[...courseChecks]
+                {[...timetableChecks]
                   .sort((a, b) => {
                     const rank = (item: Item) =>
                       item.conflicts?.some((c) => c.overlaps.length)
@@ -1653,7 +1661,7 @@ export default function App() {
                             <span className="badge badge-danger">Clash</span>
                           )}
                         </div>
-                        {warnings(x.conflicts)}
+                        {warnings(x.conflicts, state.semester)}
                       </div>
                     );
                   })}
@@ -1862,7 +1870,7 @@ export default function App() {
                     state.profile.programme ||
                     "Programme not selected"}
                   <span className="meta-separator">/</span>
-                  {state.semester}
+                  {tab === tabs[3] || tab === tabs[4] ? activePlanningSemester : state.semester}
                 </p>
               </div>
               <div className="header-actions">
@@ -4049,7 +4057,7 @@ export default function App() {
                     </button>
                   </div>
                 </section>
-                <LearningPlanning key={`planning-${state.profile.programme}`} section="plan" onDirtyChange={reportLearningDirty} data={state} courses={[...catalog.courses,...catalog.resources]} completed={state.profile.courses} activities={state.activities} timetable={sessions} semester={semester} busy={busy} save={action}/>
+                <LearningPlanning key={`planning-${state.profile.programme}`} section="plan" onDirtyChange={reportLearningDirty} data={state} courses={[...catalog.courses,...catalog.resources]} completed={state.profile.courses} activities={state.activities} timetable={state.timetable.map(row => ({ ...row, semester: row.semester || state.semester }))} semester={activePlanningSemester} busy={busy} save={action}/>
                 {state.planCareerId &&
                   state.planCareerId !== effectiveCareerId && (
                     <section className="panel context-note">

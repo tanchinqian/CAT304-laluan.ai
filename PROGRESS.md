@@ -1,5 +1,27 @@
 # Project progress
 
+## Recommendation semester alignment
+
+Current requester / `codex/macos-selection-ci`. Fix the recommendation term
+first and pause for the requester's check before starting the other three fixes.
+Scope includes recommendation and roadmap eligibility, timetable check labels,
+and focused regression checks. The existing profile and timetable fields retain
+their formats. Saved class sessions stay in their recorded term.
+
+Recommendations and roadmap eligibility use the profile term within the saved
+timetable's academic session. A different saved timetable term stays unchecked
+for the roadmap. Profiles without a selected term and older timetable labels
+retain their existing fallback.
+
+Verified on Node 24.23.0 with 62 API tests passed and one optional test skipped,
+the production web build and four Python catalogue tests. The recommendation
+switch and timetable checklist regression passed at 1365px and 390px with
+keyboard input in Chrome against the built web app. A preliminary browser run
+needed the fixture's saved career title to preserve its seeded analysis on save.
+Browser checks used mocked NLP and disposable local storage. Live Firebase,
+PostgreSQL and Gemini were outside this check. Fixes 2–4 remain pending review
+of the first fix.
+
 ## macOS saved-outcome selection check
 
 Current requester / `codex/macos-selection-ci`. Own the browser-test adjustment

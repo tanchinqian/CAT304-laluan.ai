@@ -260,6 +260,12 @@ Changing this field does not move timetable sessions or change the timetable
 semester. Existing profiles without the field retain their timetable-based
 default until the student selects and saves a semester.
 
+Recommendations and roadmap checks use the selected profile semester within
+the timetable's academic session (for example, `2026/27-2` for a Semester 2
+profile with a timetable saved as `2026/27-1`). A legacy timetable label
+without a standard academic session is used as saved. A timetable saved for a
+different term does not satisfy the roadmap's timetable confirmation.
+
 ## Elective planning assumptions
 
 New recommendations include field electives, specialisations and external
