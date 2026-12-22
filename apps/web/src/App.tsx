@@ -1027,7 +1027,8 @@ export default function App() {
   const activeIds = Object.keys(state?.activities || {}).filter(
     (id) => state?.activities[id] !== "Completed",
   );
-  const activeSemesterTerm = profile.currentSemester;
+  const activeSemesterTerm = profile.currentSemester ??
+    (/-([12])$/.exec(state?.semester || "")?.[1] as "1" | "2" | undefined);
   const timetableYearCourses = (catalog?.courses || []).filter(course =>
     course.planningEvidence?.some(evidence => evidence.programmeId === profile.programme &&
       evidence.suggestedSemesters.some(entry =>
