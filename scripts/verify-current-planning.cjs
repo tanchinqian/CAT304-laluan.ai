@@ -169,9 +169,15 @@ async function checkSavedOutcomes({ page, nav, session, webUrl }) {
   await expect(picker.locator('option')).toHaveCount(2);
   await expect(picker).toHaveValue('CCA101');
   await picker.focus();
-  await picker.press('ArrowDown');
+  await expect(picker).toBeFocused();
+  // Native select menus handle ArrowDown differently across operating systems.
+  // Select the value through Playwright and verify the rendered outcome instead.
+  await picker.selectOption('CCA201');
   await expect(picker).toHaveValue('CCA201');
+  await expect(picker).toBeFocused();
   await expect(ongoing.getByRole('listitem').first()).toBeVisible();
+  await picker.selectOption('CCA101');
+  await expect(page.getByRole('region', { name: 'Course outcomes for CCA101' })).toBeVisible();
 }
 
 async function checkPractice({ page, nav, session, webUrl, base }) {

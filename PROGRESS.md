@@ -1,5 +1,20 @@
 # Project progress
 
+## macOS saved-outcome selection check
+
+Current requester / `codex/macos-selection-ci`. Own the browser-test adjustment
+for native course selection across operating systems. No product or shared
+contract changes are planned. Verify the selected course and keyboard focus
+in a disposable workspace before replacing PR #14.
+
+The test now checks focus and selects each course through Playwright, then
+verifies the matching outcome panel. This avoids relying on native ArrowDown
+behavior in macOS Chromium. Product behavior is unchanged. The web build,
+61 Node tests (one skipped), four Python catalogue tests and all 20 desktop and
+narrow Chrome fixture checks passed on Windows. macOS CI remains to verify
+the platform-specific result. Browser fixtures use mocked NLP and disposable
+local storage; live Firebase, PostgreSQL and Gemini were not exercised.
+
 ## Study capacity layout
 
 Current requester / `codex/review-hz05-elson-semester`. Redesign the Learning
