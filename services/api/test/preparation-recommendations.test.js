@@ -3,6 +3,32 @@ const assert = require('node:assert/strict');
 const D = require('../src/domain');
 const P = require('../src/learning-planning');
 
+test('CIC333 requires both passes by the profile term, even with a later timetable', () => {
+  const s = D.initial();
+  s.semester = '2026/27-2';
+  s.profile = { programme: 'US6481003', year: '3', currentSemester: '1', careerId: 'software', courses: ['CKC113', 'CKC213'] };
+  s.analysis = { careerId: 'software', missing: ['testing'] };
+  s.nlpMappings = { careerId: 'software', courses: { CIC333: [{ skillId: 'testing' }] } };
+  s.academicRecords = [
+    { courseId: 'CKC113', result: 'passed', grade: 'B', semester: '2025/26-2' },
+    { courseId: 'CKC213', result: 'passed', grade: 'B', semester: '2026/27-2' },
+  ];
+  const target = () => D.recommendations(s).find(r => r.id === 'CIC333');
+  for (const date of ['2026/27-2', '2027/28-2']) {
+    s.academicRecords[1].semester = date;
+    const course = target();
+    assert.equal(course.eligibility.status, 'ineligible');
+    assert.deepEqual(course.preparation.map(step => step.id), ['CKC213']);
+    assert.ok(course.preparation[0].status.includes(date));
+    assert.ok(course.eligibility.reasons.some(reason => reason.includes('after the planned semester 2026/27-1')));
+    assert.throws(() => D.validatePlan([{ id: 'CIC333', order: 1, explanation: 'Test' }], s), /ineligible/);
+  }
+  s.academicRecords[1].semester = '2026/27-2';
+  s.profile.currentSemester = '2';
+  assert.equal(target().eligibility.status, 'unverified');
+  assert.deepEqual(target().preparation, []);
+});
+
 test('preparation identifies missing, ongoing, failed and grade-limited results', () => {
   const s = D.initial();
   s.profile.programme = 'P';

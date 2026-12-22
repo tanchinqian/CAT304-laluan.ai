@@ -121,7 +121,14 @@ async function checkPreparation({ page, nav, session, webUrl }) {
   await expect(page.getByRole('checkbox', { name: /CIC432/ })).toBeDisabled();
   await expect(page.getByText(/CKC113.*Fundamental of Artificial Intelligence/).first()).toBeVisible();
   await store.update(identity, (await store.read(identity)).revision, async state => {
-    state.academicRecords.push({ courseId: 'CKC113', result: 'passed', grade: 'B' });
+    state.academicRecords.push({ courseId: 'CKC113', result: 'passed', grade: 'B', semester: '2027/28-2' });
+  });
+  await page.reload();
+  await nav('Recommendations');
+  await expect(page.getByRole('checkbox', { name: /CIC432/ })).toBeDisabled();
+  await expect(page.getByText(/Pass recorded in 2027\/28-2, after the planned semester 2026\/27-1/)).toBeVisible();
+  await store.update(identity, (await store.read(identity)).revision, async state => {
+    state.academicRecords.find(r => r.courseId === 'CKC113').semester = '2025/26-2';
   });
   await page.goto(webUrl, { waitUntil: 'domcontentloaded' });
   await nav('Recommendations');

@@ -1,5 +1,20 @@
 # Project progress
 
+## Prerequisite result timing
+
+Current requester / `codex/macos-selection-ci`. Problem 3 only. Check dated
+passes against the planning semester in eligibility and preparation messages.
+Retain earlier undated results and the existing workspace and API formats.
+
+Future passes no longer satisfy core preparation or reviewed pass requirements.
+The preparation list shows both dates. Same-term and undated passes retain
+existing behavior. Timing checks require comparable YYYY/YY-term labels.
+No migration is required. Node 24.23.0 passed 63 tests with one optional skip.
+Web build, four Python catalogue tests and Chrome prerequisite checks at
+1365px and 390px passed. The first narrow run timed out loading navigation
+during a web rebuild. Both widths passed on retry. Browser tests used mocked
+NLP and disposable files. Live Firebase, PostgreSQL and Gemini were not used.
+
 ## Add course and completion counts
 
 Current requester / `codex/macos-selection-ci`. Problem 2 only. Keep current

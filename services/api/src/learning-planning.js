@@ -67,13 +67,17 @@ function corePreparationIds(item, s, catalog) {
     programme?.requirements.some(r => r.courseId === id && r.category === 'core'));
 }
 
-function passedCorePreparation(s, id) {
-  return s.academicRecords?.some(record => record.courseId === id && record.result === 'passed');
+function futurePassReason(record, semester) {
+  const term = /^\d{4}\/\d{2}-[12]$/;
+  if (record?.result !== 'passed' || !term.test(record.semester) || !term.test(semester)) return null;
+  if (record.semester <= semester) return null;
+  return `Pass recorded in ${record.semester}, after the planned semester ${semester}`;
 }
 
 // Planning assumptions are advisory project rules, not verified USM requirements.
 function preparationSteps(item, s, catalog) {
   if (item.kind !== 'course') return [];
+  const semester = planningSemester(s.semester, s.profile.currentSemester);
   const rule = item.academicRules?.[s.profile.programme];
   const approved = rule?.reviewStatus === 'approved'
     ? (rule.prerequisites || []).filter(r => r.relation === 'before' || r.minimumGrade)
@@ -87,12 +91,13 @@ function preparationSteps(item, s, catalog) {
     const gradeMet = !step.minimumGrade || (record?.grade &&
       academicGrades.indexOf(record.grade) >= 0 &&
       academicGrades.indexOf(record.grade) <= academicGrades.indexOf(step.minimumGrade));
-    if (status === 'Completed' && gradeMet &&
-        (step.basis !== 'planning assumption' || passedCorePreparation(s, step.id))) return [];
+    const timing = futurePassReason(record, semester);
+    if (!timing && status === 'Completed' && gradeMet &&
+        (step.basis !== 'planning assumption' || record?.result === 'passed')) return [];
     return [{ ...step, name: catalog.courses.find(c => c.id === step.id)?.name || step.id,
-      status: record?.result === 'failed' ? 'Retake required' :
+      status: timing || (record?.result === 'failed' ? 'Retake required' :
         status === 'In Progress' ? 'In progress' :
-        status === 'Completed' ? (record?.grade ? 'Higher grade required' : 'Confirm required grade') : 'Not completed' }];
+        status === 'Completed' ? (record?.grade ? 'Higher grade required' : 'Confirm required grade') : 'Not completed') }];
   });
 }
 function activityIds(s, catalog) {
@@ -138,19 +143,28 @@ earned,planned,demoEarned,demoPlanned,categories,otherRegistered: s.planning?.ot
 }
 function eligibility(item,s,catalog) {
   if(item.kind==='external') { const reasons=[]; if(item.reviewStatus!=='source-checked') reasons.push('External source has not been checked.'); return { status: reasons.length? 'unverified':'eligible',reasons }; }
+  const semester = planningSemester(s.semester, s.profile.currentSemester);
   if(item.synthetic) {
-    const missing=(item.prerequisites||[]).filter(id=>activityStatus(s,id)!=='Completed');
+    const missing=(item.prerequisites||[]).filter(id=>activityStatus(s,id)!=='Completed' ||
+      futurePassReason(s.academicRecords?.find(record => record.courseId === id), semester));
     const reasons=['Synthetic demo course. Credits and prerequisites are fictional; no USM offering is verified.', ...missing.map(id=>`Complete demo prerequisite ${id} first.`)];
     return {status:!item.programmeIds?.includes(s.profile.programme)||missing.length?'ineligible':'unverified',reasons};
   }
-  const semester = planningSemester(s.semester, s.profile.currentSemester);
   const reasons=failedPrerequisiteIds(item,s).map(id => `Retake and pass ${id} before taking this course.`); let blocked=reasons.length>0;
   const p=catalog.programmes?.find(p => p.id===s.profile.programme);
   if(p&&!p.requirements.some(r => r.courseId===item.id)) {
     if(electiveOrigins(catalog,item.id).length) reasons.push('Cross-programme elective permitted for planning; confirm registration with USM.');
     else { reasons.push('Not listed for your programme.'); blocked=true; }
   }
-  const missingCore = corePreparationIds(item, s, catalog).filter(id => !passedCorePreparation(s, id));
+  const missingCore = [];
+  for (const id of corePreparationIds(item, s, catalog)) {
+    const record = s.academicRecords?.find(row => row.courseId === id);
+    const timing = futurePassReason(record, semester);
+    if (timing) {
+      reasons.push(`${id}: ${timing}.`);
+      blocked = true;
+    } else if (record?.result !== 'passed') missingCore.push(id);
+  }
   if (missingCore.length) {
     reasons.push('Planning assumption requires a passed result for ' + missingCore.join(', ') + '.');
     blocked = true;
@@ -171,7 +185,13 @@ function eligibility(item,s,catalog) {
         if(r.relation==='before') blocked=true;
         reasons.push(`Confirm a passed result for ${r.courseId}.`); continue;
       }
-      if(record.semester&&/^\d{4}\/\d{2}-[12]$/.test(record.semester)&&/^\d{4}\/\d{2}-[12]$/.test(semester)&&record.semester>semester) { blocked=true; reasons.push(`${r.courseId} is recorded after the planned semester.`); continue; }
+      const timing = futurePassReason(record, semester);
+      if (timing) {
+        blocked = true;
+        const reason = `${r.courseId}: ${timing}.`;
+        if (!reasons.includes(reason)) reasons.push(reason);
+        continue;
+      }
       if(record.result!=='passed') { blocked=true; reasons.push(`${r.courseId} must be passed before registration.`); continue; }
       if(r.minimumGrade) {
         const grades=[...academicGrades].reverse();
