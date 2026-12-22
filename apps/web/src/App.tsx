@@ -290,7 +290,7 @@ function dateLabel(value?: string, withTime = false) {
 function normaliseProfile(p: Profile, c: Catalogue | null): Profile {
   return {
     programme: p.programme,
-    year: p.year,
+    year: p.programme || p.currentSemester ? p.year : "",
     currentSemester: p.currentSemester,
     careerId: p.careerId,
     comparisonCareerId: p.comparisonCareerId,
@@ -321,7 +321,7 @@ export default function App() {
   const [state, setState] = useState<Workspace | null>(null);
   const [profile, setProfile] = useState<Profile>({
     programme: "",
-    year: "1",
+    year: "",
     careerId: "",
     careerTitle: "",
     courses: [],
@@ -1027,8 +1027,7 @@ export default function App() {
   const activeIds = Object.keys(state?.activities || {}).filter(
     (id) => state?.activities[id] !== "Completed",
   );
-  const activeSemesterTerm = profile.currentSemester ??
-    (/-([12])$/.exec(state?.semester || "")?.[1] as "1" | "2" | undefined);
+  const activeSemesterTerm = profile.currentSemester;
   const timetableYearCourses = (catalog?.courses || []).filter(course =>
     course.planningEvidence?.some(evidence => evidence.programmeId === profile.programme &&
       evidence.suggestedSemesters.some(entry =>
@@ -2622,7 +2621,7 @@ export default function App() {
                               type="button"
                               aria-pressed={profile.year === y}
                               className={profile.year === y ? "year-pill active" : "year-pill"}
-                              onClick={() => setProfile({ ...profile, year: y })}
+                              onClick={() => setProfile({ ...profile, year: y, currentSemester: profile.currentSemester ?? "1" })}
                             >
                               Year {y}
                             </button>
@@ -2634,8 +2633,9 @@ export default function App() {
                         <div className="year-pills">
                           {(["1", "2"] as const).map(term => (
                             <button key={term} type="button"
-                              aria-pressed={(profile.currentSemester ?? /-([12])$/.exec(state.semester)?.[1]) === term}
-                              className={(profile.currentSemester ?? /-([12])$/.exec(state.semester)?.[1]) === term ? "year-pill active" : "year-pill"}
+                              disabled={!profile.year}
+                              aria-pressed={profile.currentSemester === term}
+                              className={profile.currentSemester === term ? "year-pill active" : "year-pill"}
                               onClick={() => setProfile({ ...profile, currentSemester: term })}>
                               Semester {term}
                             </button>
@@ -3056,7 +3056,7 @@ export default function App() {
                                     return profile.courses.includes(preId);
                                   };
                                   const missingPrereqs = allPrereqs.filter(
-                                    (pr) => !hasPrereqPassed(pr.predecessorId),
+                                    (pr) => !pr.candidate && !hasPrereqPassed(pr.predecessorId),
                                   );
                                   const laterPrereqs = allPrereqs.filter((pr) => {
                                     if (!hasPrereqPassed(pr.predecessorId) || !year) return false;
@@ -3202,9 +3202,7 @@ export default function App() {
                                       {missingPrereqs.length > 0 && (
                                         <div className="prereq-alert" role="status">
                                           <span>
-                                            {missingPrereqs.some((pr) => pr.candidate)
-                                              ? "Handbook prerequisite (pending review): "
-                                              : "Prerequisite not listed: "}
+                                            {"Prerequisite not listed: "}
                                             {missingPrereqs
                                               .map((pr) =>
                                                 pr.gradeAsPrinted

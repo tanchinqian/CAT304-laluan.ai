@@ -133,6 +133,12 @@ function credits(s,catalog) {
     if(passed.has(r.courseId)) { earned+=r.credits; (categories[r.category]||={ earned: 0 }).earned+=r.credits; }
     if(selected.has(r.courseId)) planned+=r.credits;
   }
+  // Cross-programme electives count toward semester load, not degree requirements.
+  for (const id of selected) {
+    if (requirements.some(r => r.courseId === id) || !electiveOrigins(catalog, id).length) continue;
+    const course = catalog.courses.find(c => c.id === id);
+    if (course && !course.synthetic) planned += course.credits ?? 0;
+  }
   const demo=(catalog.courses||[]).filter(c=>c.synthetic&&c.programmeIds?.includes(s.profile.programme));
   const demoEarned=demo.filter(c=>passed.has(c.id)).reduce((sum,c)=>sum+c.credits,0);
   const demoPlanned=demo.filter(c=>selected.has(c.id)).reduce((sum,c)=>sum+c.credits,0);
