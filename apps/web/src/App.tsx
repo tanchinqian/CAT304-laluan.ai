@@ -881,36 +881,23 @@ export default function App() {
     };
   }
   const selectedYearNum = Number(selectedYear);
-  const failedPrevCompulsoryIds = new Set(
-    recordsDraft
-      .filter((r) => {
-        if (r.result !== "failed") return false;
-        const cat = programme?.requirements.find((req) => req.courseId === r.courseId)?.category;
-        if (cat !== "core" && cat !== "specialisation") return false;
-        const codeYear = courseCodeYear(r.courseId);
-        const recordedYear = Number(profile.courseYears?.[r.courseId] || 0);
-        const effectiveYear = recordedYear || codeYear || 0;
-        return effectiveYear > 0 && effectiveYear < selectedYearNum;
-      })
-      .map((r) => r.courseId),
-  );
   const courseOptions = (catalog?.courses || [])
-    .filter(
-      (x) =>
-        !catalog?.programmes?.length ||
-        x.programmeIds?.includes(profile.programme) ||
-        catalog.programmes?.some(p => p.requirements.some(r => r.courseId === x.id &&
-          ["field-elective", "specialisation"].includes(r.category))),
-    )
+    .filter(x => {
+      if (!catalog?.programmes?.length) return true;
+      if (x.synthetic) return x.programmeIds?.includes(profile.programme);
+      if (programme?.requirements.some(r => r.courseId === x.id && r.category === "core")) return false;
+      return catalog.programmes.some(p => p.requirements.some(r =>
+        r.courseId === x.id && ["field-elective", "specialisation"].includes(r.category)));
+    })
     .filter((x) => {
       if (x.synthetic) return x.planningEvidence?.some(e => e.programmeId === profile.programme &&
-        e.suggestedSemesters.some(s => s.year === selectedYearNum)) || failedPrevCompulsoryIds.has(x.id);
+        e.suggestedSemesters.some(s => s.year === selectedYearNum));
       const codeYear = courseCodeYear(x.id);
       if (codeYear === null) return true;
       const category = programme?.requirements.find((r) => r.courseId === x.id)?.category;
       const isElectiveInUpperYear =
         category === "field-elective" && (selectedYearNum === 3 || selectedYearNum === 4);
-      return codeYear === selectedYearNum || isElectiveInUpperYear || failedPrevCompulsoryIds.has(x.id);
+      return codeYear === selectedYearNum || isElectiveInUpperYear;
     })
     .filter((x) =>
       pickerSemester === "all" || x.planningEvidence?.some(e => e.programmeId === profile.programme &&
@@ -919,11 +906,7 @@ export default function App() {
     .filter((x) =>
       `${x.id} ${x.name}`.toLowerCase().includes(search.trim().toLowerCase()),
     )
-    .sort((a, b) => {
-      const aRetake = failedPrevCompulsoryIds.has(a.id) ? 0 : 1;
-      const bRetake = failedPrevCompulsoryIds.has(b.id) ? 0 : 1;
-      return aRetake - bRetake;
-    });
+    .sort((a, b) => a.id.localeCompare(b.id));
   const a = state?.analysis;
   const analysisFeedback = (() => {
     const profileAction = (title: string, message: string, label = "Review academic profile") => ({title,message,label,run:false});
@@ -1230,7 +1213,6 @@ export default function App() {
   const canonicalRecords = (rows: AcademicResult[] = []) =>
     JSON.stringify(
       [...rows]
-        .filter((r) => r.result !== "unknown" || r.grade || r.semester)
         .map((r) => ({
           courseId: r.courseId,
           result: r.result,
@@ -2771,47 +2753,28 @@ export default function App() {
                               </p>
                             )}
                             {courseOptions.map((x) => {
-                              const isPrevFailedRetake = failedPrevCompulsoryIds.has(x.id);
-                              const codeYear = courseCodeYear(x.id);
+                              const existing = recordsDraft.find(r => r.courseId === x.id);
+                              const completed = profile.courses.includes(x.id);
                               return (
                               <label className="check-row" key={x.id}>
                                 <input
                                   type="checkbox"
-                                  checked={profile.courses.includes(x.id)}
+                                  checked={completed || !!existing}
+                                  disabled={completed || !!existing?.grade || existing?.result === "passed" || existing?.result === "failed"}
                                   onChange={(e) => {
-                                    if (e.target.checked && isPrevFailedRetake) {
-                                      setRecordsDraft((prev) =>
-                                        prev.map((r) =>
-                                          r.courseId === x.id
-                                            ? { ...r, result: "in-progress" as const, grade: null }
-                                            : r,
-                                        ),
-                                      );
+                                    if (e.target.checked) {
+                                      const current = selectedYear === profile.year &&
+                                        x.planningEvidence?.some(e => e.programmeId === profile.programme &&
+                                          e.suggestedSemesters.some(t => String(t.year) === selectedYear &&
+                                            String(t.semester) === profile.currentSemester));
+                                      updateCourseRecord(x.id, { result: current ? "in-progress" : "unknown" });
+                                    } else {
+                                      setRecordsDraft(rows => rows.filter(r => r.courseId !== x.id));
                                     }
-                                    setProfile(
-                                      e.target.checked
-                                        ? changeCourses(
-                                            [...profile.courses, x.id],
-                                            {
-                                              ...profile.courseYears,
-                                              [x.id]: selectedYear,
-                                            },
-                                          )
-                                        : changeCourses(
-                                            profile.courses.filter(
-                                              (id) => id !== x.id,
-                                            ),
-                                          ),
-                                    );
                                   }}
                                 />
                                 <span>
                                   <strong>{x.id}</strong> {x.name}
-                                  {isPrevFailedRetake && (
-                                    <span className="retake-badge is-compulsory">
-                                      Retake{codeYear ? ` · Year ${codeYear}` : ""}
-                                    </span>
-                                  )}
                                   {catalog.programmes?.length && (
                                     <small>
                                       {programme?.requirements
@@ -2877,11 +2840,12 @@ export default function App() {
                             })
                             .map((r) => r.courseId),
                         );
-                        // Include completed courses and explicitly recorded ongoing or failed results.
+                        // Keep ungraded additions visible without adding them to completed courses.
                         const extraCourseIds = [
                           ...new Set([
                             ...recordsDraft
-                              .filter((r) => r.result === "in-progress" || (r.result === "unknown" && r.grade) || (r.result === "failed" && !failedCompulsorySet.has(r.courseId)))
+                              .filter((r) => !failedCompulsorySet.has(r.courseId) && (r.result !== "passed" ||
+                                !state.academicRecords?.some(saved => saved.courseId === r.courseId && saved.result === "passed")))
                               .map((r) => r.courseId),
                           ]),
                         ].filter((id) => !profile.courses.includes(id));
@@ -3144,22 +3108,15 @@ export default function App() {
                                               )
                                               .join(", ")}
                                           </span>
-                                          {editingCoursework && missingPrereqs.map((pr) => (
+                                          {editingCoursework && missingPrereqs.filter(pr =>
+                                            !recordsDraft.some(r => r.courseId === pr.predecessorId) &&
+                                            !requiredCoursePlacements.some(c => c.id === pr.predecessorId)
+                                          ).map((pr) => (
                                             <button
                                               key={pr.predecessorId}
                                               type="button"
                                               className="button button-quiet prereq-add-btn"
-                                              onClick={() =>
-                                                setProfile(
-                                                  changeCourses(
-                                                    [...profile.courses, pr.predecessorId],
-                                                    {
-                                                      ...profile.courseYears,
-                                                      [pr.predecessorId]: year || "1",
-                                                    },
-                                                  ),
-                                                )
-                                              }
+                                              onClick={() => updateCourseRecord(pr.predecessorId, { result: "unknown" })}
                                             >
                                               + Add {pr.predecessorId}
                                             </button>

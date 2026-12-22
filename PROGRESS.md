@@ -1,5 +1,23 @@
 # Project progress
 
+## Add course and completion counts
+
+Current requester / `codex/macos-selection-ci`. Problem 2 only. Keep current
+core courses in Coursework and route new picker entries through academic results.
+Preserve legacy completions and use existing grade, result and revision fields.
+
+New elective and demo selections create an in-progress result for a matching
+current placement or an unknown result otherwise. The prerequisite shortcut
+also records an ungraded entry. Required cores and retakes use the Coursework
+status controls. Historical completion-only records remain intact because their
+original intent cannot be inferred. No API or storage migration is required.
+
+Node 24.23.0: 62 API tests passed, one optional skip. Web build, four Python
+catalogue tests and six focused Chrome checks passed at 1365px and 390px.
+Keyboard selection, save/reload, current core defaults and the count increase
+after a passing grade were checked with mocked NLP and disposable local files.
+Live Firebase, PostgreSQL and Gemini were not exercised.
+
 ## Profile-driven timetable checklist
 
 Current requester / `codex/macos-selection-ci`. Revised Problem 1.1 scope:

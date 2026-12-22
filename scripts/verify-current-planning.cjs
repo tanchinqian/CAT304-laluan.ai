@@ -382,24 +382,24 @@ async function checkSynthetic({ page, nav, session, webUrl }) {
   await page.getByText('+ Add course', { exact: true }).click();
   const firstYearSearch = page.getByRole('searchbox', { name: /Search Year 1 course/ });
   await firstYearSearch.fill('CCA101');
-  await page.getByRole('checkbox', { name: /CCA101/ }).check();
+  await expect(page.getByRole('checkbox', { name: /CCA101/ })).toHaveCount(0);
   await page.getByRole('button', { name: 'Done', exact: true }).last().click();
   await page.getByLabel('Course year').selectOption('2');
   await page.getByLabel('Course semester').selectOption('1');
+  await expect(page.getByLabel('Grade or status for CCA201')).toHaveValue('in-progress');
   await page.getByText('+ Add course', { exact: true }).click();
-  await expect(page.getByRole('checkbox', { name: /CCA203/ })).toHaveCount(0);
-  await page.getByLabel('Course semester').selectOption('2');
-  await expect(page.getByRole('checkbox', { name: /CCA203/ })).toBeVisible();
-  await page.getByLabel('Course semester').selectOption('all');
-  const courseSearch = page.getByRole('searchbox', { name: /Search Year 2 course/ });
-  await courseSearch.fill('CCA201');
-  await page.getByRole('checkbox', { name: /CCA201/ }).check();
-  await courseSearch.fill('CCA203');
-  await page.getByRole('checkbox', { name: /CCA203/ }).check();
-  await page.getByRole('searchbox', { name: /Search Year 2 course/ }).fill('SYN-WEB201');
-  await page.getByRole('checkbox', { name: /SYN-WEB201/ }).check();
+  await expect(page.getByRole('checkbox', { name: /CCA201/ })).toHaveCount(0);
+  const demo = page.getByRole('checkbox', { name: /SYN-WEB201/ });
+  await demo.press('Space');
+  await expect(demo).toBeChecked();
   await page.getByRole('button', { name: 'Save profile', exact: true }).click();
-  await expect.poll(async () => (await store.read('dev:' + session)).profile.courses.includes('SYN-WEB201')).toBe(true);
+  const read = () => store.read('dev:' + session);
+  await expect.poll(async () => (await read()).academicRecords.find(r => r.courseId === 'SYN-WEB201')?.result).toBe('in-progress');
+  const saved = await read();
+  assert.equal(saved.academicRecords.find(r => r.courseId === 'CCA201').result, 'in-progress');
+  assert.deepEqual(D.completedCourses(saved).sort(), ['CCA101','CCA102','CCA103','CKC111','CKC112','CKC113']);
+  await page.reload();
+  await nav('Academic Profile');
   const coursework = page.locator('[aria-label="Selected completed courses"]');
   await expect(page.getByLabel('Course year')).toHaveCount(0);
   await page.getByRole('button', { name: 'Edit', exact: true }).click();
@@ -413,11 +413,50 @@ async function checkSynthetic({ page, nav, session, webUrl }) {
   await expect(coursework.getByText('CCA203', { exact: true })).toHaveCount(0);
   await page.getByLabel('Course semester').selectOption('all');
   await expect(coursework.locator('.coursework-semester-group').filter({ hasText: 'Semester 1' }).getByText('CCA201', { exact: true })).toBeVisible();
-  await expect(coursework.locator('.coursework-semester-group').filter({ hasText: 'Semester 2' }).getByText('CCA203', { exact: true })).toBeVisible();
+  await expect(coursework.getByText('CCA203', { exact: true })).toHaveCount(0);
   await expect(page.locator('[aria-label="Selected completed courses"]').getByText('SYN-WEB201', { exact: true })).toBeVisible();
   await nav('Learning Plan');
   await nav('Recommendations');
   await expect(page.getByRole('checkbox', { name: 'Include synthetic demo courses' })).toHaveCount(0);
+}
+
+async function checkElectiveResults({ page, nav, session, webUrl }) {
+  const read = () => store.read('dev:' + session);
+  await store.update('dev:' + session, (await read()).revision, async state => {
+    state.profile.year = '3';
+    state.profile.currentSemester = '1';
+    const programme = D.catalog.programmes.find(p => p.id === state.profile.programme);
+    state.profile.courses = programme.requirements.filter(r => r.category === 'core' &&
+      D.itemById(r.courseId).planningEvidence.some(e => e.programmeId === programme.id &&
+        e.suggestedSemesters.some(t => t.year < 3))).map(r => r.courseId);
+    state.academicRecords = state.profile.courses.map(courseId => ({courseId,result:'passed',grade:'B',semester:null}));
+    state.activities = {};
+  });
+  const before = D.completedCourses(await read()).length;
+  await page.goto(webUrl);
+  await nav('Academic Profile');
+  await page.getByRole('button', {name:'Edit',exact:true}).click();
+  await page.getByLabel('Course year').selectOption('3');
+  await page.getByText('+ Add course', {exact:true}).click();
+  for (const code of ['CIC331', 'CIC333']) {
+    await page.getByRole('checkbox',{name:new RegExp(code)}).press('Space');
+  }
+  const save = page.getByRole('button',{name:'Save profile',exact:true});
+  await save.click();
+  await expect.poll(async () => (await read()).academicRecords.find(r => r.courseId === 'CIC333')?.result).toBe('unknown');
+  await page.reload();
+  await nav('Overview & progress');
+  await expect(page.getByText('Completed courses',{exact:true}).locator('..').locator('strong')).toHaveText(String(before));
+  await nav('Academic Profile');
+  await page.getByRole('button', {name:'Edit',exact:true}).click();
+  await page.getByLabel('Course year').selectOption('3');
+  await expect(page.getByLabel('Grade or status for CIC333')).toHaveValue('unknown');
+  const current = page.getByLabel('Grade or status for CIC331');
+  await expect(current).toHaveValue('in-progress');
+  await current.selectOption('grade:B');
+  await save.click();
+  await expect.poll(async () => D.completedCourses(await read()).length).toBe(before + 1);
+  assert.ok((await read()).profile.courses.includes('CIC331'));
 }
 
 async function checkRequiredCore({ page, nav, session, webUrl }) {
@@ -571,6 +610,7 @@ async function main() {
         ['profile checklist covers eight terms and preserves classes', checkChecklistTerms],
         ['recommendations follow profile semester without moving saved classes', checkRecommendationSemester],
         ['default synthetic courses and saved work', checkSynthetic],
+        ['elective results and completion counts', checkElectiveResults],
         ['required core results and current status', checkRequiredCore],
         ['page spacing and overflow', checkPageSpacing],
       ]) {
