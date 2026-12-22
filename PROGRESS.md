@@ -1,5 +1,22 @@
 # Project progress
 
+## Profile-driven timetable checklist
+
+Current requester / `codex/macos-selection-ci`. Revised Problem 1.1 scope:
+remove the separate checklist toggle and show the selected programme, year
+and semester's USM study-plan courses, including graded courses. The earlier
+storage proposal is withdrawn. UI, documentation and fixture checks only.
+
+The checklist updates immediately from Academic Profile. Graded courses stay
+visible and demo courses remain available in the class picker. The timetable
+semester input and saved classes are independent of the checklist.
+Node 24.23.0: 62 API tests passed, one optional test skipped. Web build,
+four Python catalogue tests and six focused Chrome checks passed. Keyboard
+checks at 1365px and 390px covered all eight Intelligent Computing terms,
+profile changes and recommendation semester alignment. The browser used
+mocked NLP and disposable local files. Live Firebase, PostgreSQL and Gemini
+were not exercised. No backend changes or teammate migration required.
+
 ## Recommendation semester alignment
 
 Current requester / `codex/macos-selection-ci`. Fix the recommendation term

@@ -4295,20 +4295,17 @@ blockquote {
   gap: 12px 20px;
   padding: 8px 0 12px;
 }
-.timetable-semester-controls,
-.timetable-term-control {
+.timetable-semester-controls {
   display: flex;
   align-items: flex-end;
   flex-wrap: wrap;
   gap: 8px 12px;
 }
-.timetable-term-control,
 .timetable-schedule-panel .timetable-semester-controls .inline-label {
   flex-direction: column;
   align-items: flex-start;
   gap: 6px;
 }
-.timetable-term-control > span,
 .timetable-semester-controls .inline-label {
   color: var(--ink-secondary);
   font-size: 13px;

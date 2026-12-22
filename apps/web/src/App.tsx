@@ -381,9 +381,6 @@ export default function App() {
   const [toastPaused, setToastPaused] = useState(false);
   const [selected, setSelected] = useState<string[]>([]);
   const [semester, setSemester] = useState("2026/27-1");
-  const [checklistSemesterTerm, setChecklistSemesterTerm] = useState<"1" | "2" | null>(null);
-  useEffect(() => setChecklistSemesterTerm(null), [semester]);
-  useEffect(() => setChecklistSemesterTerm(null), [state?.profile.currentSemester]);
   const [sessions, setSessions] = useState<Session[]>([]);
   const [entry, setEntry] = useState<Session>(blankSession());
   const [courseColors, setCourseColors] = useState<Record<string, string>>(() => {
@@ -980,19 +977,18 @@ export default function App() {
   const activeIds = Object.keys(state?.activities || {}).filter(
     (id) => state?.activities[id] !== "Completed",
   );
-  const activeSemesterTerm = checklistSemesterTerm ??
-    state?.profile.currentSemester ??
-    (/-([12])$/.exec(semester.trim())?.[1] as "1" | "2" | undefined) ?? null;
-  const timetableYearCourses = new Set((catalog?.courses || []).filter(course =>
-    course.planningEvidence?.some(evidence => evidence.programmeId === state?.profile.programme &&
+  const activeSemesterTerm = profile.currentSemester ??
+    (/-([12])$/.exec(state?.semester || "")?.[1] as "1" | "2" | undefined);
+  const timetableYearCourses = (catalog?.courses || []).filter(course =>
+    course.planningEvidence?.some(evidence => evidence.programmeId === profile.programme &&
       evidence.suggestedSemesters.some(entry =>
-        String(entry.year) === state?.profile.year &&
-        (!activeSemesterTerm || String(entry.semester) === activeSemesterTerm),
-      ))).map(course => course.id));
+        String(entry.year) === profile.year && String(entry.semester) === activeSemesterTerm,
+      )),
+  );
   const unspecifiedCourses = (catalog?.courses || []).filter(course =>
     !course.synthetic &&
-    savedProgramme?.requirements.some(r => r.courseId === course.id) &&
-    !course.planningEvidence?.some(e => e.programmeId === state?.profile.programme &&
+    programme?.requirements.some(r => r.courseId === course.id) &&
+    !course.planningEvidence?.some(e => e.programmeId === profile.programme &&
       e.suggestedSemesters.some(s => [1, 2].includes(s.semester))) &&
     !(state?.completedCourseIds || state?.profile.courses || []).includes(course.id));
   const nextId =
@@ -1344,11 +1340,8 @@ export default function App() {
                       seen.add(key);
                       choices.push({ value, label });
                     };
-                    for (const c of catalog.courses) {
-                      if (timetableYearCourses.has(c.id) && !state.profile.courses.includes(c.id)) {
-                        const termLabel = activeSemesterTerm ? `Y${state.profile.year}S${activeSemesterTerm}` : `Year ${state.profile.year}`;
-                        addChoice(c.id, `${termLabel} ${c.synthetic ? "demo" : "core"} · ${c.name}`);
-                      }
+                    for (const c of timetableYearCourses) {
+                      addChoice(c.id, `Y${profile.year}S${activeSemesterTerm}${c.synthetic ? " demo" : ""} · ${c.name}`);
                     }
                     for (const c of unspecifiedCourses) {
                       addChoice(c.id, `Semester unspecified · ${c.name}`);
@@ -1487,15 +1480,10 @@ export default function App() {
         <div className="timetable-layout">
           <TimetableCourseChecklist
             unspecified={unspecifiedCourses}
-            courses={catalog.courses
-              .filter(course =>
-                timetableYearCourses.has(course.id) &&
-                !(state.completedCourseIds || state.profile.courses).includes(course.id)
-              )
-              .map(course => ({ ...course, yearSuggested: true }))}
-            year={state.profile.year}
+            courses={timetableYearCourses.filter(course => !course.synthetic)}
+            year={profile.year}
             semesterTerm={activeSemesterTerm}
-            programme={savedProgramme?.name || state.profile.programme}
+            programme={programme?.name || profile.programme}
             sessions={sessions}
             saved={state.timetable.map(row => ({ ...row, semester: row.semester || state.semester }))}
             semester={semester}
@@ -1518,15 +1506,6 @@ export default function App() {
                     Semester
                     <input value={semester} maxLength={30} onChange={(e) => setSemester(e.target.value)} />
                   </label>
-                  <div className="timetable-term-control">
-                    <span>Checklist semester</span>
-                    <div className="segmented" role="group" aria-label="Checklist semester">
-                      {(["1", "2"] as const).map(term => (
-                        <button key={term} type="button" aria-pressed={activeSemesterTerm === term}
-                          onClick={() => setChecklistSemesterTerm(term)}>Sem {term}</button>
-                      ))}
-                    </div>
-                  </div>
                   {timetableView === "week" && <div ref={setGridToolbarTarget} className="timetable-grid-toolbar-target" />}
                 </div>
                 <div className="actions">

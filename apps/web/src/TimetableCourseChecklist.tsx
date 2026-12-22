@@ -17,7 +17,7 @@ export default function TimetableCourseChecklist({ courses, unspecified = [], se
   const termCode = semesterTerm ? `Y${year}S${semesterTerm}` : `Year ${year}`;
   return <section className="panel" aria-labelledby="course-times-heading">
     <details
-      key={allScheduled ? "all-scheduled" : "needs-schedule"}
+      key={`${programme}-${termCode}-${allScheduled}`}
       className="course-times-disclosure"
       open={!allScheduled && rows.length > 0}
     >
@@ -37,7 +37,7 @@ export default function TimetableCourseChecklist({ courses, unspecified = [], se
           Year {year} · {semesterTerm ? `Semester ${semesterTerm} · ` : ""}{programme || "Select your programme"}
         </p>
         {!rows.length ? (
-          <p className="muted">No incomplete courses are listed for Year {year}{semesterTerm ? ` Semester ${semesterTerm}` : ""} in your saved programme.</p>
+          <p className="muted">No study-plan courses are listed for {termCode}.</p>
         ) : (
           <ul className="course-checklist-grid">
             {rows.map(({ course, count, dirty }) => (

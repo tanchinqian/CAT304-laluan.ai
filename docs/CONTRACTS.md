@@ -254,8 +254,8 @@ transaction and stale-revision rules. After confirmation it restores the initial
 # Academic profile semester
 
 `profile.currentSemester` is an optional string, `"1"` or `"2"`. Profile saves
-preserve an existing value when an older client omits it. The saved value sets
-the default checklist filter. The checklist can still be browsed independently.
+preserve an existing value when an older client omits it. The timetable checklist follows the programme, year and semester selected
+in Academic Profile, including unsaved selections and graded courses.
 Changing this field does not move timetable sessions or change the timetable
 semester. Existing profiles without the field retain their timetable-based
 default until the student selects and saves a semester.
