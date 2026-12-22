@@ -344,6 +344,7 @@ export default function App() {
     setEditingSession(null);
     setSessionError("");
     setEditingCoursework(false);
+    setGradeValidationAttempted(false);
     setLearningDirty({});
   }
   function setTab(next:string){
@@ -366,6 +367,7 @@ export default function App() {
   const [recTab, setRecTab] = useState<"all" | "courses" | "selected">("all");
   const [recordsDraft, setRecordsDraft] = useState<AcademicResult[]>([]);
   const [editingCoursework, setEditingCoursework] = useState(false);
+  const [gradeValidationAttempted, setGradeValidationAttempted] = useState(false);
   const [search, setSearch] = useState("");
   const [user, setUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(!firebaseAuth);
@@ -433,6 +435,7 @@ export default function App() {
     heading.current?.focus({ preventScroll: true });
     setSessionError("");
     setEditingCoursework(false);
+    setGradeValidationAttempted(false);
   }, [tab]);
   useEffect(() => {
     if (sessionFormOpen && tab === tabs[1]) sessionCourse.current?.focus({preventScroll: true});
@@ -523,8 +526,10 @@ export default function App() {
     if (path === "/api/profile/reset") { setSearch(""); setPickerYear("1"); closeSession(); setEntry(blankSession()); setCourseColors({}); try { for (const key of ["laluan-timetable-colors", "laluan-timetable-axes", "laluan-timetable-end-hour"]) localStorage.removeItem(key); } catch {} setProfileResetVersion(version => version + 1); }
     if (path === "load" || path === "/api/profile/reset" || path === "/api/academic-records" || path === "/api/profile" || path === "/api/career/comparison" || (path === "/api/career/retrieve" && ["source_checked", "matched_catalogue"].includes(s.careerRetrievalOutcome || "")))
       setProfile(normaliseProfile(s.profile, c));
-    if (path === "/api/profile" || path === "/api/profile/reset")
+    if (path === "/api/profile" || path === "/api/profile/reset") {
       setEditingCoursework(false);
+      setGradeValidationAttempted(false);
+    }
     if (
       path === "load" ||
       ["/api/activities", "/api/activity", "/api/plan", "/api/profile/reset"].includes(path)
@@ -666,8 +671,17 @@ export default function App() {
               .map((r) => r.courseId),
           );
           const newlyPassed = recs
-            .filter((r) => r.result === "passed" && !state.profile.courses.includes(r.courseId) &&
-              !state.academicRecords?.some(previous => previous.courseId === r.courseId && previous.result === r.result && previous.grade === r.grade))
+            .filter(
+              (r) =>
+                r.result === "passed" &&
+                (state.profile.courses.includes(r.courseId) ||
+                  !state.academicRecords?.some(
+                    (previous) =>
+                      previous.courseId === r.courseId &&
+                      previous.result === r.result &&
+                      (previous.grade || null) === (r.grade || null),
+                  )),
+            )
             .map((r) => r.courseId);
           const cleanedCourses = [
             ...new Set([
@@ -724,9 +738,9 @@ export default function App() {
             if (epoch !== identityEpoch.current) return;
           }
         } else {
-          const targetRecords = p && profileRecordsDirty ? filterRecords(p.programme) : [];
+          const targetRecords = p ? filterRecords(p.programme) : [];
           const profilePayload =
-            p && profileRecordsDirty
+            p
               ? { ...body, profile: cleanedProfileFor(p, targetRecords), analyze: false, revision }
               : { ...body, analyze: false, revision };
           next = await request(path, method, profilePayload);
@@ -903,6 +917,37 @@ export default function App() {
     const terms = new Set(studyTerms(id).filter(s => String(s.year) === year).map(s => String(s.semester)));
     return terms.size === 1 ? [...terms][0] : "";
   };
+  const missingPreviousGradeIdsList = (() => {
+    if (!profile.currentSemester) return [] as string[];
+    const ids = new Set([
+      ...requiredCoursePlacements.map((c) => c.id),
+      ...profile.courses,
+      ...recordsDraft.map((r) => r.courseId),
+    ]);
+    return [...ids]
+      .filter((id) => {
+        if (recordsDraft.some((r) => r.courseId === id && (Boolean(r.grade) || r.result === "failed"))) return false;
+        const required = requiredCoursePlacements.find((c) => c.id === id);
+        if (required) return !required.current;
+        const year = yearOf(id);
+        const term = semesterOf(id, year);
+        return (
+          !!year &&
+          (Number(year) < Number(profile.year) ||
+            (year === profile.year && term === "1" && profile.currentSemester === "2"))
+        );
+      })
+      .sort((a, b) => {
+        const ya = yearOf(a) || "9";
+        const yb = yearOf(b) || "9";
+        if (ya !== yb) return ya.localeCompare(yb);
+        const sa = semesterOf(a, ya) || "9";
+        const sb = semesterOf(b, yb) || "9";
+        if (sa !== sb) return sa.localeCompare(sb);
+        return a.localeCompare(b);
+      });
+  })();
+  const missingPreviousGradeIds = new Set(missingPreviousGradeIdsList);
   const selectedYearNum = Number(selectedYear);
   const courseOptions = (catalog?.courses || [])
     .filter(x => {
@@ -1265,6 +1310,22 @@ export default function App() {
       const existing = previous.find((r) => r.courseId === courseId) || { courseId, result: "unknown", grade: null, semester: null };
       return [...previous.filter((r) => r.courseId !== courseId), { ...existing, ...patch }];
     });
+    if (patch.result === "passed") {
+      const inferredYear = yearOf(courseId);
+      setProfile((prev) => {
+        if (prev.courses.includes(courseId)) return prev;
+        const nextCourses = [...prev.courses, courseId];
+        const nextYears =
+          inferredYear || prev.courseYears?.[courseId]
+            ? prev.courseYears
+            : { ...(prev.courseYears || {}), [courseId]: selectedYear };
+        return {
+          ...prev,
+          courses: nextCourses,
+          ...(nextYears === undefined ? {} : { courseYears: nextYears }),
+        };
+      });
+    }
   }
   const totalClassHours = sessions.reduce((sum, s) => sum + durationHours(s.start, s.end), 0);
   const entryDuration = durationHours(entry.start, entry.end);
@@ -2475,26 +2536,18 @@ export default function App() {
                 id="academic-profile"
                 onSubmit={(e) => {
                   e.preventDefault();
-                  const ids = new Set([...requiredCoursePlacements.map(c => c.id), ...profile.courses,
-                    ...recordsDraft.map(r => r.courseId)]);
-                  const missing = [...ids].filter(id => {
-                    if (recordsDraft.some(r => r.courseId === id && r.grade)) return false;
-                    const required = requiredCoursePlacements.find(c => c.id === id);
-                    if (required) return !required.current;
-                    const year = yearOf(id);
-                    const term = semesterOf(id, year);
-                    return !!year && (Number(year) < Number(profile.year) ||
-                      (year === profile.year && term === "1" && profile.currentSemester === "2"));
-                  });
+                  const missing = missingPreviousGradeIdsList;
                   if (!profile.currentSemester || missing.length) {
+                    setGradeValidationAttempted(true);
                     setEditingCoursework(true);
-                    setPickerYear(missing.length ? yearOf(missing[0]) : profile.year);
+                    setPickerYear(missing.length ? yearOf(missing[0]) || profile.year : profile.year);
                     setPickerSemester("all");
                     setFailed(true);
                     setMessage(!profile.currentSemester ? "Select your current semester before saving." :
                       `Enter grades for previous semesters before saving (${missing.join(", ")}).`);
                     return;
                   }
+                  setGradeValidationAttempted(false);
                   void action("/api/profile", "PUT", { profile });
                 }}
               >
@@ -2858,6 +2911,38 @@ export default function App() {
                       </select>
                       </div>
                     )}
+                    {gradeValidationAttempted && missingPreviousGradeIdsList.length > 0 && (
+                      <div className="coursework-grade-alert" role="alert">
+                        <span>
+                          Enter final grades (A–F) for {missingPreviousGradeIdsList.length} previous-semester{" "}
+                          {missingPreviousGradeIdsList.length === 1 ? "course" : "courses"} before saving:{" "}
+                          {missingPreviousGradeIdsList.join(", ")}.
+                        </span>
+                        {(() => {
+                          const missingYears = [...new Set(missingPreviousGradeIdsList.map((id) => yearOf(id)).filter(Boolean))];
+                          const otherYears = missingYears.filter((y) => y !== selectedYear);
+                          if (!otherYears.length) return null;
+                          return (
+                            <div className="coursework-grade-alert-actions">
+                              {otherYears.map((y) => (
+                                <button
+                                  key={y}
+                                  type="button"
+                                  className="button button-quiet prereq-add-btn"
+                                  onClick={() => {
+                                    setEditingCoursework(true);
+                                    setPickerYear(y);
+                                    setPickerSemester("all");
+                                  }}
+                                >
+                                  Go to Year {y}
+                                </button>
+                              ))}
+                            </div>
+                          );
+                        })()}
+                      </div>
+                    )}
                     <div aria-label="Selected completed courses">
                       {(() => {
                         const failedCompulsorySet = new Set(
@@ -2965,18 +3050,21 @@ export default function App() {
                                         candidate: true,
                                       })),
                                   ];
+                                  const hasPrereqPassed = (preId: string) => {
+                                    const preRec = recordsDraft.find((r) => r.courseId === preId);
+                                    if (preRec) return preRec.result === "passed";
+                                    return profile.courses.includes(preId);
+                                  };
                                   const missingPrereqs = allPrereqs.filter(
-                                    (pr) => !profile.courses.includes(pr.predecessorId),
+                                    (pr) => !hasPrereqPassed(pr.predecessorId),
                                   );
-                                  const laterPrereqs = allPrereqs.filter(
-                                    (pr) =>
-                                      profile.courses.includes(pr.predecessorId) &&
-                                      year &&
-                                      profile.courseYears?.[pr.predecessorId] &&
-                                      Number(profile.courseYears[pr.predecessorId]) > Number(year),
-                                  );
+                                  const laterPrereqs = allPrereqs.filter((pr) => {
+                                    if (!hasPrereqPassed(pr.predecessorId) || !year) return false;
+                                    const preYear = yearOf(pr.predecessorId);
+                                    return Boolean(preYear) && Number(preYear) > Number(year);
+                                  });
                                   const lowGradePrereqs = allPrereqs.filter((pr) => {
-                                    if (!pr.gradeAsPrinted || !profile.courses.includes(pr.predecessorId)) return false;
+                                    if (!pr.gradeAsPrinted || !hasPrereqPassed(pr.predecessorId)) return false;
                                     const preRec = recordsDraft.find((r) => r.courseId === pr.predecessorId);
                                     if (!preRec?.grade) return false;
                                     return (
@@ -2984,8 +3072,10 @@ export default function App() {
                                       GRADES_DESC.indexOf(pr.gradeAsPrinted as (typeof GRADES_DESC)[number])
                                     );
                                   });
+                                  const isMissingGrade =
+                                    gradeValidationAttempted && missingPreviousGradeIds.has(id);
                                   return (
-                                    <div className={`coursework-item-wrap${isFailedCompulsory ? " is-failed" : ""}`} key={id}>
+                                    <div className={`coursework-item-wrap${isFailedCompulsory ? " is-failed" : ""}${isMissingGrade ? " is-missing-grade" : ""}`} key={id}>
                                       <div className="coursework-item">
                                         <div className="coursework-item-main">
                                           <span className="code-chip">{id}</span>
@@ -2996,6 +3086,9 @@ export default function App() {
                                             <span className="retake-badge">
                                               {courseCategory === "specialisation" ? "Specialisation · Retake required" : "Core · Retake required"}
                                             </span>
+                                          )}
+                                          {isMissingGrade && (
+                                            <span className="coursework-missing-note">Grade required</span>
                                           )}
                                           {isInProgress && (
                                             <span className="match-tag">In progress</span>
@@ -3009,6 +3102,7 @@ export default function App() {
                                             <>
                                               <select
                                                 aria-label={`Grade or status for ${id}`}
+                                                aria-invalid={isMissingGrade || undefined}
                                                 value={encodeGradeStatus(effectiveRecord)}
                                                 onChange={(e) =>
                                                   updateCourseRecord(
@@ -3063,15 +3157,17 @@ export default function App() {
                                             <div className="coursework-readonly-meta">
                                               <span
                                                 className={`coursework-pill${
-                                                  effectiveRecord?.result === "passed"
-                                                    ? " is-passed"
-                                                    : effectiveRecord?.result === "failed"
-                                                      ? " is-failed"
-                                                      : effectiveRecord?.result === "in-progress"
-                                                        ? " is-progress"
-                                                        : effectiveRecord?.grade
-                                                          ? " is-unconfirmed"
-                                                          : ""
+                                                  isMissingGrade
+                                                    ? " is-invalid"
+                                                    : effectiveRecord?.result === "passed"
+                                                      ? " is-passed"
+                                                      : effectiveRecord?.result === "failed"
+                                                        ? " is-failed"
+                                                        : effectiveRecord?.result === "in-progress"
+                                                          ? " is-progress"
+                                                          : effectiveRecord?.grade
+                                                            ? " is-unconfirmed"
+                                                            : ""
                                                 }`}
                                               >
                                                 {effectiveRecord?.result === "passed"

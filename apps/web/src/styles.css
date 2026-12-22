@@ -4930,6 +4930,44 @@ blockquote {
   color: var(--danger-ink);
 }
 
+.coursework-grade-alert {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--danger-ink);
+  border-radius: 10px;
+  background: var(--danger-bg);
+  color: var(--danger-ink);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.coursework-grade-alert-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.coursework-item-wrap.is-missing-grade {
+  border-color: var(--danger-ink);
+  background: color-mix(in srgb, var(--danger-bg) 45%, transparent);
+}
+
+.coursework-missing-note {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--danger-bg);
+  color: var(--danger-ink);
+  font-size: 11px;
+  font-weight: 600;
+}
+
 .coursework-panel-editing {
   border-color: var(--purple-border);
 }

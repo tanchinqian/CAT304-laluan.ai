@@ -1,5 +1,23 @@
 # Project progress
 
+## Coursework grade highlights, live prerequisites, and re-grade fixes
+
+Chong Han Zheng / `codex/macos-selection-ci` (on top of `d7e7eec`).
+Highlight missing previous-semester grade dropdowns (`aria-invalid="true"`) and
+rows with an inline alert and quick year-jump buttons on blocked profile save.
+Update live prerequisite alerts (`missingPrereqs`, `laterPrereqs`,
+`lowGradePrereqs`) to read `recordsDraft` so passing grades clear prerequisite
+notices immediately. Fix `cleanedProfileFor` so removing and re-grading a
+previously passed course saves without a false `"has a passed result"` error,
+and update `updateCourseRecord` so re-adding a deleted passed course and
+entering a passing grade keeps it visible. No API or storage changes.
+Verified on Node `24.21.0`: `npm.cmd run build:web` passed, `npm.cmd test`
+passed (63 passed, 1 skipped), four Python catalogue tests passed, and 10
+focused Chrome checks (including all 24 programme/year/term checklist checks,
+elective results, required grades/prerequisites/re-grade flows, and spacing)
+passed at `1365px` and `390px` using mocked NLP and disposable local files
+without live Firebase, PostgreSQL, or Gemini.
+
 ## Problem 2.1 — course classification and grade checks
 
 Current requester (Lau) / `codex/macos-selection-ci`. As agreed with Tan,

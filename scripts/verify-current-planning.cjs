@@ -499,6 +499,7 @@ async function checkRequiredCore({ page, nav, session, webUrl }) {
   const before = await store.read('dev:' + session);
   await page.getByRole('button', { name: 'Save profile', exact: true }).click();
   await expect(page.getByText(/Enter grades for previous semesters/)).toBeVisible();
+  await expect(page.getByLabel('Grade or status for CCA101')).toHaveAttribute('aria-invalid', 'true');
   assert.equal((await store.read('dev:' + session)).revision, before.revision);
   const prior = ['CCA101','CCA102','CCA103','CKC111','CKC112','CKC113','CCA201','CCA202','CKC211','CKC212'];
   for (const [index, id] of prior.entries()) {
@@ -508,9 +509,45 @@ async function checkRequiredCore({ page, nav, session, webUrl }) {
   for (const id of ['CCA203','CKC213','CKC214']) {
     await expect(page.getByLabel(`Grade or status for ${id}`)).toHaveValue('in-progress');
   }
+  // Adding an ungraded previous-semester elective also highlights and blocks saving until graded.
+  await page.getByText('+ Add course', { exact: true }).click();
+  const prevElective = page.getByRole('checkbox', { name: /SYN-WEB201/ });
+  await prevElective.press('Space');
+  await expect(prevElective).toBeChecked();
+  await page.getByRole('button', { name: 'Done', exact: true }).last().click();
+  await page.getByRole('button', { name: 'Save profile', exact: true }).click();
+  await expect(page.getByText(/Enter grades for previous semesters before saving \(SYN-WEB201\)/)).toBeVisible();
+  await expect(page.getByLabel('Grade or status for SYN-WEB201')).toHaveAttribute('aria-invalid', 'true');
+  assert.equal((await store.read('dev:' + session)).revision, before.revision);
+  await page.getByLabel('Grade or status for SYN-WEB201').selectOption('grade:A-');
+  await expect(page.getByLabel('Grade or status for SYN-WEB201')).not.toHaveAttribute('aria-invalid', 'true');
+  // Live prerequisite warning clears once CCA101 and CCA102 have passing grades.
+  await expect(page.getByText(/Handbook prerequisite \(pending review\): CCA101/)).toHaveCount(0);
   await page.getByRole('button', { name: 'Save profile', exact: true }).press('Enter');
-  await expect.poll(async () => (await store.read('dev:' + session)).academicRecords
-    ?.find(r => r.courseId === 'CCA203')?.result, {timeout: 15000}).toBe('in-progress');
+  await expect(page.getByText('Academic profile saved.')).toBeVisible();
+  assert.equal((await store.read('dev:' + session)).academicRecords
+    ?.find(r => r.courseId === 'CCA203')?.result, 'in-progress');
+  assert.equal((await store.read('dev:' + session)).academicRecords
+    ?.find(r => r.courseId === 'SYN-WEB201')?.grade, 'A-');
+  // Removing a passed core course and re-entering the same passing grade must save without error,
+  // and deleting/re-adding a passed elective and grading it must keep it visible.
+  await page.getByRole('button', { name: 'Edit', exact: true }).click();
+  await page.getByLabel('Course year').selectOption('1');
+  await page.getByRole('button', { name: 'Remove CCA102', exact: true }).click();
+  await page.getByLabel('Grade or status for CCA102').selectOption('grade:B');
+  await page.getByLabel('Course year').selectOption('2');
+  await page.getByRole('button', { name: 'Remove SYN-WEB201', exact: true }).click();
+  await page.getByText('+ Add course', { exact: true }).click();
+  await page.getByRole('checkbox', { name: /SYN-WEB201/ }).press('Space');
+  await page.getByRole('button', { name: 'Done', exact: true }).last().click();
+  await page.getByLabel('Grade or status for SYN-WEB201').selectOption('grade:A');
+  await expect(page.getByLabel('Grade or status for SYN-WEB201')).toBeVisible();
+  await expect(page.getByLabel('Grade or status for SYN-WEB201')).toHaveValue('grade:A');
+  await page.getByRole('button', { name: 'Save profile', exact: true }).press('Enter');
+  await expect(page.getByText(/has a passed result/)).toHaveCount(0);
+  await expect(page.getByText('Academic profile saved.')).toBeVisible();
+  assert.equal((await store.read('dev:' + session)).academicRecords
+    ?.find(r => r.courseId === 'SYN-WEB201')?.grade, 'A');
 }
 
 async function checkStudyCapacity({ page, nav, session, webUrl }) {
