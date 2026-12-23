@@ -387,8 +387,23 @@ async function checkRecommendationSemester({ page, nav, session, webUrl }) {
   await second.focus();
   await second.press('Space');
   await expect(second).toHaveAttribute('aria-pressed', 'true');
-  await page.getByRole('button',{name:'Save profile',exact:true}).press('Enter');
-  await expect.poll(async () => (await store.read(identity)).profile.currentSemester, {timeout: 15000}).toBe('2');
+  const save = page.getByRole('button',{name:'Save profile',exact:true});
+  await expect(save).toBeEnabled();
+  const requests = [];
+  const record = request => {
+    if (request.method() === 'PUT') requests.push({ url: request.url(), body: request.postData() });
+  };
+  page.on('request', record);
+  try {
+    await save.click();
+    await expect.poll(async () => (await store.read(identity)).profile.currentSemester, {timeout: 15000}).toBe('2');
+  } catch (error) {
+    console.error('Semester save requests:', JSON.stringify(requests));
+    console.error('Semester save page:', await page.locator('body').innerText());
+    throw error;
+  } finally {
+    page.off('request', record);
+  }
   await expect(page.getByLabel('Semester', {exact:true})).toHaveValue('2026/27-1');
   await nav('Recommendations');
   await expect(page.locator('.page-meta')).toContainText('2026/27-2');
