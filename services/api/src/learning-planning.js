@@ -124,26 +124,37 @@ function activityStatus(s,id){
  return s.profile.courses.includes(id)||record?.result==='passed'?'Completed':s.activities[id]||'Pending';
 }
 function summary(s,catalog){const ids=activityIds(s,catalog);const completed=ids.filter(id=>activityStatus(s,id)==='Completed').length;return {ids,total:ids.length,completed,remaining:ids.length-completed};}
+function currentRegistrations(s) {
+  const term = planningSemester(s.semester || '', s.profile.currentSemester);
+  return new Set((s.academicRecords || []).filter(r => r.result === 'in-progress' &&
+    (!r.semester || r.semester === term || r.semester === s.profile.currentSemester)
+  ).map(r => r.courseId));
+}
 function credits(s,catalog) {
   const requirements=catalog.programmes?.find(p => p.id===s.profile.programme)?.requirements||[];
   const records=s.academicRecords||[]; const passed=new Set(records.filter(r => r.result==='passed').map(r => r.courseId));
   const selected=new Set(activityIds(s,catalog).filter(id => s.activities[id]!=='Completed'&&!s.profile.courses.includes(id)&&!passed.has(id)));
-  const categories={}; let earned=0,planned=0;
+  const registered = currentRegistrations(s);
+  const categories={}; let earned=0,planned=0,inProgress=0;
   for(const r of requirements) {
     if(passed.has(r.courseId)) { earned+=r.credits; (categories[r.category]||={ earned: 0 }).earned+=r.credits; }
-    if(selected.has(r.courseId)) planned+=r.credits;
   }
   // Cross-programme electives count toward semester load, not degree requirements.
-  for (const id of selected) {
-    if (requirements.some(r => r.courseId === id) || !electiveOrigins(catalog, id).length) continue;
+  for (const id of new Set([...registered, ...selected])) {
+    const own = requirements.find(r => r.courseId === id);
+    if (!own && !electiveOrigins(catalog, id).length) continue;
     const course = catalog.courses.find(c => c.id === id);
-    if (course && !course.synthetic) planned += course.credits ?? 0;
+    if (course?.synthetic || passed.has(id)) continue;
+    const units = own?.credits ?? course?.credits ?? 0;
+    planned += units;
+    if (registered.has(id)) inProgress += units;
   }
   const demo=(catalog.courses||[]).filter(c=>c.synthetic&&c.programmeIds?.includes(s.profile.programme));
   const demoEarned=demo.filter(c=>passed.has(c.id)).reduce((sum,c)=>sum+c.credits,0);
   const demoPlanned=demo.filter(c=>selected.has(c.id)).reduce((sum,c)=>sum+c.credits,0);
   return {
     creditWarningThreshold: catalog.planningAssumptions?.creditWarningThreshold ?? null,
+    inProgress,
     earned,planned,demoEarned,demoPlanned,categories,otherRegistered: s.planning?.otherCredits??null,totalPlanned: s.planning?.otherCredits==null? null:planned+s.planning.otherCredits,
     unconfirmed: [...new Set([...s.profile.courses,...records.filter(r => r.result === 'unknown' && r.grade).map(r => r.courseId),...Object.keys(s.activities).filter(id=>s.activities[id]==='Completed'&&requirements.some(r=>r.courseId===id))])].filter(id => !records.some(r => r.courseId===id&&['passed','failed','in-progress'].includes(r.result))).length,scope: 'Imported programme courses only; not a graduation audit',loadRuleStatus: 'unverified'
 };
@@ -213,10 +224,16 @@ function eligibility(item,s,catalog) {
   if (semester !== s.semester) reasons.push(`The saved timetable is for ${s.semester}. Check the timetable for ${semester}.`);
   // No approved load policy exists in the supplied contradictory handbook tables.
   if(p?.loadPolicy?.reviewStatus!=='approved') reasons.push('Programme credit-load rule requires confirmation.');
-  else { const total=credits(s,catalog).totalPlanned; const load=total==null? null:total+(s.activities[item.id]&&s.activities[item.id]!=='Completed'? 0:item.credits||0); if(load==null) reasons.push('Other registered credits are unknown.'); else if(load>p.loadPolicy.maximumCredits) { blocked=true; reasons.push('Planned load exceeds the approved credit limit.'); } }
+  const ledger = credits(s,catalog);
+  const registered = currentRegistrations(s).has(item.id);
+  if(p?.loadPolicy?.reviewStatus==='approved') {
+    const extra = registered || (s.activities[item.id] && s.activities[item.id] !== 'Completed') ? 0 : item.credits || 0;
+    if(ledger.totalPlanned == null) reasons.push('Other registered credits are unknown.');
+    else if(ledger.totalPlanned + extra > p.loadPolicy.maximumCredits) { blocked=true; reasons.push('Planned load exceeds the approved credit limit.'); }
+  }
   const warningLimit = catalog.planningAssumptions?.creditWarningThreshold;
-  const planned = credits(s,catalog).totalPlanned;
-  if (warningLimit && planned != null && planned + (s.activities[item.id] ? 0 : item.credits || 0) > warningLimit)
+  const planned = ledger.totalPlanned ?? ledger.planned;
+  if (warningLimit && planned + (registered || s.activities[item.id] ? 0 : item.credits || 0) > warningLimit)
     reasons.push('Estimated planned load exceeds the advisory ' + warningLimit + '-credit threshold.');
   return { status: blocked? 'ineligible':reasons.length? 'unverified':'eligible',reasons };
 }

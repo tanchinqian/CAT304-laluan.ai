@@ -624,6 +624,20 @@ async function checkStudyCapacity({ page, nav, session, webUrl }) {
   await expect(availability.getByLabel('End 1', { exact: true })).toHaveValue('21:00');
   await hours.getByText('Adjust default hours (1)', { exact: true }).click();
   await expect(override).toHaveValue('8');
+  await store.update(identity, (await store.read(identity)).revision, async state => {
+    const programme = D.catalog.programmes.find(p => p.id === state.profile.programme);
+    state.academicRecords = programme.requirements
+      .filter(r => r.credits === 3 && !state.profile.courses.includes(r.courseId))
+      .slice(0, 10).map(r => ({ courseId: r.courseId, result: 'in-progress', semester: null, grade: null }));
+    state.planning.otherCredits = null;
+  });
+  await openPlan();
+  await expect(credits).toHaveValue('');
+  await expect(page.locator('.planning-totals')).toContainText('At least 30');
+  await expect(warning).toContainText('27 credits by 3 credits.');
+  await credits.fill('2');
+  await expect(warning).toContainText('27 credits by 5 credits.');
+  await credits.fill('');
   if (process.env.LAYOUT_SCREENSHOTS) {
     await fs.mkdir(process.env.LAYOUT_SCREENSHOTS, { recursive: true });
     await page.getByRole('region', { name: 'Roadmap & study capacity' }).screenshot({

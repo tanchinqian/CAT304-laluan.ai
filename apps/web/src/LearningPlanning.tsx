@@ -66,6 +66,7 @@ export type PlanningState = {
   academicRecords?: AcademicResult[];
   planning?: Planning;
   creditLedger?: {
+    inProgress?: number;
     creditWarningThreshold?: number | null;
     earned: number;
     planned: number;
@@ -167,7 +168,7 @@ export default function LearningPlanning({
     JSON.stringify(planning) !==
     JSON.stringify(data.planning || { weeks: 14, otherCredits: null, blocks: [], estimates: {}, readyExternal: [] });
   const ledger = data.creditLedger;
-  const plannedCredits = ledger && planning.otherCredits != null ? ledger.planned + planning.otherCredits : null;
+  const plannedCredits = ledger ? ledger.planned + (planning.otherCredits ?? 0) : null;
   const limit = ledger?.creditWarningThreshold ?? assumptions.creditWarningThreshold;
   const excess = limit && plannedCredits != null ? plannedCredits - limit : 0;
 
@@ -229,7 +230,8 @@ export default function LearningPlanning({
             <div>
               <dt>Total planned credits</dt>
               <dd>
-                {plannedCredits ?? 'Not set'}
+                {planning.otherCredits == null ? (plannedCredits ? `At least ${plannedCredits}` : 'Not set') : plannedCredits}
+                {ledger && <small>{ledger.inProgress ?? 0} in progress · {ledger.planned - (ledger.inProgress ?? 0)} additional planned · {planning.otherCredits ?? 'Unknown'} other</small>}
                 <span role="status">
                   {excess > 0 && (
                     <small className="credit-warning">

@@ -15,6 +15,25 @@ for (const [programme, cross, own] of [
     academicRecords: [], activities: {}, planning: { otherCredits },
   });
 
+  test(programme + ': count current registrations once across profile and plan', () => {
+    const state = student(24);
+    state.semester = '2026/27-1';
+    state.profile.currentSemester = '2';
+    state.academicRecords = [
+      { courseId: cross, result: 'in-progress', semester: '2026/27-2' },
+      { courseId: own, result: 'in-progress', semester: '2026/27-1' },
+    ];
+    assert.equal(credits(state, catalog).totalPlanned, 27);
+    assert.equal(warns(state), false);
+    state.activities[cross] = 'Pending';
+    assert.equal(credits(state, catalog).totalPlanned, 27);
+    state.academicRecords[1].semester = null;
+    const ledger = credits(state, catalog);
+    assert.equal(ledger.inProgress, 6);
+    assert.equal(ledger.totalPlanned, 30);
+    assert.equal(warns(state), true);
+  });
+
   test(programme + ': cross-programme warning survives saving and reloading', () => {
     const state = student(27);
     assert.equal(warns(state), true);
