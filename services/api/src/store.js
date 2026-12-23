@@ -1,6 +1,7 @@
 const fs = require("node:fs/promises");
 const path = require("node:path");
 const crypto = require("node:crypto");
+const { setTimeout: delay } = require("node:timers/promises");
 const { Pool } = require("pg");
 const { initial } = require("./domain");
 const pool = process.env.DATABASE_URL
@@ -75,7 +76,17 @@ async function update(uid, revision, fn) {
         } else {
           const temp = file(uid) + ".tmp";
           await fs.writeFile(temp, JSON.stringify(state));
-          await fs.rename(temp, file(uid));
+          // Windows readers and antivirus can briefly lock the destination.
+          for (let attempt = 0; ; attempt++) {
+            try {
+              await fs.rename(temp, file(uid));
+              break;
+            } catch (error) {
+              if (process.platform !== "win32" ||
+                  !["EPERM", "EACCES", "EBUSY"].includes(error.code) || attempt >= 8) throw error;
+              await delay(20 * (attempt + 1));
+            }
+          }
         }
         return state;
       } catch (e) {
