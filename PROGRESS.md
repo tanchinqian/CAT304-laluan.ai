@@ -1,5 +1,22 @@
 # Project progress
 
+## Grade selection UI reuse
+
+Lau / `remove-redundant`. App.tsx uses GradeSelect and RetakeBadge from
+LearningPlanning.tsx. No grade rule, API, schema or stylesheet changes.
+Extended verify-current-planning.cjs to re-grade failed core and specialisation
+courses and wait for profile confirmation before reading elective results.
+
+Compared with 3aac241 in Chrome at 1365 and 390 px. Five flows per width,
+including keyboard actions, matched all ten final saved snapshots and both
+grade control snapshots. Three screenshots matched exactly. The desktop
+retake view differed by up to three channel levels in 18 pixels. First
+post-change navigation timed out, then passed with a longer local timeout.
+Both initial elective captures preceded the profile write. Both matched
+after waiting for confirmation. Node 24.23.0 passed 69 tests with one HTTP
+skip. Web build and four Python catalogue tests passed. Disposable file
+storage and mocked NLP only. No live Firebase, PostgreSQL or Gemini.
+
 ## Semester and course lookups
 
 Lau / `remove-redundant`. App.tsx now indexes catalogue items, study

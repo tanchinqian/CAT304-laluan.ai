@@ -1,7 +1,7 @@
 import { selectionPreview } from "./plan-preview";
 import ConfirmDialog from "./ConfirmDialog";
 import LearningPlanTracks from "./LearningPlanTracks";
-import LearningPlanning, { CompletedActivities, type AcademicResult, type PlanningState, GRADES_DESC, encodeGradeStatus, decodeGradeStatus, durationHours, slotsOverlap } from "./LearningPlanning";
+import LearningPlanning, { CompletedActivities, type AcademicResult, type PlanningState, GRADES_DESC, GradeSelect, RetakeBadge, durationHours, slotsOverlap } from "./LearningPlanning";
 import TimetableCourseChecklist from "./TimetableCourseChecklist";
 import TimetableGrid from "./TimetableGrid";
 import TimetableCoursePicker from "./TimetableCoursePicker";
@@ -3052,9 +3052,7 @@ export default function App() {
                                             {courseObj?.name || "Course unavailable"}
                                           </span>
                                           {isFailedCompulsory && (
-                                            <span className="retake-badge">
-                                              {courseCategory === "specialisation" ? "Specialisation · Retake required" : "Core · Retake required"}
-                                            </span>
+                                            <RetakeBadge category={courseCategory} />
                                           )}
                                           {isMissingGrade && (
                                             <span className="coursework-missing-note">Grade required</span>
@@ -3069,25 +3067,12 @@ export default function App() {
                                         <div className="coursework-item-actions">
                                           {editingCoursework ? (
                                             <>
-                                              <select
-                                                aria-label={`Grade or status for ${id}`}
-                                                aria-invalid={isMissingGrade || undefined}
-                                                value={encodeGradeStatus(effectiveRecord)}
-                                                onChange={(e) =>
-                                                  updateCourseRecord(
-                                                    id,
-                                                    decodeGradeStatus(e.target.value),
-                                                  )
-                                                }
-                                              >
-                                                <option value="unknown" disabled hidden>Not recorded</option>
-                                                <option value="in-progress">In progress</option>
-                                                {GRADES_DESC.map((g) => (
-                                                  <option key={g} value={`grade:${g}`}>
-                                                    {g === "F" ? "F (Failed)" : g}
-                                                  </option>
-                                                ))}
-                                              </select>
+                                              <GradeSelect
+                                                courseId={id}
+                                                record={effectiveRecord}
+                                                invalid={isMissingGrade}
+                                                onChange={updateCourseRecord}
+                                              />
                                               {effectiveRecord?.result === "unknown" && effectiveRecord.grade && (
                                                 <span className="muted">Unconfirmed result</span>
                                               )}
@@ -3250,32 +3235,17 @@ export default function App() {
                                       <span className="coursework-item-name">
                                         {item(id)?.name || id}
                                       </span>
-                                      <span className="retake-badge">
-                                        {cat === "specialisation" ? "Specialisation · Retake required" : "Core · Retake required"}
-                                      </span>
+                                      <RetakeBadge category={cat} />
                                     </div>
                                     <div className="coursework-item-actions">
                                       {editingCoursework ? (
                                         <>
-                                          <select
-                                            aria-label={`Grade or status for ${id}`}
-                                            aria-invalid={true}
-                                            value={encodeGradeStatus(record)}
-                                            onChange={(e) =>
-                                              updateCourseRecord(
-                                                id,
-                                                decodeGradeStatus(e.target.value),
-                                              )
-                                            }
-                                          >
-                                            <option value="unknown" disabled hidden>Not recorded</option>
-                                            <option value="in-progress">In progress</option>
-                                            {GRADES_DESC.map((g) => (
-                                              <option key={g} value={`grade:${g}`}>
-                                                {g === "F" ? "F (Failed)" : g}
-                                              </option>
-                                            ))}
-                                          </select>
+                                          <GradeSelect
+                                            courseId={id}
+                                            record={record}
+                                            invalid
+                                            onChange={updateCourseRecord}
+                                          />
                                           <button
                                             type="button"
                                             className="icon-button"
@@ -3919,13 +3889,7 @@ export default function App() {
                                   )}
                                   <strong>{x.name}</strong>
                                   {state.academicRecords?.some((r) => r.courseId === x.id && r.result === 'failed') && (
-                                    <span className="retake-badge">
-                                      {x.category === "core"
-                                        ? "Core · Retake required"
-                                        : x.category === "specialisation"
-                                          ? "Specialisation · Retake required"
-                                          : "Retake"}
-                                    </span>
+                                    <RetakeBadge category={x.category} />
                                   )}
                                   {isChecked && (
                                     <span className="added-badge">

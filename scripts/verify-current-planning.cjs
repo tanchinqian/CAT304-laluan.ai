@@ -348,6 +348,22 @@ async function checkChecklistTerms({ page, nav, session, webUrl }) {
         }
         if (programme.id === 'US6481003' && year === '3' && term === '1') {
           await expect(page.getByLabel('Grade or status for CIC331')).toHaveValue('in-progress');
+          const retakes = page.getByRole('region', { name: 'Failed compulsory courses requiring retake' });
+          for (const code of ['CIC331', 'CKC311']) {
+            await page.getByLabel('Grade or status for ' + code).selectOption('grade:F');
+          }
+          await expect(retakes.getByText('Core · Retake required', { exact: true })).toBeVisible();
+          await expect(retakes.getByText('Specialisation · Retake required', { exact: true })).toBeVisible();
+          for (const code of ['CIC331', 'CKC311']) {
+            const dropdown = retakes.getByLabel('Grade or status for ' + code);
+            await expect(dropdown).toHaveValue('grade:F');
+            await expect(dropdown).toHaveAttribute('aria-invalid', 'true');
+            await dropdown.selectOption('grade:B');
+            const restored = page.getByLabel('Grade or status for ' + code);
+            await expect(restored).toHaveValue('grade:B');
+            await restored.selectOption('in-progress');
+          }
+          await expect(retakes).toHaveCount(0);
           await page.getByText('+ Add course', {exact:true}).click();
           await expect(page.getByRole('checkbox', {name:/CIC331/})).toHaveCount(0);
           await page.getByRole('button', {name:'Done', exact:true}).last().click();
@@ -506,6 +522,8 @@ async function checkElectiveResults({ page, nav, session, webUrl }) {
   await expect(current).toHaveValue('grade:B');
   await save.focus();
   await save.press('Enter');
+  // The grade can be written before the profile's course year is saved.
+  await expect(page.getByText('Academic profile saved.')).toBeVisible();
   await expect.poll(async () => (await read()).academicRecords.find(r => r.courseId === 'CIC331')?.grade).toBe('B');
   await expect.poll(async () => D.completedCourses(await read()).length).toBe(before + 1);
   assert.ok((await read()).profile.courses.includes('CIC331'));
