@@ -1,5 +1,21 @@
 # Project progress
 
+## Duplicate stylesheet rules
+
+Lau / `remove-redundant`. Removed 86 earlier copies in apps/web/src/styles.css
+(79 exact matches and 7 with equivalent combinator spacing), keeping the
+last cascade position. No matching duplicates remain in the scan. No API,
+catalogue or component changes. Teammates should retain the later definitions.
+
+Chrome full-page before/after screenshots matched for five workspace pages
+at 390, 900 and 1365 px against 7da2abc. A first 900 px Academic Profile
+capture differed slightly. After waiting for rendering, pixels and computed
+styles matched on all five 900 px pages. Keyboard timetable and recommendation
+checks passed at 390 and 1365 px. Used disposable file storage and mocked NLP,
+without live Firebase, PostgreSQL or Gemini. Node 24.23.0 tests passed 69
+with one HTTP integration skip, web build passed and four Python catalogue
+tests passed. Other browsers and untested UI states remain unverified.
+
 ## Coursework grade highlights, live prerequisites, and re-grade fixes
 
 Chong Han Zheng / `codex/macos-selection-ci` (on top of `d7e7eec`).
