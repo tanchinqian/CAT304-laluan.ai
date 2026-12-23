@@ -1,13 +1,15 @@
+import { normalizeCourseName } from "../../../shared/timetable.mjs";
+
 type Course = { id: string; name: string; yearSuggested?: boolean };
 type Session = { course: string; group: string; day: string; start: string; end: string; semester?: string };
-const normalize = (text: string) => text.normalize('NFKC').trim().replace(/\s+/g, ' ').toLowerCase();
-const signature = (rows: Session[]) => rows.map(row => JSON.stringify([row.day, row.start, row.end, normalize(row.group)])).sort().join('|');
+const signature = (rows: Session[]) => rows.map(row => JSON.stringify([row.day, row.start, row.end, normalizeCourseName(row.group)])).sort().join('|');
 
 export default function TimetableCourseChecklist({ courses, unspecified = [], sessions, saved, semester, semesterTerm, year, programme }: {
   year: string; programme: string; courses: Course[]; unspecified?: Course[]; sessions: Session[]; saved: Session[]; semester: string; semesterTerm?: "1" | "2" | null; onAdd?: (id: string) => void;
 }) {
   const rows = courses.map(course => {
-    const matches = (session: Session) => [normalize(course.id), normalize(course.name)].includes(normalize(session.course));
+    const names = [course.id, course.name].map(normalizeCourseName);
+    const matches = (session: Session) => names.includes(normalizeCourseName(session.course));
     const draft = sessions.filter(matches);
     const stored = saved.filter(session => session.semester === semester && matches(session));
     return { course, count: draft.length, dirty: signature(draft) !== signature(stored) };

@@ -11,6 +11,7 @@ const catalog = JSON.parse(
 const P = require('./learning-planning');
 const { rankRecommendations } = require('./recommendation-ranking');
 const { electiveOrigins, selectableElective, allowedHistory } = require('../../../shared/course-selection.mjs');
+const { slotsOverlap } = require('../../../shared/timetable.mjs');
 // Keep fixtures addressable for saved history; never reinterpret their completion.
 if (!process.env.CATALOGUE_PATH) {
   require('./academic-rules').applyReviewedRules(catalog, require('../../../data/usm/2026-27/reviewed-rules.json'));
@@ -228,11 +229,7 @@ function conflicts(item, state, semester = state.semester) {
     const overlaps = [];
     for (const s of o.sessions)
       for (const t of sessions)
-        if (
-          s.day === t.day &&
-          s.start < t.end &&
-          t.start < s.end
-        )
+        if (slotsOverlap(s, t))
           overlaps.push(
             `${s.day} ${s.start}–${s.end} overlaps ${t.course} (${t.group}) ${t.start}–${t.end}`,
           );
@@ -418,10 +415,8 @@ function validateTimetable(rows, semester) {
     };
   });
   for (let i = 0; i < entries.length; i++) {
-    check(!entries.slice(0, i).some(previous =>
-      previous.day === entries[i].day &&
-      previous.start < entries[i].end && entries[i].start < previous.end
-    ), "Timetable sessions must not overlap.");
+    check(!entries.slice(0, i).some(previous => slotsOverlap(previous, entries[i])),
+      "Timetable sessions must not overlap.");
   }
   return entries;
 }

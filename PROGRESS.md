@@ -1,5 +1,22 @@
 # Project progress
 
+## Timetable utility cleanup
+
+Lau / `remove-redundant`. The grid, checklist and editor use shared
+timetable keys. Web and API callers use shared/timetable.mjs for overlap
+checks and retain their own semester filters. Missing days do not match.
+No storage, style or API changes. Added tests for equivalent names, adjacent
+slots, clashes, colour persistence and class editing/deletion.
+
+Chrome at 1365 and 390 px ran four isolated flows before and after 4457584
+was refactored. All eight final snapshots matched, including the checklist
+after waiting for profile save confirmation to avoid a premature read.
+Both grid screenshots matched exactly. Conflict screenshots had 23 and 39
+different pixels respectively. Keyboard checks passed. Used disposable files,
+mocked NLP and no live Firebase, PostgreSQL or Gemini. Node 24.23.0 passed
+71 tests with one HTTP integration skip. Web build and four Python catalogue
+tests passed.
+
 ## Grade selection UI reuse
 
 Lau / `remove-redundant`. App.tsx uses GradeSelect and RetakeBadge from

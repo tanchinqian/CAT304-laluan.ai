@@ -1,3 +1,4 @@
+import { slotsOverlap } from '../../../shared/timetable.mjs';
 import assumptions from '../../../data/usm/2026-27/planning-assumptions.json';
 import { academicGrades, resultForGrade } from '../../../shared/academic-grades.mjs';
 import { useEffect, useRef, useState } from 'react';
@@ -75,13 +76,6 @@ export function durationHours(start: string, end: string): number {
   const s = Number(start.slice(0, 2)) * 60 + Number(start.slice(3));
   const e = Number(end.slice(0, 2)) * 60 + Number(end.slice(3));
   return Math.max(0, (e - s) / 60);
-}
-
-export function slotsOverlap(
-  a: { day: string; start: string; end: string },
-  b: { day: string; start: string; end: string },
-): boolean {
-  return Boolean(a.day && b.day && a.day === b.day && a.start < b.end && b.start < a.end);
 }
 
 type Planning = {

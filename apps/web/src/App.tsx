@@ -1,7 +1,8 @@
 import { selectionPreview } from "./plan-preview";
 import ConfirmDialog from "./ConfirmDialog";
 import LearningPlanTracks from "./LearningPlanTracks";
-import LearningPlanning, { CompletedActivities, type AcademicResult, type PlanningState, GRADES_DESC, GradeSelect, RetakeBadge, durationHours, slotsOverlap } from "./LearningPlanning";
+import LearningPlanning, { CompletedActivities, type AcademicResult, type PlanningState, GRADES_DESC, GradeSelect, RetakeBadge, durationHours } from "./LearningPlanning";
+import { normalizeCourseName, slotsOverlap } from "../../../shared/timetable.mjs";
 import TimetableCourseChecklist from "./TimetableCourseChecklist";
 import TimetableGrid from "./TimetableGrid";
 import TimetableCoursePicker from "./TimetableCoursePicker";
@@ -245,8 +246,6 @@ const sessionColors = [
   { id: "orange", label: "Orange", swatch: "#c2410c" },
   { id: "slate", label: "Slate", swatch: "#3f3f46" },
 ] as const;
-const courseColorKey = (course: string) =>
-  course.normalize("NFKC").trim().replace(/\s+/g, " ").toLowerCase();
 const blankSession = (): Session => ({
   course: "",
   group: "A",
@@ -1237,7 +1236,7 @@ export default function App() {
     setEditingSession(index);
     const nextEntry = index === null ? blankSession() : { ...sessions[index] };
     setEntry(nextEntry);
-    setEntryColor(courseColors[courseColorKey(nextEntry.course)] || "purple");
+    setEntryColor(courseColors[normalizeCourseName(nextEntry.course)] || "purple");
     setSessionError("");
     setSessionFormOpen(true);
   }
@@ -1253,13 +1252,12 @@ export default function App() {
       return;
     }
     if (sessions.some((session, index) =>
-      index !== editingSession && session.day === value.day &&
-      session.start < value.end && value.start < session.end
+      index !== editingSession && slotsOverlap(session, value)
     )) {
       setSessionError("This time overlaps an existing session. Choose a free time.");
       return;
     }
-    const nextColors = { ...courseColors, [courseColorKey(value.course)]: entryColor };
+    const nextColors = { ...courseColors, [normalizeCourseName(value.course)]: entryColor };
     setCourseColors(nextColors);
     try {
       localStorage.setItem("laluan-timetable-colors", JSON.stringify(nextColors));
@@ -1390,7 +1388,7 @@ export default function App() {
                 value={entry.course}
                 onChange={(nextCourse) => {
                   setEntry({ ...entry, course: nextCourse });
-                  const existing = courseColors[courseColorKey(nextCourse)];
+                  const existing = courseColors[normalizeCourseName(nextCourse)];
                   if (existing) setEntryColor(existing);
                 }}
                 choices={(() => {
@@ -1599,7 +1597,7 @@ export default function App() {
                     <li key={i}>
                       <div
                         className="session-day"
-                        data-color={courseColors[courseColorKey(s.course)] || "purple"}
+                        data-color={courseColors[normalizeCourseName(s.course)] || "purple"}
                       >
                         <strong>{s.day.slice(0, 3)}</strong>
                         <span>{s.start}</span>
