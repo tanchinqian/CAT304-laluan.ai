@@ -1,6 +1,6 @@
 const { academicGrades, resultForGrade } = require('../../../shared/academic-grades.mjs');
 const { planningSemester } = require('../../../shared/academic-semester.mjs');
-const { allowedHistory, electiveOrigins } = require('./course-selection');
+const { allowedHistory, electiveOrigins, isCompulsory } = require('../../../shared/course-selection.mjs');
 const { createHash }=require('node:crypto');
 const hash=x => createHash('sha256').update(JSON.stringify(x)).digest('hex');
 const weekdays=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
@@ -51,7 +51,7 @@ function switchProgramme(s,next,catalog){
 }
 function compulsoryRetakeIds(s, catalog) {
   const requirements = catalog.programmes?.find(p => p.id === s.profile.programme)?.requirements || [];
-  const compulsory = new Set(requirements.filter(r => ['core', 'specialisation'].includes(r.category)).map(r => r.courseId));
+  const compulsory = new Set(requirements.filter(r => isCompulsory(r.category)).map(r => r.courseId));
   return (s.academicRecords || []).filter(r => r.result === 'failed' && compulsory.has(r.courseId)).map(r => r.courseId);
 }
 function failedPrerequisiteIds(item, s) {

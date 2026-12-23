@@ -1,16 +1,24 @@
 const electiveCategories = new Set(['field-elective', 'specialisation']);
-function electiveOrigins(catalog, id) {
+
+export function isCompulsory(category) {
+  return category === 'core' || category === 'specialisation';
+}
+
+export function electiveOrigins(catalog, id) {
   return (catalog.programmes || []).filter(p =>
     p.requirements.some(r => r.courseId === id && electiveCategories.has(r.category)));
 }
-function selectableElective(catalog, id, programme) {
+
+// A specialisation can be compulsory at home and elective in another programme.
+export function selectableElective(catalog, id, programme) {
   if (!catalog.programmes?.length) return true;
   const own = catalog.programmes?.find(p => p.id === programme)?.requirements.find(r => r.courseId === id);
-  return !['core', 'specialisation'].includes(own?.category) && electiveOrigins(catalog, id).length > 0;
+  return !isCompulsory(own?.category) && electiveOrigins(catalog, id).length > 0;
 }
-function allowedHistory(catalog, id, programme) {
+
+// History also includes compulsory courses managed by the study plan.
+export function allowedHistory(catalog, id, programme) {
   return !!catalog.programmes?.find(p => p.id === programme)?.requirements.some(r => r.courseId === id)
     || electiveOrigins(catalog, id).length > 0
     || (catalog.courses || []).some(c => c.id === id && c.synthetic && c.programmeIds?.includes(programme));
 }
-module.exports = { electiveOrigins, selectableElective, allowedHistory };

@@ -1,5 +1,23 @@
 # Project progress
 
+## Course classification cleanup
+
+Lau / `remove-redundant`. Moved course selection into shared/course-selection.mjs
+for the web app, API and catalogue audit. Use the new import path in future
+scripts. Reused compulsory/retake IDs and kept current IDs as an array.
+No API, catalogue or storage changes. Compared with 0bbc5cf across 171
+programme/course pairs. All classification and history decisions matched.
+
+Before and after, Chrome passed five flows at 1365 and 390 px covering 24
+programme terms, keyboard use, retakes, elective and demo records, grade
+validation and recommendation prerequisites. All ten saved profile, academic
+record and activity snapshots matched byte for byte. Y3S1 screenshots had
+identical dimensions with three desktop and two narrow pixels differing by
+at most two channel levels. Disposable local storage and mocked NLP only,
+without live Firebase, PostgreSQL or Gemini. Node 24.23.0 passed 69 tests
+with one HTTP integration skip. Web build and four Python catalogue tests
+passed. The offline model audit itself was not run.
+
 ## Duplicate stylesheet rules
 
 Lau / `remove-redundant`. Removed 86 earlier copies in apps/web/src/styles.css

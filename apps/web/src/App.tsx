@@ -7,6 +7,7 @@ import TimetableGrid from "./TimetableGrid";
 import TimetableCoursePicker from "./TimetableCoursePicker";
 import CareerPicker from "./CareerPicker";
 import RelatedProfiles, { type RelatedResult } from "./RelatedProfiles";
+import { allowedHistory, isCompulsory, selectableElective } from "../../../shared/course-selection.mjs";
 import { planningSemester } from "../../../shared/academic-semester.mjs";
 import { normalizeCareerTitle } from "../../../shared/career-titles.mjs";
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
@@ -642,7 +643,7 @@ export default function App() {
       if (path === "/api/profile") {
         const b = body as { profile?: Profile };
         const p = b.profile;
-        const defaultCurrent = currentRequiredIds.split(",").filter(id => id &&
+        const defaultCurrent = currentRequiredIds.filter(id =>
           !recordsDraft.some(r => r.courseId === id) && !profile.courses.includes(id));
         const profileRecords = [...recordsDraft, ...defaultCurrent.map(courseId => ({
           courseId, result: "in-progress" as const, grade: null, semester: null,
@@ -652,17 +653,8 @@ export default function App() {
           p && state.profile.programme && p.programme === state.profile.programme,
         );
         const filterRecords = (programmeId: string) => {
-          const reqs = catalog?.programmes?.find((prog) => prog.id === programmeId)?.requirements;
-          return profileRecords.filter(
-            (r) =>
-              !reqs ||
-              reqs.some((req) => req.courseId === r.courseId) ||
-              catalog?.programmes?.some(prog => prog.requirements.some(req =>
-                req.courseId === r.courseId && ["field-elective", "specialisation"].includes(req.category))) ||
-              catalog?.courses.some(
-                (c) => c.id === r.courseId && c.synthetic && c.programmeIds?.includes(programmeId),
-              ),
-          );
+          if (!catalog?.programmes?.some(p => p.id === programmeId)) return profileRecords;
+          return profileRecords.filter(r => allowedHistory(catalog, r.courseId, programmeId));
         };
         const cleanedProfileFor = (prof: Profile, recs: AcademicResult[]) => {
           const nonCompleted = new Set(
@@ -865,7 +857,11 @@ export default function App() {
     (p) => p.id === profile.programme,
   );
   const requiredCourses = (programme?.requirements || [])
-    .filter(r => ["core", "specialisation"].includes(r.category));
+    .filter(r => isCompulsory(r.category));
+  const requiredIds = new Set(requiredCourses.map(r => r.courseId));
+  const failedCompulsorySet = new Set(recordsDraft
+    .filter(r => r.result === "failed" && requiredIds.has(r.courseId))
+    .map(r => r.courseId));
   const requiredCoursePlacements = requiredCourses
     .flatMap(r => {
       const course = catalog?.courses.find(c => c.id === r.courseId);
@@ -876,7 +872,7 @@ export default function App() {
       const current = Number(profile.year) * 2 + Number(profile.currentSemester);
       return position <= current ? [{ id: r.courseId, year: String(term.year), semester: String(term.semester), current: position === current }] : [];
     });
-  const currentRequiredIds = requiredCoursePlacements.filter(c => c.current).map(c => c.id).join(",");
+  const currentRequiredIds = requiredCoursePlacements.filter(c => c.current).map(c => c.id);
   const savedProgramme = catalog?.programmes?.find(
     (p) => p.id === state?.profile.programme,
   );
@@ -953,9 +949,7 @@ export default function App() {
     .filter(x => {
       if (!catalog?.programmes?.length) return true;
       if (x.synthetic) return x.programmeIds?.includes(profile.programme);
-      if (requiredCourses.some(r => r.courseId === x.id)) return false;
-      return catalog.programmes.some(p => p.requirements.some(r =>
-        r.courseId === x.id && ["field-elective", "specialisation"].includes(r.category)));
+      return selectableElective(catalog, x.id, profile.programme);
     })
     .filter((x) => {
       if (x.synthetic) return x.planningEvidence?.some(e => e.programmeId === profile.programme &&
@@ -1545,7 +1539,7 @@ export default function App() {
         <div className="timetable-layout">
           <TimetableCourseChecklist
             unspecified={unspecifiedCourses}
-            courses={timetableYearCourses.filter(course => requiredCourses.some(r => r.courseId === course.id))}
+            courses={timetableYearCourses.filter(course => requiredIds.has(course.id))}
             year={profile.year}
             semesterTerm={activeSemesterTerm}
             programme={programme?.name || profile.programme}
@@ -2576,19 +2570,8 @@ export default function App() {
                             onChange={(e) => {
                               const programmeId = e.target.value;
                               setSearch("");
-                    const allowed =
-                                catalog.programmes?.find(
-                                  (p) => p.id === programmeId,
-                                )?.requirements || [];
                               setProfile({
-                                ...changeCourses(
-                                  profile.courses.filter((id) =>
-                                    allowed.some((r) => r.courseId === id) ||
-                                    catalog.programmes?.some(p => p.requirements.some(r => r.courseId === id &&
-                                      ["field-elective", "specialisation"].includes(r.category))) ||
-                                    catalog.courses.some(c => c.id === id && c.synthetic && c.programmeIds?.includes(programmeId)),
-                                  ),
-                                ),
+                                ...changeCourses(profile.courses.filter(id => allowedHistory(catalog, id, programmeId))),
                                 programme: programmeId,
                               });
                             }}
@@ -2946,15 +2929,6 @@ export default function App() {
                     )}
                     <div aria-label="Selected completed courses">
                       {(() => {
-                        const failedCompulsorySet = new Set(
-                          recordsDraft
-                            .filter((r) => {
-                              if (r.result !== "failed") return false;
-                              const cat = programme?.requirements.find((req) => req.courseId === r.courseId)?.category;
-                              return cat === "core" || cat === "specialisation";
-                            })
-                            .map((r) => r.courseId),
-                        );
                         // Keep ungraded additions visible without adding them to completed courses.
                         const extraCourseIds = [
                           ...new Set([
@@ -3030,9 +3004,7 @@ export default function App() {
                                       ? { courseId: id, result: "in-progress", grade: null, semester: null }
                                       : undefined);
                                   const courseCategory = programme?.requirements.find((r) => r.courseId === id)?.category;
-                                  const isFailedCompulsory =
-                                    effectiveRecord?.result === "failed" &&
-                                    (courseCategory === "core" || courseCategory === "specialisation");
+                                  const isFailedCompulsory = failedCompulsorySet.has(id);
                                   const isInProgress = effectiveRecord?.result === "in-progress";
                                   const candidatePrereqs = (courseObj?.prerequisiteCandidates || []).filter(
                                     (c) => !profile.programme || c.programmeId === profile.programme,
@@ -3260,13 +3232,7 @@ export default function App() {
                       })()}
                     </div>
                     {(() => {
-                      const failedCompulsoryIds = recordsDraft
-                        .filter((r) => {
-                          if (r.result !== "failed" || profile.courses.includes(r.courseId)) return false;
-                          const cat = programme?.requirements.find((req) => req.courseId === r.courseId)?.category;
-                          return cat === "core" || cat === "specialisation";
-                        })
-                        .map((r) => r.courseId);
+                      const failedCompulsoryIds = [...failedCompulsorySet].filter(id => !profile.courses.includes(id));
                       if (!failedCompulsoryIds.length) return null;
                       return (
                         <section className="coursework-group coursework-group-failed" aria-label="Failed compulsory courses requiring retake">

@@ -10,7 +10,7 @@ const catalog = JSON.parse(
 );
 const P = require('./learning-planning');
 const { rankRecommendations } = require('./recommendation-ranking');
-const { electiveOrigins, selectableElective, allowedHistory } = require('./course-selection');
+const { electiveOrigins, selectableElective, allowedHistory } = require('../../../shared/course-selection.mjs');
 // Keep fixtures addressable for saved history; never reinterpret their completion.
 if (!process.env.CATALOGUE_PATH) {
   require('./academic-rules').applyReviewedRules(catalog, require('../../../data/usm/2026-27/reviewed-rules.json'));
