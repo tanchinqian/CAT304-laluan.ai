@@ -10,7 +10,7 @@ import RelatedProfiles, { type RelatedResult } from "./RelatedProfiles";
 import { allowedHistory, isCompulsory, selectableElective } from "../../../shared/course-selection.mjs";
 import { planningSemester } from "../../../shared/academic-semester.mjs";
 import { normalizeCareerTitle } from "../../../shared/career-titles.mjs";
-import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
+import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   createUserWithEmailAndPassword,
   onAuthStateChanged,
@@ -644,7 +644,7 @@ export default function App() {
         const b = body as { profile?: Profile };
         const p = b.profile;
         const defaultCurrent = currentRequiredIds.filter(id =>
-          !recordsDraft.some(r => r.courseId === id) && !profile.courses.includes(id));
+          !recordsById.has(id) && !profile.courses.includes(id));
         const profileRecords = [...recordsDraft, ...defaultCurrent.map(courseId => ({
           courseId, result: "in-progress" as const, grade: null, semester: null,
         }))];
@@ -844,10 +844,10 @@ export default function App() {
   }
   const skill = (id: string) =>
     catalog?.skills.find((s) => s.id === id)?.name || id;
-  const item = (id: string) =>
-    [...(catalog?.courses || []), ...(catalog?.resources || [])].find(
-      (x) => x.id === id,
-    );
+  const coursesById = useMemo(() => new Map(catalog?.courses.map(c => [c.id, c])), [catalog]);
+  const resourcesById = useMemo(() => new Map(catalog?.resources.map(r => [r.id, r])), [catalog]);
+  const item = (id: string) => coursesById.get(id) ?? resourcesById.get(id);
+  const recordsById = new Map(recordsDraft.map(r => [r.courseId, r]));
   const effectiveCareerId = state?.profile.careerId || state?.profile.comparisonCareerId;
   const role = catalog?.careers.find((r) => r.id === effectiveCareerId);
   const target =
@@ -856,6 +856,18 @@ export default function App() {
   const programme = catalog?.programmes?.find(
     (p) => p.id === profile.programme,
   );
+  const requirementsById = new Map(programme?.requirements.map(r => [r.courseId, r]));
+  // Only coursework can fall back to another programme's suggested terms.
+  const termsById = useMemo(() => new Map(catalog?.courses.map(course => {
+    const evidence = course.planningEvidence || [];
+    const own = evidence.find(e => e.programmeId === profile.programme)?.suggestedSemesters;
+    return [course.id, {
+      own: own ?? [],
+      study: own ?? evidence.flatMap(e => e.suggestedSemesters),
+    }];
+  })), [catalog, profile.programme]);
+  const programmeTerms = (id: string) => termsById.get(id)?.own ?? [];
+  const studyTerms = (id: string) => termsById.get(id)?.study ?? [];
   const requiredCourses = (programme?.requirements || [])
     .filter(r => isCompulsory(r.category));
   const requiredIds = new Set(requiredCourses.map(r => r.courseId));
@@ -864,14 +876,14 @@ export default function App() {
     .map(r => r.courseId));
   const requiredCoursePlacements = requiredCourses
     .flatMap(r => {
-      const course = catalog?.courses.find(c => c.id === r.courseId);
-      const terms = course?.planningEvidence?.find(e => e.programmeId === profile.programme)?.suggestedSemesters || [];
+      const terms = programmeTerms(r.courseId);
       const term = terms.length === 1 ? terms[0] : null;
       if (!term || !profile.currentSemester) return [];
       const position = term.year * 2 + term.semester;
       const current = Number(profile.year) * 2 + Number(profile.currentSemester);
       return position <= current ? [{ id: r.courseId, year: String(term.year), semester: String(term.semester), current: position === current }] : [];
     });
+  const placementById = new Map(requiredCoursePlacements.map(c => [c.id, c]));
   const currentRequiredIds = requiredCoursePlacements.filter(c => c.current).map(c => c.id);
   const savedProgramme = catalog?.programmes?.find(
     (p) => p.id === state?.profile.programme,
@@ -891,24 +903,18 @@ export default function App() {
       courseYears: Object.fromEntries(Object.entries(years).filter(([id]) => courses.includes(id))),
     };
   }
-  function studyTerms(id: string) {
-    const evidence = item(id)?.planningEvidence || [];
-    // For a cross-programme option use its originating plan only when unambiguous.
-    const own = evidence.find(e => e.programmeId === profile.programme);
-    return own?.suggestedSemesters ?? evidence.flatMap(e => e.suggestedSemesters);
-  }
   const yearOf = (id: string) => {
     const savedYear = profile.courseYears?.[id];
     if (savedYear) return savedYear;
-    const requiredYear = requiredCoursePlacements.find(c => c.id === id)?.year;
+    const requiredYear = placementById.get(id)?.year;
     if (requiredYear) return requiredYear;
     const years = new Set(studyTerms(id).map(s => String(s.year)));
     if (years.size === 1) return [...years][0];
     const codeYear = courseCodeYear(id);
-    return codeYear ? String(codeYear) : recordsDraft.some(r => r.courseId === id) ? profile.year : "";
+    return codeYear ? String(codeYear) : recordsById.has(id) ? profile.year : "";
   };
   const semesterOf = (id: string, year: string) => {
-    const recorded = recordsDraft.find(r => r.courseId === id)?.semester?.match(/-([12])$/)?.[1];
+    const recorded = recordsById.get(id)?.semester?.match(/-([12])$/)?.[1];
     if (recorded) return recorded;
     const terms = new Set(studyTerms(id).filter(s => String(s.year) === year).map(s => String(s.semester)));
     return terms.size === 1 ? [...terms][0] : "";
@@ -916,14 +922,15 @@ export default function App() {
   const missingPreviousGradeIdsList = (() => {
     if (!profile.currentSemester) return [] as string[];
     const ids = new Set([
-      ...requiredCoursePlacements.map((c) => c.id),
+      ...placementById.keys(),
       ...profile.courses,
       ...recordsDraft.map((r) => r.courseId),
     ]);
     return [...ids]
       .filter((id) => {
-        if (recordsDraft.some((r) => r.courseId === id && (Boolean(r.grade) || r.result === "failed"))) return false;
-        const required = requiredCoursePlacements.find((c) => c.id === id);
+        const record = recordsById.get(id);
+        if (record?.grade || record?.result === "failed") return false;
+        const required = placementById.get(id);
         if (required) return !required.current;
         const year = yearOf(id);
         const term = semesterOf(id, year);
@@ -952,11 +959,10 @@ export default function App() {
       return selectableElective(catalog, x.id, profile.programme);
     })
     .filter((x) => {
-      if (x.synthetic) return x.planningEvidence?.some(e => e.programmeId === profile.programme &&
-        e.suggestedSemesters.some(s => s.year === selectedYearNum));
+      if (x.synthetic) return programmeTerms(x.id).some(s => s.year === selectedYearNum);
       const codeYear = courseCodeYear(x.id);
       if (codeYear === null) return true;
-      const category = programme?.requirements.find((r) => r.courseId === x.id)?.category;
+      const category = requirementsById.get(x.id)?.category;
       const isElectiveInUpperYear =
         category === "field-elective" && (selectedYearNum === 3 || selectedYearNum === 4);
       return codeYear === selectedYearNum || isElectiveInUpperYear;
@@ -1024,16 +1030,13 @@ export default function App() {
   const activeSemesterTerm = profile.currentSemester ??
     (/-([12])$/.exec(state?.semester || "")?.[1] as "1" | "2" | undefined);
   const timetableYearCourses = (catalog?.courses || []).filter(course =>
-    course.planningEvidence?.some(evidence => evidence.programmeId === profile.programme &&
-      evidence.suggestedSemesters.some(entry =>
-        String(entry.year) === profile.year && String(entry.semester) === activeSemesterTerm,
-      )),
+    programmeTerms(course.id).some(entry =>
+      String(entry.year) === profile.year && String(entry.semester) === activeSemesterTerm),
   );
   const unspecifiedCourses = (catalog?.courses || []).filter(course =>
     !course.synthetic &&
-    programme?.requirements.some(r => r.courseId === course.id) &&
-    !course.planningEvidence?.some(e => e.programmeId === profile.programme &&
-      e.suggestedSemesters.some(s => [1, 2].includes(s.semester))) &&
+    requirementsById.has(course.id) &&
+    !programmeTerms(course.id).some(s => [1, 2].includes(s.semester)) &&
     !(state?.completedCourseIds || state?.profile.courses || []).includes(course.id));
   const nextId =
     activeIds.find((id) => state?.activities[id] === "In Progress") ||
@@ -1122,9 +1125,9 @@ export default function App() {
       return activityFilter === "all" || complete === (activityFilter === "completed");
     })
     .flatMap(id => {
-      const course = catalog?.courses.find(entry => entry.id === id);
+      const course = coursesById.get(id);
       if (course) return [{ ...course, kind: "course" }];
-      const resource = catalog?.resources.find(entry => entry.id === id);
+      const resource = resourcesById.get(id);
       return resource ? [{ ...resource, kind: "external" }] : [];
     });
   const courseCategories: Record<string, string> = {
@@ -2821,7 +2824,7 @@ export default function App() {
                               </p>
                             )}
                             {courseOptions.map((x) => {
-                              const existing = recordsDraft.find(r => r.courseId === x.id);
+                              const existing = recordsById.get(x.id);
                               const completed = profile.courses.includes(x.id);
                               return (
                               <label className="check-row" key={x.id}>
@@ -2843,8 +2846,7 @@ export default function App() {
                                   <strong>{x.id}</strong> {x.name}
                                   {catalog.programmes?.length && (
                                     <small>
-                                      {programme?.requirements
-                                        .find((r) => r.courseId === x.id)
+                                      {requirementsById.get(x.id)
                                         ?.category.replace(
                                           "field-elective",
                                           "field elective",
@@ -2938,14 +2940,18 @@ export default function App() {
                               .map((r) => r.courseId),
                           ]),
                         ].filter((id) => !profile.courses.includes(id));
-                        const displayIds = [...new Set([...profile.courses, ...extraCourseIds, ...requiredCoursePlacements.map(c => c.id)])];
-                        const visibleIds = displayIds.filter(id => {
-                          const year = yearOf(id);
-                          if (year !== selectedYear) return false;
-                          if (pickerSemester === "all") return true;
+                        const displayIds = [...new Set([...profile.courses, ...extraCourseIds, ...placementById.keys()])];
+                        const year = selectedYear;
+                        const byTerm = new Map<string, string[]>();
+                        let count = 0;
+                        for (const id of displayIds) {
+                          if (yearOf(id) !== year) continue;
                           const term = semesterOf(id, year);
-                          return term === pickerSemester;
-                        });
+                          if (pickerSemester !== "all" && term !== pickerSemester) continue;
+                          if (!byTerm.has(term)) byTerm.set(term, []);
+                          byTerm.get(term)!.push(id);
+                          count++;
+                        }
                         if (!displayIds.length) {
                           return (
                             <div className="empty-state compact coursework-empty">
@@ -2964,46 +2970,36 @@ export default function App() {
                             </div>
                           );
                         }
-                        if (!visibleIds.length) {
+                        if (!count) {
                           return <div className="empty-state compact coursework-empty"><p>No coursework matches this year and semester filter.</p></div>;
                         }
-                        const yearGroups = [
-                          ...new Set([
-                            ...visibleIds.map(yearOf).filter(Boolean).sort(),
-                            ...(visibleIds.some(id => !yearOf(id)) ? [""] : []),
-                          ]),
-                        ];
-                        return yearGroups.map((year) => {
-                          const ids = visibleIds.filter((id) => yearOf(id) === year);
-                          if (!ids.length) return null;
-                          return (
+                        return (
                             <section className="coursework-group" key={year}>
                               <div className="coursework-group-head">
                                 <h3>
                                   {year ? `Year ${year}` : "Year unspecified"}
                                 </h3>
                                 <span>
-                                  {ids.length}{" "}
-                                  {ids.length === 1 ? "course" : "courses"}
+                                  {count} {count === 1 ? "course" : "courses"}
                                 </span>
                               </div>
                               {["1", "2", ""].map(term => {
-                                const termIds = ids.filter(id => semesterOf(id, year) === term);
-                                if (!termIds.length) return null;
+                                const termIds = byTerm.get(term);
+                                if (!termIds) return null;
                                 return (
                                 <div className="coursework-semester-group" key={term || "unspecified"}>
                                   <h4>{term ? `Semester ${term}` : "Semester unspecified"}</h4>
                                   <div className="coursework-list">
                                 {termIds.map((id) => {
                                   const courseObj = item(id);
-                                  const record = recordsDraft.find((r) => r.courseId === id);
+                                  const record = recordsById.get(id);
                                   const isPlannedOnly = extraCourseIds.includes(id);
                                   const effectiveRecord: AcademicResult | undefined =
                                     record ||
-                                    (isPlannedOnly || (!profile.courses.includes(id) && requiredCoursePlacements.some(c => c.id === id && c.current))
+                                    (isPlannedOnly || (!profile.courses.includes(id) && placementById.get(id)?.current)
                                       ? { courseId: id, result: "in-progress", grade: null, semester: null }
                                       : undefined);
-                                  const courseCategory = programme?.requirements.find((r) => r.courseId === id)?.category;
+                                  const courseCategory = requirementsById.get(id)?.category;
                                   const isFailedCompulsory = failedCompulsorySet.has(id);
                                   const isInProgress = effectiveRecord?.result === "in-progress";
                                   const candidatePrereqs = (courseObj?.prerequisiteCandidates || []).filter(
@@ -3024,7 +3020,7 @@ export default function App() {
                                       })),
                                   ];
                                   const hasPrereqPassed = (preId: string) => {
-                                    const preRec = recordsDraft.find((r) => r.courseId === preId);
+                                    const preRec = recordsById.get(preId);
                                     if (preRec) return preRec.result === "passed";
                                     return profile.courses.includes(preId);
                                   };
@@ -3038,7 +3034,7 @@ export default function App() {
                                   });
                                   const lowGradePrereqs = allPrereqs.filter((pr) => {
                                     if (!pr.gradeAsPrinted || !hasPrereqPassed(pr.predecessorId)) return false;
-                                    const preRec = recordsDraft.find((r) => r.courseId === pr.predecessorId);
+                                    const preRec = recordsById.get(pr.predecessorId);
                                     if (!preRec?.grade) return false;
                                     return (
                                       GRADES_DESC.indexOf(preRec.grade as (typeof GRADES_DESC)[number]) >
@@ -3185,8 +3181,8 @@ export default function App() {
                                               .join(", ")}
                                           </span>
                                           {editingCoursework && missingPrereqs.filter(pr =>
-                                            !recordsDraft.some(r => r.courseId === pr.predecessorId) &&
-                                            !requiredCoursePlacements.some(c => c.id === pr.predecessorId)
+                                            !recordsById.has(pr.predecessorId) &&
+                                            !placementById.has(pr.predecessorId)
                                           ).map((pr) => (
                                             <button
                                               key={pr.predecessorId}
@@ -3212,7 +3208,7 @@ export default function App() {
                                           <span>
                                             {lowGradePrereqs
                                               .map((pr) => {
-                                                const g = recordsDraft.find((r) => r.courseId === pr.predecessorId)?.grade;
+                                                const g = recordsById.get(pr.predecessorId)?.grade;
                                                 return `${pr.predecessorId} requires min grade ${pr.gradeAsPrinted} for ${id} (recorded: ${g})`;
                                               })
                                               .join("; ")}.
@@ -3228,7 +3224,6 @@ export default function App() {
                               })}
                             </section>
                           );
-                        });
                       })()}
                     </div>
                     {(() => {
@@ -3245,8 +3240,8 @@ export default function App() {
                           </div>
                           <div className="coursework-list">
                             {failedCompulsoryIds.map((id) => {
-                              const record = recordsDraft.find((r) => r.courseId === id);
-                              const cat = programme?.requirements.find((req) => req.courseId === id)?.category;
+                              const record = recordsById.get(id);
+                              const cat = requirementsById.get(id)?.category;
                               return (
                                 <div className="coursework-item-wrap is-failed" key={id}>
                                   <div className="coursework-item">

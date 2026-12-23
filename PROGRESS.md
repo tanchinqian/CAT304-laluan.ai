@@ -1,5 +1,22 @@
 # Project progress
 
+## Semester and course lookups
+
+Lau / `remove-redundant`. App.tsx now indexes catalogue items, study
+terms, requirements and results and groups the selected year by term once.
+The checklist uses the programme's terms. Coursework retains cross-programme
+fallbacks. API item and recommendation lookups reuse maps. Elective membership
+checks can stop at the first match. No schema or shared contract changes.
+
+Against 0ca8c1a, 171 course/programme comparisons and 1,368 term checks
+matched. Seven Chrome flows ran before and after at 1365 and 390 px, including
+keyboard use, semester switching, all 24 programme terms, grades, retakes
+and recommendations. All 14 saved snapshots matched byte for byte. Y3S1
+screenshots had unchanged dimensions with three desktop and two narrow pixels
+differing by at most two channel levels. Disposable files and mocked NLP,
+no live Firebase, PostgreSQL or Gemini. Node 24.23.0 passed 69 tests with
+one HTTP integration skip. Web build and four Python catalogue tests passed.
+
 ## Course classification cleanup
 
 Lau / `remove-redundant`. Moved course selection into shared/course-selection.mjs
