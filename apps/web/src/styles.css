@@ -5430,6 +5430,12 @@ blockquote {
   margin-top: 4px;
   color: var(--muted);
 }
+.learning-planning .planning-totals small.credit-warning {
+  color: #914000;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+}
 .study-capacity-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, .9fr);

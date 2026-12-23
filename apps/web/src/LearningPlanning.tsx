@@ -1,3 +1,4 @@
+import assumptions from '../../../data/usm/2026-27/planning-assumptions.json';
 import { academicGrades, resultForGrade } from '../../../shared/academic-grades.mjs';
 import { useEffect, useRef, useState } from 'react';
 
@@ -65,6 +66,7 @@ export type PlanningState = {
   academicRecords?: AcademicResult[];
   planning?: Planning;
   creditLedger?: {
+    creditWarningThreshold?: number | null;
     earned: number;
     planned: number;
     demoEarned?: number;
@@ -166,6 +168,8 @@ export default function LearningPlanning({
     JSON.stringify(data.planning || { weeks: 14, otherCredits: null, blocks: [], estimates: {}, readyExternal: [] });
   const ledger = data.creditLedger;
   const plannedCredits = ledger && planning.otherCredits != null ? ledger.planned + planning.otherCredits : null;
+  const limit = ledger?.creditWarningThreshold ?? assumptions.creditWarningThreshold;
+  const excess = limit && plannedCredits != null ? plannedCredits - limit : 0;
 
   function estimateRows(rows: typeof loads) {
     return rows.map(row => (
@@ -224,7 +228,16 @@ export default function LearningPlanning({
             </div>
             <div>
               <dt>Total planned credits</dt>
-              <dd>{plannedCredits ?? 'Not set'}</dd>
+              <dd>
+                {plannedCredits ?? 'Not set'}
+                <span role="status">
+                  {excess > 0 && (
+                    <small className="credit-warning">
+                      Your planned workload exceeds Laluan.ai’s suggested semester limit of {limit} credits by {excess} {excess === 1 ? 'credit' : 'credits'}.
+                    </small>
+                  )}
+                </span>
+              </dd>
             </div>
           </dl>
           <div className="study-capacity-layout">

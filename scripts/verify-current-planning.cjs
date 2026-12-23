@@ -585,6 +585,16 @@ async function checkStudyCapacity({ page, nav, session, webUrl }) {
   const estimate = hours.getByRole('spinbutton', { name: /Explore fundamental relational data concepts/ });
   const override = hours.getByRole('spinbutton', { name: /Approaches to software development/ });
   await expect(availability).toContainText('Add a weekly study block');
+  const credits = availability.getByLabel('Other registered credits');
+  const warning = page.locator('.planning-totals .credit-warning');
+  await credits.fill('28');
+  await expect(warning).toContainText('Laluan.ai’s suggested semester limit of 27 credits by 1 credit.');
+  await credits.fill('27');
+  await expect(warning).toBeHidden();
+  await credits.fill('29');
+  await expect(warning).toContainText('Laluan.ai’s suggested semester limit of 27 credits by 2 credits.');
+  await credits.fill('30');
+  await expect(warning).toContainText('Laluan.ai’s suggested semester limit of 27 credits by 3 credits.');
   await expect(page.locator('.learning-planning .planning-totals')).toContainText('1 activity needs an estimate');
   await expect(estimate).toBeVisible();
   await expect(override).toBeHidden();
@@ -610,6 +620,7 @@ async function checkStudyCapacity({ page, nav, session, webUrl }) {
   assert.equal(response.status(), 200, await response.text());
   await openPlan();
   await expect(estimate).toHaveValue('4');
+  await expect(warning).toContainText('Laluan.ai’s suggested semester limit of 27 credits by 3 credits.');
   await expect(availability.getByLabel('End 1', { exact: true })).toHaveValue('21:00');
   await hours.getByText('Adjust default hours (1)', { exact: true }).click();
   await expect(override).toHaveValue('8');

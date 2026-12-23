@@ -143,7 +143,8 @@ function credits(s,catalog) {
   const demoEarned=demo.filter(c=>passed.has(c.id)).reduce((sum,c)=>sum+c.credits,0);
   const demoPlanned=demo.filter(c=>selected.has(c.id)).reduce((sum,c)=>sum+c.credits,0);
   return {
-earned,planned,demoEarned,demoPlanned,categories,otherRegistered: s.planning?.otherCredits??null,totalPlanned: s.planning?.otherCredits==null? null:planned+s.planning.otherCredits,
+    creditWarningThreshold: catalog.planningAssumptions?.creditWarningThreshold ?? null,
+    earned,planned,demoEarned,demoPlanned,categories,otherRegistered: s.planning?.otherCredits??null,totalPlanned: s.planning?.otherCredits==null? null:planned+s.planning.otherCredits,
     unconfirmed: [...new Set([...s.profile.courses,...records.filter(r => r.result === 'unknown' && r.grade).map(r => r.courseId),...Object.keys(s.activities).filter(id=>s.activities[id]==='Completed'&&requirements.some(r=>r.courseId===id))])].filter(id => !records.some(r => r.courseId===id&&['passed','failed','in-progress'].includes(r.result))).length,scope: 'Imported programme courses only; not a graduation audit',loadRuleStatus: 'unverified'
 };
 }
