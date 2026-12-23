@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { createPortal } from "react-dom";
 
 type Session = { day: string; start: string; end: string; course: string };
 type Range = { day: string; anchor: number; end: number };
@@ -22,9 +23,10 @@ const bounds = (range: Range) => ({
   end: time(Math.max(range.anchor, range.end), "50"),
 });
 
-export default function TimetableGrid({ sessions, courseColors, onSelect, onEdit }: {
+export default function TimetableGrid({ sessions, courseColors, onSelect, onEdit, toolbarTarget }: {
   sessions: Session[];
   courseColors?: Record<string, string>;
+  toolbarTarget: HTMLElement | null;
   onSelect: (range: {day: string; start: string; end: string}, anchor?: {x: number; y: number}) => void;
   onEdit: (index: number, anchor?: {x: number; y: number}) => void;
 }) {
@@ -64,6 +66,15 @@ export default function TimetableGrid({ sessions, courseColors, onSelect, onEdit
   };
   useEffect(() => {
     const cancel = () => { drag.current = null; setSelection(committed.current); };
+    const clear = () => {
+      drag.current = null;
+      committed.current = null;
+      setSelection(null);
+    };
+    const outsideCell = (event: PointerEvent) => {
+      const cell = event.target instanceof Element ? event.target.closest(".planning-cell") : null;
+      if (!cell || !grid.current?.contains(cell)) clear();
+    };
     const finish = () => {
       const range = drag.current;
       cancel();
@@ -77,22 +88,24 @@ export default function TimetableGrid({ sessions, courseColors, onSelect, onEdit
         current.current.onSelect(bounds(range), anchorFor(range));
       }
     };
-    const key = (event: KeyboardEvent) => { if (event.key === "Escape") cancel(); };
+    const key = (event: KeyboardEvent) => { if (event.key === "Escape") clear(); };
+    window.addEventListener("pointerdown", outsideCell, true);
     window.addEventListener("pointerup", finish);
     window.addEventListener("pointercancel", cancel);
     window.addEventListener("keydown", key);
-    window.addEventListener("blur", cancel);
+    window.addEventListener("blur", clear);
     return () => {
       window.removeEventListener("pointerup", finish);
+      window.removeEventListener("pointerdown", outsideCell, true);
       window.removeEventListener("pointercancel", cancel);
       window.removeEventListener("keydown", key);
-      window.removeEventListener("blur", cancel);
+      window.removeEventListener("blur", clear);
     };
   }, []);
   return (
     <>
-      <div className="planning-toolbar">
-        <div className="planning-toolbar-actions">
+      {toolbarTarget && createPortal(
+        <div className="timetable-grid-controls">
           <label className="inline-label">
             Show until
             <select
@@ -121,8 +134,8 @@ export default function TimetableGrid({ sessions, courseColors, onSelect, onEdit
               setSwapped(!swapped);
               localStorage.setItem("laluan-timetable-axes", swapped ? "days" : "time");
             }}>Swap axes</button>
-        </div>
-      </div>
+        </div>, toolbarTarget
+      )}
       {error && <p className="inline-warning" role="alert">{error}</p>}
       <div className="planning-scroll">
         <div ref={grid} className={`planning-grid${swapped ? " axes-swapped" : ""}`}

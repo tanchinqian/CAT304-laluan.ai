@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "creditWarningThreshold": 27,
+  "placements": [
+    { "programmeId": "US6481002", "courseId": "CKS121", "year": 1, "semester": 2, "basis": "Assumed CKC121 code variant in SE ideal plan; confirm with school." },
+    { "programmeId": "US6481002", "courseId": "CKS325", "year": 3, "semester": 2, "basis": "Assumed CKC325 Project Management variant in SE ideal plan." },
+    { "programmeId": "US6481003", "courseId": "CKS325", "year": 3, "semester": 2, "basis": "Assumed CKC325 Project Management variant in IC ideal plan." },
+    { "programmeId": "US6481004", "courseId": "CKS325", "year": 3, "semester": 2, "basis": "Assumed CKC325 Project Management variant in CI ideal plan." }
+  ],
+  "suggestedPreparation": {
+    "CIC331": ["CCA202", "CKC213"],
+    "CIC333": ["CKC113", "CKC213"],
+    "CIC334": ["CCA202"],
+    "CIC431": ["CKC314"],
+    "CIC432": ["CKC113"],
+    "CNS341": ["CKC214", "CCA203"],
+    "CNS343": ["CCA201"],
+    "CNS344": ["CCA203"]
+  }
+}

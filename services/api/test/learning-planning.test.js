@@ -29,9 +29,10 @@ test('study capacity rejects overlaps, preserves adjacency and recalculates draf
   s.planning.weeks=1; const changed=P.roadmap(s,[item],catalog); assert.equal(changed.status,'draft'); assert.notEqual(changed.fingerprint,result.fingerprint);
   s.planning.weeks=2; s.timetable=[{ semester: s.semester,day: 'Monday',start: '09:30',end: '10:30' }]; assert.equal(P.roadmap(s,[item],catalog).status,'draft');
 });
-test('source-checked external preparation is separate from relevance and university credits',() => {
+test('external resources do not require student prerequisite confirmation or award university credits',() => {
   const s=base(),item={ id: 'X',kind: 'external',reviewStatus: 'source-checked',prerequisiteText: 'Some Python' };
-  assert.equal(P.eligibility(item,s,catalog).status,'unverified'); s.planning={ readyExternal: ['X'] }; assert.equal(P.eligibility(item,s,catalog).status,'eligible');
+  assert.equal(P.eligibility(item,s,catalog).status,'eligible');
+  assert.equal(P.eligibility({ ...item,reviewStatus: 'unreviewed' },s,catalog).status,'unverified');
   s.activities.X='Completed'; assert.equal(P.credits(s,catalog).earned,0);
 });
 const { applyReviewedRules }=require('../src/academic-rules');

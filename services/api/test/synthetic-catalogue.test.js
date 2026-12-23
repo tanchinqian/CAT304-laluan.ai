@@ -9,6 +9,8 @@ test('synthetic examples stay outside official requirements and credits', () => 
   assert.equal(demos.length, 10);
   assert.equal(new Set(demos.map(c => c.id)).size, 10);
   assert.ok(demos.every(c => c.id.startsWith('SYN-') && c.skills.length === 0 && c.outcomes.length >= 3 && !c.offerings.length));
+  const demoSemesters = new Set(demos.flatMap(c => c.planningEvidence.flatMap(e => e.suggestedSemesters.map(s => s.semester))));
+  assert.deepEqual([...demoSemesters].sort(), [1, 2]);
   assert.ok(D.catalog.programmes.every(p => p.requirements.every(r => !r.courseId.startsWith('SYN-'))));
   const s = D.initial();
   s.profile = { programme: 'US6481003', year: '3', careerId: 'software', courses: ['CCA101', 'SYN-WEB201'] };
@@ -24,7 +26,7 @@ test('synthetic examples stay outside official requirements and credits', () => 
   assert.equal(ledger.planned, 0);
   assert.equal(ledger.demoPlanned, 3);
   assert.equal(P.eligibility(D.itemById('SYN-API301'), s, D.catalog).status, 'unverified');
-  assert.equal(P.eligibility(D.itemById('SYN-ML401'), s, D.catalog).status, 'ineligible');
+  assert.equal(P.eligibility(D.itemById('SYN-ML401'), s, D.catalog).status, 'unverified');
   const next = { ...s.profile, programme: 'US6481002', courses: [] };
   P.switchProgramme(s, next, D.catalog);
   assert.ok(s.academicRecords.some(r => r.courseId === 'SYN-WEB201'));

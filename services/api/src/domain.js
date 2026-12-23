@@ -1,6 +1,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const { findCatalogueCareer } = require("../../../shared/career-titles.mjs");
+const { planningSemester } = require("../../../shared/academic-semester.mjs");
 const catalog = JSON.parse(
   fs.readFileSync(
     process.env.CATALOGUE_PATH || path.join(__dirname, "catalogue.json"),
@@ -8,6 +9,8 @@ const catalog = JSON.parse(
   ),
 );
 const P = require('./learning-planning');
+const { rankRecommendations } = require('./recommendation-ranking');
+const { electiveOrigins, selectableElective, allowedHistory } = require('./course-selection');
 // Keep fixtures addressable for saved history; never reinterpret their completion.
 if (!process.env.CATALOGUE_PATH) {
   require('./academic-rules').applyReviewedRules(catalog, require('../../../data/usm/2026-27/reviewed-rules.json'));
@@ -18,6 +21,35 @@ if (!process.env.CATALOGUE_PATH) {
   for (const course of catalog.courses) {
     course.planningEvidence = inventory.filter(r => r.courseId === course.id).map(r => ({programmeId:r.programmeId,totalSLTHours:r.derivedTotalSLTHours,source:r.workloadSource,suggestedSemesters:r.studyPlanEntries.map(e=>({year:e.suggestedYear,semester:e.suggestedSemester,source:e.source})),prerequisiteStatus:r.prerequisiteStatus,enforceable:false}));
     course.prerequisiteCandidates = prereqCandidates.filter(r => r.successorId === course.id).map(r => ({programmeId:r.programmeId,predecessorId:r.predecessorId,gradeAsPrinted:r.gradeAsPrinted,relationshipAsPrinted:r.relationshipAsPrinted,source:r.source,reviewStatus:r.reviewStatus,enforceable:false}));
+  }
+  const assumptions = require('../../../data/usm/2026-27/planning-assumptions.json');
+  catalog.planningAssumptions = assumptions;
+  for (const placement of assumptions.placements) {
+    const course = catalog.courses.find(c => c.id === placement.courseId);
+    const evidence = course?.planningEvidence.find(e => e.programmeId === placement.programmeId);
+    check(evidence, 'Planning assumption must reference a programme course.');
+    if (!evidence.suggestedSemesters.length) evidence.suggestedSemesters.push({
+      year: placement.year, semester: placement.semester,
+      source: 'Project planning assumption: ' + placement.basis, assumed: true,
+    });
+  }
+  for (const course of catalog.courses) {
+    const preparation = assumptions.suggestedPreparation[course.id];
+    if (preparation) {
+      check(preparation.every(id => catalog.courses.some(c => c.id === id)), 'Unknown suggested preparation.');
+      course.planningPreparation = preparation;
+    }
+    // Share advisory placements for SE field electives with the originating
+    // specialisation. This does not establish a live offering.
+    for (const evidence of course.planningEvidence) {
+      const programme = catalog.programmes.find(p => p.id === evidence.programmeId);
+      const requirement = programme?.requirements.find(r => r.courseId === course.id);
+      if (requirement?.category !== 'field-elective' || evidence.suggestedSemesters.length) continue;
+      const origin = course.planningEvidence.find(e => e.programmeId !== evidence.programmeId && e.suggestedSemesters.length);
+      if (origin) evidence.suggestedSemesters = origin.suggestedSemesters.map(term => ({
+        ...term, assumed: true, source: 'Cross-programme planning assumption based on ' + term.source,
+      }));
+    }
   }
   require('./synthetic-catalogue').addSyntheticCourses(catalog);
 }
@@ -70,10 +102,7 @@ for (const p of catalog.programmes || []) {
 }
 function courseAllowed(id, programme) {
   if (!catalog.programmes?.length) return true;
-  if (catalog.courses.some(course => course.id === id && course.synthetic && course.programmeIds.includes(programme))) return true;
-  return !!catalog.programmes
-    .find((p) => p.id === programme)
-    ?.requirements.some((r) => r.courseId === id);
+  return allowedHistory(catalog, id, programme);
 }
 function reconcileCatalogue(state) {
   if (!catalog.edition || state.catalogueEdition === catalog.edition)
@@ -174,28 +203,31 @@ function coverage(state) {
     date: new Date().toISOString(),
   };
 }
+function acceptedMatches(item, matches = []) {
+  return matches.filter(match => !Object.hasOwn(item.excludedSkillMatches || {}, match.skillId));
+}
 function mappedSkills(item, state) {
   const role = catalog.careers.find(r => r.id === careerIdFor(state.profile));
   if (!role?.source) return item.skills;
-  return unique((state.nlpMappings?.courses[item.id] || []).map(m => m.skillId));
+  return unique(acceptedMatches(item, state.nlpMappings?.courses[item.id]).map(m => m.skillId));
 }
-function conflicts(item, state) {
+function conflicts(item, state, semester = state.semester) {
   if (!item || item.kind !== "course") return [];
   const offerings = (item.offerings || []).filter(
-    (o) => o.semester === state.semester,
+    (o) => o.semester === semester,
   );
   if (!offerings.length)
     return [
       { group: "Unknown", status: "Timetable not checked", overlaps: [] },
     ];
+  const sessions = state.timetable.filter(t => (t.semester || state.semester) === semester);
   return offerings.map((o) => {
-    if (!state.timetable.length || !o.sessions.length)
+    if (!sessions.length || !o.sessions.length)
       return { group: o.group, status: "Timetable not checked", overlaps: [] };
     const overlaps = [];
     for (const s of o.sessions)
-      for (const t of state.timetable)
+      for (const t of sessions)
         if (
-          t.semester === state.semester &&
           s.day === t.day &&
           s.start < t.end &&
           t.start < s.end
@@ -214,14 +246,15 @@ function recommendations(state, { includeInProgress = false } = {}) {
   const a = state.analysis;
   if (!a || a.careerId !== careerIdFor(state.profile)) return [];
   const completed = completedLearning(state);
+  const semester = planningSemester(state.semester, state.profile.currentSemester);
   const retakes = new Set(P.compulsoryRetakeIds(state, catalog));
-  return items
+  const candidates = items
     .filter((x) => !x.archived && !completed.includes(x.id) && !retakes.has(x.id))
     .filter((x) => includeInProgress || P.activityStatus(state, x.id) !== "In Progress")
-    .filter((x) => !P.failedPrerequisiteIds(x, state).length)
     .filter(
       (x) =>
-        x.kind !== "course" || courseAllowed(x.id, state.profile.programme),
+        x.kind !== "course" || x.synthetic && x.programmeIds?.includes(state.profile.programme) ||
+        selectableElective(catalog, x.id, state.profile.programme),
     )
     .map((x) => {
       const skills = mappedSkills(x, state);
@@ -233,15 +266,36 @@ function recommendations(state, { includeInProgress = false } = {}) {
         retake: x.kind === "course" && state.academicRecords?.some(record => record.courseId === x.id && record.result === "failed") === true,
         rank: a.missing.length ? addressed.length / a.missing.length : 0,
         unmet: x.prerequisites.filter((id) => !completed.includes(id)),
-        conflicts: conflicts(x, state),
+        conflicts: conflicts(x, state, semester),
         eligibility: P.eligibility(x, state, catalog),
-        matches: state.nlpMappings?.courses[x.id] || [],
+        preparation: P.preparationSteps(x, state, catalog),
+        matches: acceptedMatches(x, state.nlpMappings?.courses[x.id]),
         recommendationReason: x.kind === 'course' ? 'University option addressing your missing skills.' : 'External alternative for missing skills; university options may have gaps or unverified eligibility. No university credit or equivalence.',
-        category: catalog.programmes?.find(p => p.id === state.profile.programme)?.requirements.find(r => r.courseId === x.id)?.category,
+        category: catalog.programmes?.find(p => p.id === state.profile.programme)?.requirements.find(r => r.courseId === x.id)?.category ||
+          (electiveOrigins(catalog, x.id).length ? 'field-elective' : undefined),
+        crossProgramme: x.kind === 'course' && !x.synthetic && !catalog.programmes?.find(p => p.id === state.profile.programme)?.requirements.some(r => r.courseId === x.id),
       };
-    })
-    .filter((x) => x.addressed.length)
-    .sort((a, b) => (a.kind === 'course' ? 0 : 1) - (b.kind === 'course' ? 0 : 1) || (a.kind === 'external' ? (a.cost === 'free' ? 0 : 1) - (b.cost === 'free' ? 0 : 1) : 0) || b.rank - a.rank || a.id.localeCompare(b.id));
+    });
+  // Surface missing elective preparation even when it has no direct skill match.
+  // Compulsory courses remain in the academic profile and timetable workflow.
+  const targets = candidates.filter(x => x.addressed.length);
+  const supporting = new Map();
+  const visit = (target, visited = new Set()) => {
+    if (visited.has(target.id)) return;
+    visited.add(target.id);
+    for (const step of target.preparation) {
+      const option = candidates.find(x => x.id === step.id);
+      if (!option || option.eligibility.status === 'ineligible') continue;
+      const names = supporting.get(option.id) || new Set();
+      names.add(target.name);
+      supporting.set(option.id, names);
+      visit(option, visited);
+    }
+  };
+  targets.forEach(x => visit(x));
+    return rankRecommendations(candidates
+    .filter(x => (x.addressed.length || supporting.has(x.id)) && !P.failedPrerequisiteIds(x, state).length)
+      .map(x => ({ ...x, supports: [...(supporting.get(x.id) || [])] })));
 }
 function validateProfile(p, previousProfile) {
   check(
@@ -263,6 +317,9 @@ function validateProfile(p, previousProfile) {
     ["1", "2", "3", "4"].includes(p.year),
     "Choose a valid year.",
   );
+  const currentSemester = p.currentSemester ?? previousProfile?.currentSemester;
+  check(currentSemester === undefined || ["1", "2"].includes(currentSemester),
+    "Choose Semester 1 or Semester 2.");
   check(
     p.careerId === "" || catalog.careers.some((x) => x.id === p.careerId),
     "Choose an available career.",
@@ -297,6 +354,7 @@ function validateProfile(p, previousProfile) {
     ...(courseYears === undefined ? {} : { courseYears }),
     programme: p.programme.trim(),
     year: p.year,
+    ...(currentSemester === undefined ? {} : { currentSemester }),
     careerId: titleSupplied ? career?.id || "" : p.careerId,
     courses: unique(p.courses),
     ...(titleSupplied ? { careerTitle: career?.name || p.careerTitle.normalize("NFKC").trim().replace(/\s+/g, " ") } : {}),
@@ -378,7 +436,7 @@ function validatePlan(plan, state, eligible = recommendations(state, { includeIn
     );
     const item = eligible.find((x) => x.id === p.id);
     check(
-      item && item.addressed.length > 0 && item.eligibility.status !== 'ineligible',
+      item && (item.addressed.length > 0 || item.supports?.length > 0) && item.eligibility.status !== 'ineligible',
       "Plan contains an ineligible activity or unsupported skill mapping.",
     );
     check(
@@ -477,6 +535,7 @@ module.exports = {
   initial,
   coverage,
   recommendations,
+  acceptedMatches,
   conflicts,
   validateProfile,
   validateGoal,

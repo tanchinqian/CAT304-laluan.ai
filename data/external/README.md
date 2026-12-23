@@ -87,3 +87,46 @@ full lessons are copied. No quizzes or hand-assigned skill mappings were added.
 Learning content is free; no university credit, accreditation equivalence or
 proficiency claim is implied. Actual career relevance still depends on the NLP
 matches. Restart the API and rerun Analysis to refresh existing recommendations.
+
+## Additional coverage
+
+The catalogue includes source-checked Microsoft Learn, Google for Developers
+and OpenLearn resources covering testing, APIs, CI/CD, cloud infrastructure,
+data engineering, machine learning, statistics and software design. OpenLearn
+entries include [computer systems](https://www.open.edu/openlearn/digital-computing/an-introduction-computers-and-computer-systems),
+[digital forensics](https://www.open.edu/openlearn/science-maths-technology/digital-forensics),
+[software development approaches](https://www.open.edu/openlearn/science-maths-technology/approaches-software-development)
+and [enterprise software development](https://www.open.edu/openlearn/digital-computing/software-development-enterprise-systems/content-section-0).
+Microsoft's [platform architecture module](https://learn.microsoft.com/en-us/training/modules/design-secure-scalable-platform-architectures/)
+is also indexed. Each record links to its source and retains its stable ID.
+Training access does not imply free cloud services, subscriptions or certification.
+
+Further sources include [MIT algorithms](https://www.ocw.mit.edu/courses/6-006-introduction-to-algorithms-spring-2020/),
+[MIT computer graphics](https://ocw.mit.edu/courses/6-837-computer-graphics-fall-2012/),
+[.NET MAUI](https://learn.microsoft.com/en-us/training/paths/build-apps-with-dotnet-maui/),
+[solution architecture](https://learn.microsoft.com/en-us/training/paths/become-solution-architect/)
+and [vector storage](https://learn.microsoft.com/en-us/training/modules/implement-vector-storage-azure-managed-redis/).
+MIT entries link to open course
+materials and do not provide MIT course credit. Provider prerequisites remain
+informational for external learning.
+
+## Additional design and embedded learning
+
+The active catalogue contains 65 resources. Sources include
+[web application architecture](https://www.open.edu/openlearn/science-maths-technology/an-introduction-web-applications-architecture/content-section-0),
+[systems engineering](https://www.open.edu/openlearn/science-maths-technology/systems-engineering-challenging-complexity/content-section-0),
+and Arm's [micro:bit](https://www.edx.org/learn/embedded-systems/arm-education-embedded-systems-essentials-with-arm-getting-started) and
+[hardware](https://www.edx.org/learn/embedded-systems/arm-education-embedded-systems-essentials-with-arm-get-practical-with-hardware) courses.
+Arm audit access can vary. Hardware and certificates may cost extra.
+Microsoft Learn additions cover deployment architecture, SQL, database design
+and user experience. Provider pages describe the learning objectives.
+
+Additional alternatives include [MIT computer system engineering](https://www.ocw.mit.edu/courses/6-033-computer-system-engineering-spring-2018/),
+[Penn State statistics notes](https://online.stat.psu.edu/stat200/),
+[MSTest](https://learn.microsoft.com/en-us/dotnet/core/testing/unit-testing-csharp-with-mstest),
+[Power BI reporting](https://learn.microsoft.com/en-us/training/paths/visualize-data-power-bi/),
+[Agile Essentials](https://agilealliance.org/agile-essentials/),
+[Android Basics with Compose](https://developer.android.com/courses/android-basics-compose/course)
+and [Microsoft cybersecurity fundamentals](https://learn.microsoft.com/en-us/training/modules/transition-prepare-fundamentals-level-security-compliance-identity/).
+The micro:bit course retains its embedded-systems match. The reviewed false
+match to software systems analysis and design is excluded from coverage.

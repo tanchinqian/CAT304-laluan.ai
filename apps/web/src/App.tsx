@@ -4,8 +4,10 @@ import LearningPlanTracks from "./LearningPlanTracks";
 import LearningPlanning, { CompletedActivities, type AcademicResult, type PlanningState, GRADES_DESC, encodeGradeStatus, decodeGradeStatus, durationHours, slotsOverlap } from "./LearningPlanning";
 import TimetableCourseChecklist from "./TimetableCourseChecklist";
 import TimetableGrid from "./TimetableGrid";
+import TimetableCoursePicker from "./TimetableCoursePicker";
 import CareerPicker from "./CareerPicker";
 import RelatedProfiles, { type RelatedResult } from "./RelatedProfiles";
+import { planningSemester } from "../../../shared/academic-semester.mjs";
 import { normalizeCareerTitle } from "../../../shared/career-titles.mjs";
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import {
@@ -55,6 +57,8 @@ type Item = {
   cost?: string;
   eligibility?: {status:string;reasons:string[]};
   recommendationReason?: string;
+  preparation?: { id: string; name: string; status: string; basis: string; minimumGrade?: string }[];
+  supports?: string[];
   category?: string;
   prerequisiteStatus?: string;
   durationHours?: number|null;
@@ -82,6 +86,7 @@ type Catalogue = {
 type Profile = {
   programme: string;
   year: string;
+  currentSemester?: "1" | "2";
   careerId: string;
   careerTitle?: string;
   comparisonCareerId?: string;
@@ -285,7 +290,8 @@ function dateLabel(value?: string, withTime = false) {
 function normaliseProfile(p: Profile, c: Catalogue | null): Profile {
   return {
     programme: p.programme,
-    year: p.year,
+    year: p.programme || p.currentSemester ? p.year : "",
+    currentSemester: p.currentSemester,
     careerId: p.careerId,
     comparisonCareerId: p.comparisonCareerId,
     careerTitle:
@@ -298,6 +304,7 @@ function profileInputs(profile: Profile) {
   return {
     programme: profile.programme,
     year: profile.year,
+    currentSemester: profile.currentSemester ?? "",
     careerId: profile.careerId,
     comparisonCareerId: profile.comparisonCareerId ?? "",
     careerTitle: profile.careerTitle ?? "",
@@ -314,7 +321,7 @@ export default function App() {
   const [state, setState] = useState<Workspace | null>(null);
   const [profile, setProfile] = useState<Profile>({
     programme: "",
-    year: "1",
+    year: "",
     careerId: "",
     careerTitle: "",
     courses: [],
@@ -324,9 +331,34 @@ export default function App() {
   const [learningDirty,setLearningDirty]=useState<Record<string,boolean>>({});
   const reportLearningDirty=useCallback((section:string,changed:boolean)=>setLearningDirty(previous=>previous[section]===changed?previous:{...previous,[section]:changed}),[]);
   const [confirmation,setConfirmation]=useState<{title:string;message:string;confirmLabel:string;run:()=>void}|null>(null);
+  function discardUnsavedChanges() {
+    if (state) {
+      setRecordsDraft([...(state.academicRecords || [])]);
+      setProfile(normaliseProfile(state.profile, catalog));
+      setSessions([...state.timetable]);
+      setSemester(state.semester);
+    } else {
+      setRecordsDraft([]);
+    }
+    setSessionFormOpen(false);
+    setEditingSession(null);
+    setSessionError("");
+    setEditingCoursework(false);
+    setGradeValidationAttempted(false);
+    setLearningDirty({});
+  }
   function setTab(next:string){
     if(next!==tab&&Object.values(learningDirty).some(Boolean)){
-      setConfirmation({title:'Discard unsaved changes?',message:'Your academic-result or study-availability edits have not been saved.',confirmLabel:'Discard changes',run:()=>{setRecordsDraft(state?.academicRecords || []);setLearningDirty({});setTabState(next);}});return;
+      setConfirmation({
+        title:'Discard unsaved changes?',
+        message:'Your unsaved academic profile, grade, timetable or study-availability edits have not been saved.',
+        confirmLabel:'Discard changes',
+        run:()=>{
+          discardUnsavedChanges();
+          setTabState(next);
+        },
+      });
+      return;
     }
     setTabState(next);
   }
@@ -334,6 +366,8 @@ export default function App() {
   const [skillFilter, setSkillFilter] = useState<"all" | "missing" | "covered">("all");
   const [recTab, setRecTab] = useState<"all" | "courses" | "selected">("all");
   const [recordsDraft, setRecordsDraft] = useState<AcademicResult[]>([]);
+  const [editingCoursework, setEditingCoursework] = useState(false);
+  const [gradeValidationAttempted, setGradeValidationAttempted] = useState(false);
   const [search, setSearch] = useState("");
   const [user, setUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(!firebaseAuth);
@@ -367,8 +401,8 @@ export default function App() {
   const [timetableView, setTimetableView] = useState<"week" | "list">(() =>
     window.matchMedia("(max-width: 760px)").matches ? "list" : "week",
   );
+  const [gridToolbarTarget, setGridToolbarTarget] = useState<HTMLDivElement | null>(null);
   const [resourceSearch, setResourceSearch] = useState("");
-  const [includeSynthetic, setIncludeSynthetic] = useState(false);
   const [resourceType, setResourceType] = useState("all");
   const [resourceSkill, setResourceSkill] = useState("");
   const [resourceSchedule, setResourceSchedule] = useState("all");
@@ -379,6 +413,7 @@ export default function App() {
   const picker = useRef<HTMLDetailsElement>(null);
   const sessionCourse = useRef<HTMLInputElement>(null);
   const sessionAdd = useRef<HTMLButtonElement>(null);
+  const sessionEditor = useRef<HTMLElement>(null);
   const identityEpoch = useRef(0);
   const loadSequence = useRef(0);
   const thisWeek = weekStart();
@@ -399,10 +434,25 @@ export default function App() {
   useEffect(() => {
     heading.current?.focus({ preventScroll: true });
     setSessionError("");
+    setEditingCoursework(false);
+    setGradeValidationAttempted(false);
   }, [tab]);
   useEffect(() => {
     if (sessionFormOpen && tab === tabs[1]) sessionCourse.current?.focus({preventScroll: true});
   }, [sessionFormOpen, tab]);
+  useEffect(() => {
+    if (!sessionFormOpen) return;
+    function dismissOutside(event: PointerEvent) {
+      const target = event.target;
+      if (!(target instanceof Node) || sessionEditor.current?.contains(target) ||
+          sessionAdd.current?.contains(target)) return;
+      setSessionFormOpen(false);
+      setEditingSession(null);
+      setSessionError("");
+    }
+    document.addEventListener("pointerdown", dismissOutside, true);
+    return () => document.removeEventListener("pointerdown", dismissOutside, true);
+  }, [sessionFormOpen]);
   function openTimetable() {
     setTab(tabs[1]);
     window.setTimeout(() => {
@@ -476,6 +526,10 @@ export default function App() {
     if (path === "/api/profile/reset") { setSearch(""); setPickerYear("1"); closeSession(); setEntry(blankSession()); setCourseColors({}); try { for (const key of ["laluan-timetable-colors", "laluan-timetable-axes", "laluan-timetable-end-hour"]) localStorage.removeItem(key); } catch {} setProfileResetVersion(version => version + 1); }
     if (path === "load" || path === "/api/profile/reset" || path === "/api/academic-records" || path === "/api/profile" || path === "/api/career/comparison" || (path === "/api/career/retrieve" && ["source_checked", "matched_catalogue"].includes(s.careerRetrievalOutcome || "")))
       setProfile(normaliseProfile(s.profile, c));
+    if (path === "/api/profile" || path === "/api/profile/reset") {
+      setEditingCoursework(false);
+      setGradeValidationAttempted(false);
+    }
     if (
       path === "load" ||
       ["/api/activities", "/api/activity", "/api/plan", "/api/profile/reset"].includes(path)
@@ -588,13 +642,26 @@ export default function App() {
       if (path === "/api/profile") {
         const b = body as { profile?: Profile };
         const p = b.profile;
+        const defaultCurrent = currentRequiredIds.split(",").filter(id => id &&
+          !recordsDraft.some(r => r.courseId === id) && !profile.courses.includes(id));
+        const profileRecords = [...recordsDraft, ...defaultCurrent.map(courseId => ({
+          courseId, result: "in-progress" as const, grade: null, semester: null,
+        }))];
+        const profileRecordsDirty = recordsDirty || defaultCurrent.length > 0;
         const sameProgramme = Boolean(
           p && state.profile.programme && p.programme === state.profile.programme,
         );
         const filterRecords = (programmeId: string) => {
           const reqs = catalog?.programmes?.find((prog) => prog.id === programmeId)?.requirements;
-          return recordsDraft.filter(
-            (r) => !reqs || reqs.some((req) => req.courseId === r.courseId),
+          return profileRecords.filter(
+            (r) =>
+              !reqs ||
+              reqs.some((req) => req.courseId === r.courseId) ||
+              catalog?.programmes?.some(prog => prog.requirements.some(req =>
+                req.courseId === r.courseId && ["field-elective", "specialisation"].includes(req.category))) ||
+              catalog?.courses.some(
+                (c) => c.id === r.courseId && c.synthetic && c.programmeIds?.includes(programmeId),
+              ),
           );
         };
         const cleanedProfileFor = (prof: Profile, recs: AcademicResult[]) => {
@@ -604,8 +671,17 @@ export default function App() {
               .map((r) => r.courseId),
           );
           const newlyPassed = recs
-            .filter((r) => r.result === "passed" && !state.profile.courses.includes(r.courseId) &&
-              !state.academicRecords?.some(previous => previous.courseId === r.courseId && previous.result === r.result && previous.grade === r.grade))
+            .filter(
+              (r) =>
+                r.result === "passed" &&
+                (state.profile.courses.includes(r.courseId) ||
+                  !state.academicRecords?.some(
+                    (previous) =>
+                      previous.courseId === r.courseId &&
+                      previous.result === r.result &&
+                      (previous.grade || null) === (r.grade || null),
+                  )),
+            )
             .map((r) => r.courseId);
           const cleanedCourses = [
             ...new Set([
@@ -613,21 +689,39 @@ export default function App() {
               ...newlyPassed,
             ]),
           ];
-          const cleanedYears = prof.courseYears
-            ? Object.fromEntries(
-                Object.entries(prof.courseYears).filter(([id]) => cleanedCourses.includes(id)),
-              )
-            : undefined;
+          const maxYear = Number(prof.year) || 1;
+          const baseYears: Record<string, string> = { ...(prof.courseYears || {}) };
+          for (const id of newlyPassed) {
+            if (!baseYears[id]) {
+              const inferred = Math.min(courseCodeYear(id) || maxYear, maxYear);
+              baseYears[id] = String(Math.max(1, inferred));
+            }
+          }
+          const cleanedYears =
+            prof.courseYears !== undefined || newlyPassed.length > 0
+              ? Object.fromEntries(
+                  Object.entries(baseYears).filter(([id]) => cleanedCourses.includes(id)),
+                )
+              : undefined;
           return {
             ...prof,
             courses: cleanedCourses,
             ...(cleanedYears === undefined ? {} : { courseYears: cleanedYears }),
           };
         };
-        if (recordsDirty && sameProgramme && p) {
+        if (profileRecordsDirty && sameProgramme && p) {
           const validRecords = filterRecords(p.programme);
+          const cleaned = cleanedProfileFor(p, validRecords);
           next = await request("/api/academic-records", "PUT", {
             records: validRecords,
+            ...(!profileDirty
+              ? {
+                  selection: {
+                    courses: cleaned.courses,
+                    ...(cleaned.courseYears === undefined ? {} : { courseYears: cleaned.courseYears }),
+                  },
+                }
+              : {}),
             analyze: false,
             revision,
           });
@@ -637,21 +731,21 @@ export default function App() {
             setState(next);
             next = await request("/api/profile", "PUT", {
               ...body,
-              profile: cleanedProfileFor(p, validRecords),
+              profile: cleaned,
               analyze: false,
               revision,
             });
             if (epoch !== identityEpoch.current) return;
           }
         } else {
-          const targetRecords = p && recordsDirty ? filterRecords(p.programme) : [];
+          const targetRecords = p ? filterRecords(p.programme) : [];
           const profilePayload =
-            p && recordsDirty
+            p
               ? { ...body, profile: cleanedProfileFor(p, targetRecords), analyze: false, revision }
               : { ...body, analyze: false, revision };
           next = await request(path, method, profilePayload);
           if (epoch !== identityEpoch.current) return;
-          if (recordsDirty) {
+          if (profileRecordsDirty) {
             setState(next);
             const validRecords = filterRecords(next.profile.programme);
             next = await request("/api/academic-records", "PUT", {
@@ -770,10 +864,24 @@ export default function App() {
   const programme = catalog?.programmes?.find(
     (p) => p.id === profile.programme,
   );
+  const requiredCourses = (programme?.requirements || [])
+    .filter(r => ["core", "specialisation"].includes(r.category));
+  const requiredCoursePlacements = requiredCourses
+    .flatMap(r => {
+      const course = catalog?.courses.find(c => c.id === r.courseId);
+      const terms = course?.planningEvidence?.find(e => e.programmeId === profile.programme)?.suggestedSemesters || [];
+      const term = terms.length === 1 ? terms[0] : null;
+      if (!term || !profile.currentSemester) return [];
+      const position = term.year * 2 + term.semester;
+      const current = Number(profile.year) * 2 + Number(profile.currentSemester);
+      return position <= current ? [{ id: r.courseId, year: String(term.year), semester: String(term.semester), current: position === current }] : [];
+    });
+  const currentRequiredIds = requiredCoursePlacements.filter(c => c.current).map(c => c.id).join(",");
   const savedProgramme = catalog?.programmes?.find(
     (p) => p.id === state?.profile.programme,
   );
   const [pickerYear, setPickerYear] = useState("1");
+  const [pickerSemester, setPickerSemester] = useState<"all" | "1" | "2">("all");
   const studyYears = ["1", "2", "3", "4"].slice(0, Number(profile.year));
   const selectedYear = studyYears.includes(pickerYear) ? pickerYear : profile.year;
   function courseCodeYear(courseId: string): number | null {
@@ -787,45 +895,85 @@ export default function App() {
       courseYears: Object.fromEntries(Object.entries(years).filter(([id]) => courses.includes(id))),
     };
   }
-  const selectedYearNum = Number(selectedYear);
-  const failedPrevCompulsoryIds = new Set(
-    recordsDraft
-      .filter((r) => {
-        if (r.result !== "failed") return false;
-        const cat = programme?.requirements.find((req) => req.courseId === r.courseId)?.category;
-        if (cat !== "core" && cat !== "specialisation") return false;
-        const codeYear = courseCodeYear(r.courseId);
-        const recordedYear = Number(profile.courseYears?.[r.courseId] || 0);
-        const effectiveYear = recordedYear || codeYear || 0;
-        return effectiveYear > 0 && effectiveYear < selectedYearNum;
+  function studyTerms(id: string) {
+    const evidence = item(id)?.planningEvidence || [];
+    // For a cross-programme option use its originating plan only when unambiguous.
+    const own = evidence.find(e => e.programmeId === profile.programme);
+    return own?.suggestedSemesters ?? evidence.flatMap(e => e.suggestedSemesters);
+  }
+  const yearOf = (id: string) => {
+    const savedYear = profile.courseYears?.[id];
+    if (savedYear) return savedYear;
+    const requiredYear = requiredCoursePlacements.find(c => c.id === id)?.year;
+    if (requiredYear) return requiredYear;
+    const years = new Set(studyTerms(id).map(s => String(s.year)));
+    if (years.size === 1) return [...years][0];
+    const codeYear = courseCodeYear(id);
+    return codeYear ? String(codeYear) : recordsDraft.some(r => r.courseId === id) ? profile.year : "";
+  };
+  const semesterOf = (id: string, year: string) => {
+    const recorded = recordsDraft.find(r => r.courseId === id)?.semester?.match(/-([12])$/)?.[1];
+    if (recorded) return recorded;
+    const terms = new Set(studyTerms(id).filter(s => String(s.year) === year).map(s => String(s.semester)));
+    return terms.size === 1 ? [...terms][0] : "";
+  };
+  const missingPreviousGradeIdsList = (() => {
+    if (!profile.currentSemester) return [] as string[];
+    const ids = new Set([
+      ...requiredCoursePlacements.map((c) => c.id),
+      ...profile.courses,
+      ...recordsDraft.map((r) => r.courseId),
+    ]);
+    return [...ids]
+      .filter((id) => {
+        if (recordsDraft.some((r) => r.courseId === id && (Boolean(r.grade) || r.result === "failed"))) return false;
+        const required = requiredCoursePlacements.find((c) => c.id === id);
+        if (required) return !required.current;
+        const year = yearOf(id);
+        const term = semesterOf(id, year);
+        return (
+          !!year &&
+          (Number(year) < Number(profile.year) ||
+            (year === profile.year && term === "1" && profile.currentSemester === "2"))
+        );
       })
-      .map((r) => r.courseId),
-  );
+      .sort((a, b) => {
+        const ya = yearOf(a) || "9";
+        const yb = yearOf(b) || "9";
+        if (ya !== yb) return ya.localeCompare(yb);
+        const sa = semesterOf(a, ya) || "9";
+        const sb = semesterOf(b, yb) || "9";
+        if (sa !== sb) return sa.localeCompare(sb);
+        return a.localeCompare(b);
+      });
+  })();
+  const missingPreviousGradeIds = new Set(missingPreviousGradeIdsList);
+  const selectedYearNum = Number(selectedYear);
   const courseOptions = (catalog?.courses || [])
-    .filter(x => !x.synthetic || includeSynthetic || profile.courses.includes(x.id))
-    .filter(
-      (x) =>
-        !catalog?.programmes?.length ||
-        x.programmeIds?.includes(profile.programme),
-    )
+    .filter(x => {
+      if (!catalog?.programmes?.length) return true;
+      if (x.synthetic) return x.programmeIds?.includes(profile.programme);
+      if (requiredCourses.some(r => r.courseId === x.id)) return false;
+      return catalog.programmes.some(p => p.requirements.some(r =>
+        r.courseId === x.id && ["field-elective", "specialisation"].includes(r.category)));
+    })
     .filter((x) => {
       if (x.synthetic) return x.planningEvidence?.some(e => e.programmeId === profile.programme &&
-        e.suggestedSemesters.some(s => s.year === selectedYearNum)) || failedPrevCompulsoryIds.has(x.id);
+        e.suggestedSemesters.some(s => s.year === selectedYearNum));
       const codeYear = courseCodeYear(x.id);
       if (codeYear === null) return true;
       const category = programme?.requirements.find((r) => r.courseId === x.id)?.category;
       const isElectiveInUpperYear =
         category === "field-elective" && (selectedYearNum === 3 || selectedYearNum === 4);
-      return codeYear === selectedYearNum || isElectiveInUpperYear || failedPrevCompulsoryIds.has(x.id);
+      return codeYear === selectedYearNum || isElectiveInUpperYear;
     })
+    .filter((x) =>
+      pickerSemester === "all" || semesterOf(x.id, selectedYear) === pickerSemester
+    )
     .filter((x) =>
       `${x.id} ${x.name}`.toLowerCase().includes(search.trim().toLowerCase()),
     )
-    .sort((a, b) => {
-      const aRetake = failedPrevCompulsoryIds.has(a.id) ? 0 : 1;
-      const bRetake = failedPrevCompulsoryIds.has(b.id) ? 0 : 1;
-      return aRetake - bRetake;
-    });
+    .sort((a, b) => a.id.localeCompare(b.id));
   const a = state?.analysis;
   const analysisFeedback = (() => {
     const profileAction = (title: string, message: string, label = "Review academic profile") => ({title,message,label,run:false});
@@ -858,9 +1006,18 @@ export default function App() {
   })();
   const history =
     state?.snapshots.filter((x) => x.careerId === effectiveCareerId) || [];
-  const reviewCourses = (state?.profile.courses || [])
+  const activeAcademicRecordIds = (state?.academicRecords || [])
+    .filter((record) => record.result === "in-progress")
+    .map((record) => record.courseId);
+  const ongoingCourseIds = new Set(activeAcademicRecordIds);
+  const reviewCourses = [...new Set([
+    ...(state?.profile.courses || []),
+    ...activeAcademicRecordIds,
+  ])]
     .map(item)
     .filter((course): course is Item => !!course);
+  const reviewCourseLabel = (course: Item) =>
+    `${course.id} — ${course.name}${ongoingCourseIds.has(course.id) ? " (In progress)" : ""}`;
   const reviewCourse =
     reviewCourses.find((course) => course.id === reviewCourseId) ||
     reviewCourses[0];
@@ -870,9 +1027,20 @@ export default function App() {
   const activeIds = Object.keys(state?.activities || {}).filter(
     (id) => state?.activities[id] !== "Completed",
   );
-  const timetableYearCourses = new Set((catalog?.courses || []).filter(course =>
-    course.planningEvidence?.some(evidence => evidence.programmeId === state?.profile.programme &&
-      evidence.suggestedSemesters.some(entry => String(entry.year) === state?.profile.year))).map(course => course.id));
+  const activeSemesterTerm = profile.currentSemester ??
+    (/-([12])$/.exec(state?.semester || "")?.[1] as "1" | "2" | undefined);
+  const timetableYearCourses = (catalog?.courses || []).filter(course =>
+    course.planningEvidence?.some(evidence => evidence.programmeId === profile.programme &&
+      evidence.suggestedSemesters.some(entry =>
+        String(entry.year) === profile.year && String(entry.semester) === activeSemesterTerm,
+      )),
+  );
+  const unspecifiedCourses = (catalog?.courses || []).filter(course =>
+    !course.synthetic &&
+    programme?.requirements.some(r => r.courseId === course.id) &&
+    !course.planningEvidence?.some(e => e.programmeId === profile.programme &&
+      e.suggestedSemesters.some(s => [1, 2].includes(s.semester))) &&
+    !(state?.completedCourseIds || state?.profile.courses || []).includes(course.id));
   const nextId =
     activeIds.find((id) => state?.activities[id] === "In Progress") ||
     activeIds[0];
@@ -882,6 +1050,7 @@ export default function App() {
   const courseChecks = (state?.recommendations || []).filter(
     (x) => x.kind === "course",
   );
+  const activePlanningSemester = state ? planningSemester(state.semester, state.profile.currentSemester) : semester;
   const conflictingCourses = courseChecks.filter((x) =>
     x.conflicts?.some((c) => c.overlaps.length),
   );
@@ -929,7 +1098,7 @@ export default function App() {
   ).length;
   const goal =
     state?.weeklyGoal?.weekStart === thisWeek ? state.weeklyGoal : null;
-  const recommendations = (state?.recommendations || []).filter(x => !x.synthetic || includeSynthetic || selected.includes(x.id)).filter(
+  const recommendations = (state?.recommendations || []).filter(
     (x) =>
       `${x.id} ${x.name} ${x.provider || ""}`
         .toLowerCase()
@@ -945,18 +1114,9 @@ export default function App() {
             : x.kind === "course" &&
             x.conflicts?.some((c) => c.status === "No conflict detected"))),
   );
-  const syntheticToggle = catalog?.courses.some(x => x.synthetic) && (
-    <label className="check-row synthetic-toggle">
-      <input type="checkbox" checked={includeSynthetic} onChange={event => setIncludeSynthetic(event.target.checked)} />
-      Include synthetic demo courses
-    </label>
-  );
   const planIds = state?.activitySummary?.ids || Object.keys(state?.activities || {});
   const planCompleted=state?.activitySummary?.completed ?? planIds.filter(id=>state?.activities[id]==='Completed').length;
   const completedPlanCourses = new Set(state?.completedCourseIds || state?.profile.courses || []);
-  const activeAcademicRecordIds = (state?.academicRecords || [])
-    .filter((r) => r.result === "in-progress")
-    .map((r) => r.courseId);
   const trackItems = [
     ...new Set([
       ...planIds,
@@ -998,7 +1158,7 @@ export default function App() {
       : state?.planStatus === "Local preview (not Gemini)"
         ? "Local preview"
         : state?.planStatus || "Not generated";
-  function warnings(checks: Conflict[] = []) {
+  function warnings(checks: Conflict[] = [], checkSemester = activePlanningSemester) {
     return checks.map((c, i) => (
       <div
         className={`schedule-status ${c.overlaps.length ? "is-conflict" : c.status === "Timetable not checked" ? "is-unknown" : "is-clear"}`}
@@ -1015,7 +1175,7 @@ export default function App() {
         />
         <div>
           <strong>
-            {state?.semester} · Group {c.group}: {c.status}
+            {checkSemester} · Group {c.group}: {c.status}
           </strong>
           {c.overlaps.map((text) => (
             <p key={text}>{text}</p>
@@ -1026,11 +1186,10 @@ export default function App() {
   }
   function details(x: Item) {
     return (
-      <details className="resource-details">
-        <summary>View details — {x.name}</summary>
+      <details className="resource-details" open>
+        <summary>Details — {x.name}</summary>
         <div className="detail-body">
           <p>{x.description}</p>
-          {x.prerequisiteText && <p>Provider preparation: {x.prerequisiteText}</p>}
           {!!x.matches?.length && <details><summary>Why this learning matched</summary>{x.matches.map((m,i)=><div key={i}><strong>{skill(m.skillId)} · {m.method === 'phrase' ? 'Phrase match' : 'Semantic match'}</strong><blockquote>{m.evidence}</blockquote></div>)}</details>}
           <dl className="metadata">
             <div>
@@ -1039,7 +1198,7 @@ export default function App() {
                 {x.skills.map(skill).join(", ") || "Awaiting reviewed mappings"}
               </dd>
             </div>
-            <div>
+            {x.kind !== "external" && <div>
               <dt>Prerequisites</dt>
               <dd>
                 {x.prerequisiteStatus === "Not transcribed"
@@ -1048,7 +1207,7 @@ export default function App() {
                     .map((id) => item(id)?.name || id)
                     .join(", ") || "None listed"}
               </dd>
-            </div>
+            </div>}
           </dl>
           {!!x.unmet?.length && (
             <p className="inline-warning">
@@ -1059,16 +1218,6 @@ export default function App() {
             <blockquote key={i}>{outcome}</blockquote>
           ))}
           <p className="source">Source: {x.source}</p>
-          {x.url && (
-            <a
-              className="resource-link"
-              href={x.url}
-              target="_blank"
-              rel="noreferrer"
-            >
-              Open {x.provider} resource <Icon name="arrow" />
-            </a>
-          )}
         </div>
       </details>
     );
@@ -1077,7 +1226,7 @@ export default function App() {
     setSessionFormOpen(false);
     setEditingSession(null);
     setSessionError("");
-    sessionAdd.current?.focus();
+    sessionAdd.current?.focus({ preventScroll: true });
   }
   function openSession(index: number | null = null, anchor?: {x: number; y: number}) {
     const host = document.getElementById("semester-timetable")?.getBoundingClientRect();
@@ -1131,7 +1280,6 @@ export default function App() {
   const canonicalRecords = (rows: AcademicResult[] = []) =>
     JSON.stringify(
       [...rows]
-        .filter((r) => r.result !== "unknown" || r.grade || r.semester)
         .map((r) => ({
           courseId: r.courseId,
           result: r.result,
@@ -1149,11 +1297,35 @@ export default function App() {
     reportLearningDirty("records", recordsDirty);
     return () => reportLearningDirty("records", false);
   }, [recordsDirty, reportLearningDirty]);
+  useEffect(() => {
+    reportLearningDirty("profile", profileDirty);
+    return () => reportLearningDirty("profile", false);
+  }, [profileDirty, reportLearningDirty]);
+  useEffect(() => {
+    reportLearningDirty("timetable", timetableDirty);
+    return () => reportLearningDirty("timetable", false);
+  }, [timetableDirty, reportLearningDirty]);
   function updateCourseRecord(courseId: string, patch: Partial<AcademicResult>) {
     setRecordsDraft((previous) => {
       const existing = previous.find((r) => r.courseId === courseId) || { courseId, result: "unknown", grade: null, semester: null };
       return [...previous.filter((r) => r.courseId !== courseId), { ...existing, ...patch }];
     });
+    if (patch.result === "passed") {
+      const inferredYear = yearOf(courseId);
+      setProfile((prev) => {
+        if (prev.courses.includes(courseId)) return prev;
+        const nextCourses = [...prev.courses, courseId];
+        const nextYears =
+          inferredYear || prev.courseYears?.[courseId]
+            ? prev.courseYears
+            : { ...(prev.courseYears || {}), [courseId]: selectedYear };
+        return {
+          ...prev,
+          courses: nextCourses,
+          ...(nextYears === undefined ? {} : { courseYears: nextYears }),
+        };
+      });
+    }
   }
   const totalClassHours = sessions.reduce((sum, s) => sum + durationHours(s.start, s.end), 0);
   const entryDuration = durationHours(entry.start, entry.end);
@@ -1164,6 +1336,12 @@ export default function App() {
     ? (state?.planning?.blocks || []).filter((b) => slotsOverlap(b, entry))
     : [];
   function renderTimetableSection() {
+    const timetableChecks = courseChecks.map(course =>
+      state?.timetableCourses?.find(item => item.id === course.id) ?? course
+    );
+    const timetableConflicts = timetableChecks.filter(course =>
+      course.conflicts?.some(check => check.overlaps.length)
+    );
     if (!state || !catalog) return null;
     return (
       <section
@@ -1175,59 +1353,20 @@ export default function App() {
           <div>
             <h2 id="semester-timetable-heading">Semester timetable</h2>
           </div>
-          <button
-            type="button"
-            className="button button-primary"
-            disabled={busy}
-            onClick={() => void action("/api/timetable", "PUT", { semester, timetable: sessions })}
-          >
-            Save timetable
-          </button>
-        </div>
-        <section className="panel timetable-toolbar">
-          <label className="inline-label">
-            Semester
-            <input
-              value={semester}
-              maxLength={30}
-              onChange={(e) => setSemester(e.target.value)}
-            />
-          </label>
-          <div className="actions">
-            <span className={`save-state ${timetableDirty ? "unsaved" : ""}`}>
-              {timetableDirty
-                ? "Unsaved timetable changes"
-                : `${sessions.length} saved ${sessions.length === 1 ? "session" : "sessions"} · ${totalClassHours.toFixed(1)} h / wk`}
-            </span>
-            <div className="segmented" aria-label="Timetable view">
-              <button
-                type="button"
-                aria-pressed={timetableView === "week"}
-                onClick={() => setTimetableView("week")}
-              >
-                Week
-              </button>
-              <button
-                type="button"
-                aria-pressed={timetableView === "list"}
-                onClick={() => setTimetableView("list")}
-              >
-                List
-              </button>
-            </div>
+          <div className="timetable-save-actions">
+            {timetableDirty && <span className="save-state unsaved" role="status">Unsaved timetable changes</span>}
             <button
               type="button"
-              className="button button-secondary"
-              ref={sessionAdd}
-              onClick={() => openSession()}
+              className="button button-primary"
+              disabled={busy}
+              onClick={() => void action("/api/timetable", "PUT", { semester, timetable: sessions })}
             >
-              <Icon name="plus" />
-              Add class
+              Save timetable
             </button>
           </div>
-        </section>
+        </div>
         {sessionFormOpen && (
-          <section className="panel session-editor session-popover" role="dialog" aria-label="Session editor"
+          <section ref={sessionEditor} className="panel session-editor session-popover" role="dialog" aria-label="Session editor"
             style={sessionPosition}
             onKeyDown={event => { if (event.key === "Escape") closeSession(); }}>
             <div className="panel-heading">
@@ -1249,25 +1388,15 @@ export default function App() {
               </div>
             </div>
             <form className="session-form" onSubmit={saveSession}>
-              <label>
-                Course
-                <input
-                  ref={sessionCourse}
-                  aria-label="Course"
-                  required
-                  list="timetable-courses"
-                  maxLength={100}
-                  placeholder="e.g. CCA202"
-                  value={entry.course}
-                  onChange={(e) => {
-                    const nextCourse = e.target.value;
-                    setEntry({ ...entry, course: nextCourse });
-                    const existing = courseColors[courseColorKey(nextCourse)];
-                    if (existing) setEntryColor(existing);
-                  }}
-                />
-                <datalist id="timetable-courses">
-                  {(() => {
+              <TimetableCoursePicker
+                inputRef={sessionCourse}
+                value={entry.course}
+                onChange={(nextCourse) => {
+                  setEntry({ ...entry, course: nextCourse });
+                  const existing = courseColors[courseColorKey(nextCourse)];
+                  if (existing) setEntryColor(existing);
+                }}
+                choices={(() => {
                     const seen = new Set<string>();
                     const choices: { value: string; label: string }[] = [];
                     const addChoice = (value: string, label: string) => {
@@ -1276,10 +1405,11 @@ export default function App() {
                       seen.add(key);
                       choices.push({ value, label });
                     };
-                    for (const c of catalog.courses) {
-                      if (timetableYearCourses.has(c.id) && !state.profile.courses.includes(c.id)) {
-                        addChoice(c.id, `Year ${state.profile.year} core · ${c.name}`);
-                      }
+                    for (const c of timetableYearCourses) {
+                      addChoice(c.id, `Y${profile.year}S${activeSemesterTerm}${c.synthetic ? " demo" : ""} · ${c.name}`);
+                    }
+                    for (const c of unspecifiedCourses) {
+                      addChoice(c.id, `Semester unspecified · ${c.name}`);
                     }
                     const chosenIds = new Set([
                       ...Object.keys(state.activities).filter(id => state.activities[id] !== "Completed"),
@@ -1297,14 +1427,9 @@ export default function App() {
                         addChoice(r.name, `External · ${r.provider || r.id}`);
                       }
                     }
-                    return choices.map((choice) => (
-                      <option key={choice.value} value={choice.value}>
-                        {choice.label}
-                      </option>
-                    ));
-                  })()}
-                </datalist>
-              </label>
+                    return choices;
+                })()}
+              />
               <label>
                 Class group
                 <input
@@ -1419,14 +1544,11 @@ export default function App() {
         )}
         <div className="timetable-layout">
           <TimetableCourseChecklist
-            courses={catalog.courses
-              .filter(course =>
-                timetableYearCourses.has(course.id) &&
-                !(state.completedCourseIds || state.profile.courses).includes(course.id)
-              )
-              .map(course => ({ ...course, yearSuggested: true }))}
-            year={state.profile.year}
-            programme={savedProgramme?.name || state.profile.programme}
+            unspecified={unspecifiedCourses}
+            courses={timetableYearCourses.filter(course => requiredCourses.some(r => r.courseId === course.id))}
+            year={profile.year}
+            semesterTerm={activeSemesterTerm}
+            programme={programme?.name || profile.programme}
             sessions={sessions}
             saved={state.timetable.map(row => ({ ...row, semester: row.semester || state.semester }))}
             semester={semester}
@@ -1443,17 +1565,28 @@ export default function App() {
                   {sessions.length} {sessions.length === 1 ? "session" : "sessions"} · {totalClassHours.toFixed(1)} h / wk
                 </span>
               </div>
-              {!sessions.length && (
-                <div className="timetable-empty-hint">
-                  <Icon name="calendar" />
-                  <p>
-                    Add your current semester classes to automatically detect clashes with recommended USM electives and study blocks.
-                  </p>
+              <div className="timetable-toolbar">
+                <div className="timetable-semester-controls">
+                  <label className="inline-label">
+                    Semester
+                    <input value={semester} maxLength={30} onChange={(e) => setSemester(e.target.value)} />
+                  </label>
+                  {timetableView === "week" && <div ref={setGridToolbarTarget} className="timetable-grid-toolbar-target" />}
                 </div>
-              )}
+                <div className="actions">
+                  <div className="segmented" role="group" aria-label="Timetable view">
+                    <button type="button" aria-pressed={timetableView === "week"} onClick={() => setTimetableView("week")}>Week</button>
+                    <button type="button" aria-pressed={timetableView === "list"} onClick={() => setTimetableView("list")}>List</button>
+                  </div>
+                  <button type="button" className="button button-secondary" ref={sessionAdd} onClick={() => sessionFormOpen ? closeSession() : openSession()}>
+                    <Icon name="plus" /> Add class
+                  </button>
+                </div>
+              </div>
               {timetableView === "week" ? (
                 <TimetableGrid
                   sessions={sessions}
+                  toolbarTarget={gridToolbarTarget}
                   courseColors={courseColors}
                   onEdit={openSession}
                   onSelect={(range, anchor) => {
@@ -1504,7 +1637,7 @@ export default function App() {
               )}
             </section>
             <section
-              className={`panel sketch-host timetable-checks-panel${conflictingCourses.length ? " has-conflicts" : ""}`}
+              className={`panel sketch-host timetable-checks-panel${timetableConflicts.length ? " has-conflicts" : ""}`}
               aria-label="Timetable conflict checks"
             >
               <BackgroundSketch
@@ -1513,18 +1646,18 @@ export default function App() {
               />
               <div className="panel-heading">
                 <h2>Recommendation checks</h2>
-                <span className={`badge${conflictingCourses.length ? " badge-danger" : ""}`}>
-                  {conflictingCourses.length}{" "}
-                  {conflictingCourses.length === 1 ? "conflict" : "conflicts"}
+                <span className={`badge${timetableConflicts.length ? " badge-danger" : ""}`}>
+                  {timetableConflicts.length}{" "}
+                  {timetableConflicts.length === 1 ? "conflict" : "conflicts"}
                 </span>
               </div>
-              {conflictingCourses.length > 0 && (
+              {timetableConflicts.length > 0 && (
                 <div className="timetable-clash-alert" role="alert">
                   <Icon name="alert" />
                   <div>
                     <strong>
-                      {conflictingCourses.length}{" "}
-                      {conflictingCourses.length === 1
+                      {timetableConflicts.length}{" "}
+                      {timetableConflicts.length === 1
                         ? "course clashes"
                         : "courses clash"}{" "}
                       with your timetable
@@ -1538,8 +1671,16 @@ export default function App() {
               {courseChecks.length > 0 && timetableDirty && (
                 <p className="inline-warning">Save your timetable to update these checks.</p>
               )}
-              <div className="timetable-checks-list">
-                {[...courseChecks]
+              <div className={`timetable-checks-list${!courseChecks.length ? " is-empty" : ""}`}>
+                {!sessions.length && (
+                  <div className="timetable-empty-hint">
+                    <Icon name="calendar" />
+                    <p>
+                      Add your current semester classes to automatically detect clashes with recommended USM electives and study blocks.
+                    </p>
+                  </div>
+                )}
+                {[...timetableChecks]
                   .sort((a, b) => {
                     const rank = (item: Item) =>
                       item.conflicts?.some((c) => c.overlaps.length)
@@ -1564,7 +1705,7 @@ export default function App() {
                             <span className="badge badge-danger">Clash</span>
                           )}
                         </div>
-                        {warnings(x.conflicts)}
+                        {warnings(x.conflicts, state.semester)}
                       </div>
                     );
                   })}
@@ -1773,7 +1914,7 @@ export default function App() {
                     state.profile.programme ||
                     "Programme not selected"}
                   <span className="meta-separator">/</span>
-                  {state.semester}
+                  {tab === tabs[3] || tab === tabs[4] ? activePlanningSemester : state.semester}
                 </p>
               </div>
               <div className="header-actions">
@@ -2368,7 +2509,7 @@ export default function App() {
                           <div className="check-result" key={x.id}>
                             <strong>{x.name}</strong>
                             {x.eligibility && <details><summary>{x.eligibility.status === 'eligible' ? 'Eligibility checked' : x.eligibility.status === 'ineligible' ? 'Not eligible' : 'Eligibility needs checking'}</summary><ul>{x.eligibility.reasons.map(reason=><li key={reason}>{reason}</li>)}</ul></details>}
-                            <p>{x.recommendationReason} {x.kind === 'course' ? `${x.category || 'Course'} · ${x.credits} credits · ${(x.credits || 0)*40} total SLT hours` : x.cost === 'free' ? 'Free learning' : 'Check provider pricing'}</p>
+                            <p>{x.recommendationReason} {x.kind === 'course' ? `${x.category || 'Course'} · ${x.credits} credits · ${(x.credits || 0)*40} total SLT hours` : x.cost === 'free' ? 'Free learning' : x.cost === 'audit' ? 'Audit access may be available · check provider pricing' : 'Check provider pricing'}</p>
                             {warnings(x.conflicts)}
                           </div>
                         ))}
@@ -2395,6 +2536,18 @@ export default function App() {
                 id="academic-profile"
                 onSubmit={(e) => {
                   e.preventDefault();
+                  const missing = missingPreviousGradeIdsList;
+                  if (!profile.currentSemester || missing.length) {
+                    setGradeValidationAttempted(true);
+                    setEditingCoursework(true);
+                    setPickerYear(missing.length ? yearOf(missing[0]) || profile.year : profile.year);
+                    setPickerSemester("all");
+                    setFailed(true);
+                    setMessage(!profile.currentSemester ? "Select your current semester before saving." :
+                      `Enter grades for previous semesters before saving (${missing.join(", ")}).`);
+                    return;
+                  }
+                  setGradeValidationAttempted(false);
                   void action("/api/profile", "PUT", { profile });
                 }}
               >
@@ -2423,7 +2576,7 @@ export default function App() {
                             onChange={(e) => {
                               const programmeId = e.target.value;
                               setSearch("");
-                              const allowed =
+                    const allowed =
                                 catalog.programmes?.find(
                                   (p) => p.id === programmeId,
                                 )?.requirements || [];
@@ -2431,6 +2584,8 @@ export default function App() {
                                 ...changeCourses(
                                   profile.courses.filter((id) =>
                                     allowed.some((r) => r.courseId === id) ||
+                                    catalog.programmes?.some(p => p.requirements.some(r => r.courseId === id &&
+                                      ["field-elective", "specialisation"].includes(r.category))) ||
                                     catalog.courses.some(c => c.id === id && c.synthetic && c.programmeIds?.includes(programmeId)),
                                   ),
                                 ),
@@ -2467,9 +2622,23 @@ export default function App() {
                               type="button"
                               aria-pressed={profile.year === y}
                               className={profile.year === y ? "year-pill active" : "year-pill"}
-                              onClick={() => setProfile({ ...profile, year: y })}
+                              onClick={() => setProfile({ ...profile, year: y, currentSemester: profile.currentSemester ?? "1" })}
                             >
                               Year {y}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                      <div className="year-pills-group" role="group" aria-label="Current semester of study">
+                        <span className="year-pills-label">Current semester of study</span>
+                        <div className="year-pills">
+                          {(["1", "2"] as const).map(term => (
+                            <button key={term} type="button"
+                              disabled={!profile.year}
+                              aria-pressed={profile.currentSemester === term}
+                              className={profile.currentSemester === term ? "year-pill active" : "year-pill"}
+                              onClick={() => setProfile({ ...profile, currentSemester: term })}>
+                              Semester {term}
                             </button>
                           ))}
                         </div>
@@ -2576,14 +2745,29 @@ export default function App() {
                       </div>
                     </div>
                   </section>
-                  <section className="panel">
+                  <section className={`panel${editingCoursework ? " coursework-panel-editing" : ""}`}>
                     <div className="panel-heading">
                       <h2>Completed coursework &amp; results</h2>
                       <div className="strip-actions">
-                        <span className="muted">
-                          {profile.courses.length}{" "}
-                          {profile.courses.length === 1 ? "course" : "courses"} recorded
-                        </span>
+                        {editingCoursework && (profileDirty || recordsDirty) && (
+                          <button
+                            type="button"
+                            className="button button-quiet coursework-edit-toggle"
+                            disabled={busy}
+                            onClick={discardUnsavedChanges}
+                          >
+                            Discard changes
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          className="button button-secondary coursework-edit-toggle"
+                          disabled={busy}
+                          aria-pressed={editingCoursework}
+                          onClick={() => setEditingCoursework((prev) => !prev)}
+                        >
+                          {editingCoursework ? "Done" : "Edit"}
+                        </button>
                       </div>
                     </div>
                     <dl className="planning-totals coursework-credits-strip">
@@ -2610,13 +2794,8 @@ export default function App() {
                     {!!(state.creditLedger?.demoEarned || state.creditLedger?.demoPlanned) && (
                       <p className="panel-note">Synthetic demo credits · {state.creditLedger.demoEarned || 0} passed · {state.creditLedger.demoPlanned || 0} planned. Excluded from USM credits.</p>
                     )}
-                    {syntheticToggle}
-                    {!!catalog.programmes?.length && !profile.programme && (
-                      <p className="inline-warning">
-                        Select your programme to see its courses.
-                      </p>
-                    )}
-                    <div className="coursework-toolbar">
+                    {editingCoursework && (
+                      <div className="coursework-toolbar">
                       <details
                         className="course-picker"
                         ref={picker}
@@ -2651,7 +2830,7 @@ export default function App() {
                           <div className="course-list">
                             {!courseOptions.length && (
                               <p>
-                                No Year {selectedYear} courses found.{" "}
+                                No Year {selectedYear}{pickerSemester !== "all" ? ` Semester ${pickerSemester}` : ""} courses found.{" "}
                                 {profile.programme ||
                                   !catalog.programmes?.length
                                   ? "Try another code, name, or study year."
@@ -2659,47 +2838,26 @@ export default function App() {
                               </p>
                             )}
                             {courseOptions.map((x) => {
-                              const isPrevFailedRetake = failedPrevCompulsoryIds.has(x.id);
-                              const codeYear = courseCodeYear(x.id);
+                              const existing = recordsDraft.find(r => r.courseId === x.id);
+                              const completed = profile.courses.includes(x.id);
                               return (
                               <label className="check-row" key={x.id}>
                                 <input
                                   type="checkbox"
-                                  checked={profile.courses.includes(x.id)}
+                                  checked={completed || !!existing}
+                                  disabled={completed || !!existing?.grade || existing?.result === "passed" || existing?.result === "failed"}
                                   onChange={(e) => {
-                                    if (e.target.checked && isPrevFailedRetake) {
-                                      setRecordsDraft((prev) =>
-                                        prev.map((r) =>
-                                          r.courseId === x.id
-                                            ? { ...r, result: "in-progress" as const, grade: null }
-                                            : r,
-                                        ),
-                                      );
+                                    if (e.target.checked) {
+                                      const current = selectedYear === profile.year &&
+                                        semesterOf(x.id, selectedYear) === profile.currentSemester;
+                                      updateCourseRecord(x.id, { result: current ? "in-progress" : "unknown" });
+                                    } else {
+                                      setRecordsDraft(rows => rows.filter(r => r.courseId !== x.id));
                                     }
-                                    setProfile(
-                                      e.target.checked
-                                        ? changeCourses(
-                                            [...profile.courses, x.id],
-                                            {
-                                              ...profile.courseYears,
-                                              [x.id]: selectedYear,
-                                            },
-                                          )
-                                        : changeCourses(
-                                            profile.courses.filter(
-                                              (id) => id !== x.id,
-                                            ),
-                                          ),
-                                    );
                                   }}
                                 />
                                 <span>
                                   <strong>{x.id}</strong> {x.name}
-                                  {isPrevFailedRetake && (
-                                    <span className="retake-badge is-compulsory">
-                                      Retake{codeYear ? ` · Year ${codeYear}` : ""}
-                                    </span>
-                                  )}
                                   {catalog.programmes?.length && (
                                     <small>
                                       {programme?.requirements
@@ -2743,7 +2901,49 @@ export default function App() {
                           </option>
                         ))}
                       </select>
-                    </div>
+                      <select
+                        aria-label="Course semester"
+                        value={pickerSemester}
+                        onChange={e => setPickerSemester(e.target.value as "all" | "1" | "2")}
+                      >
+                        <option value="all">All semesters</option>
+                        <option value="1">Semester 1</option>
+                        <option value="2">Semester 2</option>
+                      </select>
+                      </div>
+                    )}
+                    {gradeValidationAttempted && missingPreviousGradeIdsList.length > 0 && (
+                      <div className="coursework-grade-alert" role="alert">
+                        <span>
+                          Enter final grades (A–F) for {missingPreviousGradeIdsList.length} previous-semester{" "}
+                          {missingPreviousGradeIdsList.length === 1 ? "course" : "courses"} before saving:{" "}
+                          {missingPreviousGradeIdsList.join(", ")}.
+                        </span>
+                        {(() => {
+                          const missingYears = [...new Set(missingPreviousGradeIdsList.map((id) => yearOf(id)).filter(Boolean))];
+                          const otherYears = missingYears.filter((y) => y !== selectedYear);
+                          if (!otherYears.length) return null;
+                          return (
+                            <div className="coursework-grade-alert-actions">
+                              {otherYears.map((y) => (
+                                <button
+                                  key={y}
+                                  type="button"
+                                  className="button button-quiet prereq-add-btn"
+                                  onClick={() => {
+                                    setEditingCoursework(true);
+                                    setPickerYear(y);
+                                    setPickerSemester("all");
+                                  }}
+                                >
+                                  Go to Year {y}
+                                </button>
+                              ))}
+                            </div>
+                          );
+                        })()}
+                      </div>
+                    )}
                     <div aria-label="Selected completed courses">
                       {(() => {
                         const failedCompulsorySet = new Set(
@@ -2755,37 +2955,52 @@ export default function App() {
                             })
                             .map((r) => r.courseId),
                         );
-                        // Include completed courses and explicitly recorded ongoing or failed results.
+                        // Keep ungraded additions visible without adding them to completed courses.
                         const extraCourseIds = [
                           ...new Set([
                             ...recordsDraft
-                              .filter((r) => r.result === "in-progress" || (r.result === "unknown" && r.grade) || (r.result === "failed" && !failedCompulsorySet.has(r.courseId)))
+                              .filter((r) => !failedCompulsorySet.has(r.courseId) && (r.result !== "passed" ||
+                                !state.academicRecords?.some(saved => saved.courseId === r.courseId && saved.result === "passed")))
                               .map((r) => r.courseId),
                           ]),
                         ].filter((id) => !profile.courses.includes(id));
-                        const displayIds = [...profile.courses, ...extraCourseIds];
-                        const yearOf = (id: string) =>
-                          profile.courseYears?.[id] ||
-                          (extraCourseIds.includes(id)
-                            ? String(courseCodeYear(id) || profile.year)
-                            : "");
+                        const displayIds = [...new Set([...profile.courses, ...extraCourseIds, ...requiredCoursePlacements.map(c => c.id)])];
+                        const visibleIds = displayIds.filter(id => {
+                          const year = yearOf(id);
+                          if (year !== selectedYear) return false;
+                          if (pickerSemester === "all") return true;
+                          const term = semesterOf(id, year);
+                          return term === pickerSemester;
+                        });
                         if (!displayIds.length) {
                           return (
-                            <div className="empty-state compact">
+                            <div className="empty-state compact coursework-empty">
                               <p>
                                 Your completed and in-progress courses will appear here grouped by study year.
                               </p>
+                              {!editingCoursework && (
+                                <button
+                                  type="button"
+                                  className="button button-secondary"
+                                  onClick={() => setEditingCoursework(true)}
+                                >
+                                  + Add courses
+                                </button>
+                              )}
                             </div>
                           );
                         }
+                        if (!visibleIds.length) {
+                          return <div className="empty-state compact coursework-empty"><p>No coursework matches this year and semester filter.</p></div>;
+                        }
                         const yearGroups = [
                           ...new Set([
-                            ...displayIds.map(yearOf).filter(Boolean).sort(),
-                            ...(displayIds.some((id) => !yearOf(id)) ? [""] : []),
+                            ...visibleIds.map(yearOf).filter(Boolean).sort(),
+                            ...(visibleIds.some(id => !yearOf(id)) ? [""] : []),
                           ]),
                         ];
                         return yearGroups.map((year) => {
-                          const ids = displayIds.filter((id) => yearOf(id) === year);
+                          const ids = visibleIds.filter((id) => yearOf(id) === year);
                           if (!ids.length) return null;
                           return (
                             <section className="coursework-group" key={year}>
@@ -2798,14 +3013,20 @@ export default function App() {
                                   {ids.length === 1 ? "course" : "courses"}
                                 </span>
                               </div>
-                              <div className="coursework-list">
-                                {ids.map((id) => {
+                              {["1", "2", ""].map(term => {
+                                const termIds = ids.filter(id => semesterOf(id, year) === term);
+                                if (!termIds.length) return null;
+                                return (
+                                <div className="coursework-semester-group" key={term || "unspecified"}>
+                                  <h4>{term ? `Semester ${term}` : "Semester unspecified"}</h4>
+                                  <div className="coursework-list">
+                                {termIds.map((id) => {
                                   const courseObj = item(id);
                                   const record = recordsDraft.find((r) => r.courseId === id);
                                   const isPlannedOnly = extraCourseIds.includes(id);
                                   const effectiveRecord: AcademicResult | undefined =
                                     record ||
-                                    (isPlannedOnly
+                                    (isPlannedOnly || (!profile.courses.includes(id) && requiredCoursePlacements.some(c => c.id === id && c.current))
                                       ? { courseId: id, result: "in-progress", grade: null, semester: null }
                                       : undefined);
                                   const courseCategory = programme?.requirements.find((r) => r.courseId === id)?.category;
@@ -2830,18 +3051,21 @@ export default function App() {
                                         candidate: true,
                                       })),
                                   ];
+                                  const hasPrereqPassed = (preId: string) => {
+                                    const preRec = recordsDraft.find((r) => r.courseId === preId);
+                                    if (preRec) return preRec.result === "passed";
+                                    return profile.courses.includes(preId);
+                                  };
                                   const missingPrereqs = allPrereqs.filter(
-                                    (pr) => !profile.courses.includes(pr.predecessorId),
+                                    (pr) => !pr.candidate && !hasPrereqPassed(pr.predecessorId),
                                   );
-                                  const laterPrereqs = allPrereqs.filter(
-                                    (pr) =>
-                                      profile.courses.includes(pr.predecessorId) &&
-                                      year &&
-                                      profile.courseYears?.[pr.predecessorId] &&
-                                      Number(profile.courseYears[pr.predecessorId]) > Number(year),
-                                  );
+                                  const laterPrereqs = allPrereqs.filter((pr) => {
+                                    if (!hasPrereqPassed(pr.predecessorId) || !year) return false;
+                                    const preYear = yearOf(pr.predecessorId);
+                                    return Boolean(preYear) && Number(preYear) > Number(year);
+                                  });
                                   const lowGradePrereqs = allPrereqs.filter((pr) => {
-                                    if (!pr.gradeAsPrinted || !profile.courses.includes(pr.predecessorId)) return false;
+                                    if (!pr.gradeAsPrinted || !hasPrereqPassed(pr.predecessorId)) return false;
                                     const preRec = recordsDraft.find((r) => r.courseId === pr.predecessorId);
                                     if (!preRec?.grade) return false;
                                     return (
@@ -2849,8 +3073,10 @@ export default function App() {
                                       GRADES_DESC.indexOf(pr.gradeAsPrinted as (typeof GRADES_DESC)[number])
                                     );
                                   });
+                                  const isMissingGrade =
+                                    gradeValidationAttempted && missingPreviousGradeIds.has(id);
                                   return (
-                                    <div className={`coursework-item-wrap${isFailedCompulsory ? " is-failed" : ""}`} key={id}>
+                                    <div className={`coursework-item-wrap${isFailedCompulsory ? " is-failed" : ""}${isMissingGrade ? " is-missing-grade" : ""}`} key={id}>
                                       <div className="coursework-item">
                                         <div className="coursework-item-main">
                                           <span className="code-chip">{id}</span>
@@ -2862,100 +3088,122 @@ export default function App() {
                                               {courseCategory === "specialisation" ? "Specialisation · Retake required" : "Core · Retake required"}
                                             </span>
                                           )}
+                                          {isMissingGrade && (
+                                            <span className="coursework-missing-note">Grade required</span>
+                                          )}
                                           {isInProgress && (
                                             <span className="match-tag">In progress</span>
                                           )}
+                                          {!editingCoursework && effectiveRecord?.result === "unknown" && effectiveRecord.grade && (
+                                            <span className="coursework-status-note">Unconfirmed</span>
+                                          )}
                                         </div>
                                         <div className="coursework-item-actions">
-                                          <select
-                                            aria-label={`Grade or status for ${id}`}
-                                            value={encodeGradeStatus(effectiveRecord)}
-                                            onChange={(e) =>
-                                              updateCourseRecord(
-                                                id,
-                                                decodeGradeStatus(e.target.value),
-                                              )
-                                            }
-                                          >
-                                            <option value="unknown" disabled hidden>Not recorded</option>
-                                            <option value="in-progress">In progress</option>
-                                            {GRADES_DESC.map((g) => (
-                                              <option key={g} value={`grade:${g}`}>
-                                                {g === "F" ? "F (Failed)" : g}
-                                              </option>
-                                            ))}
-                                          </select>
-                                          {effectiveRecord?.result === "unknown" && effectiveRecord.grade && (
-                                            <span className="muted">Unconfirmed result</span>
-                                          )}
-                                          {!isPlannedOnly && (
-                                            <select
-                                              aria-label={`Completion year for ${id}`}
-                                              aria-invalid={Boolean(year && !studyYears.includes(year))}
-                                              value={year}
-                                              onChange={(e) =>
-                                                setProfile(
-                                                  changeCourses(profile.courses, {
-                                                    ...profile.courseYears,
-                                                    [id]: e.target.value,
-                                                  }),
-                                                )
-                                              }
-                                            >
-                                              {!year && (
-                                                <option value="">Unspecified</option>
-                                              )}
-                                              {year &&
-                                                !studyYears.includes(year) && (
-                                                  <option value={year}>
-                                                    Year {year} (not reached)
+                                          {editingCoursework ? (
+                                            <>
+                                              <select
+                                                aria-label={`Grade or status for ${id}`}
+                                                aria-invalid={isMissingGrade || undefined}
+                                                value={encodeGradeStatus(effectiveRecord)}
+                                                onChange={(e) =>
+                                                  updateCourseRecord(
+                                                    id,
+                                                    decodeGradeStatus(e.target.value),
+                                                  )
+                                                }
+                                              >
+                                                <option value="unknown" disabled hidden>Not recorded</option>
+                                                <option value="in-progress">In progress</option>
+                                                {GRADES_DESC.map((g) => (
+                                                  <option key={g} value={`grade:${g}`}>
+                                                    {g === "F" ? "F (Failed)" : g}
                                                   </option>
-                                                )}
-                                              {studyYears.map((y) => (
-                                                <option key={y} value={y}>
-                                                  Year {y}
-                                                </option>
-                                              ))}
-                                            </select>
+                                                ))}
+                                              </select>
+                                              {effectiveRecord?.result === "unknown" && effectiveRecord.grade && (
+                                                <span className="muted">Unconfirmed result</span>
+                                              )}
+                                              <button
+                                                type="button"
+                                                className="icon-button"
+                                                aria-label={`Remove ${id}`}
+                                                disabled={busy}
+                                                onClick={() => {
+                                                  const inActivities =
+                                                    Object.hasOwn(state.activities, id) &&
+                                                    state.activities[id] !== "Completed";
+                                                  if (profile.courses.includes(id)) {
+                                                    setProfile(
+                                                      changeCourses(
+                                                        profile.courses.filter((x) => x !== id),
+                                                      ),
+                                                    );
+                                                  }
+                                                  setRecordsDraft((prev) =>
+                                                    prev.filter((r) => r.courseId !== id),
+                                                  );
+                                                  if (inActivities) {
+                                                    void action("/api/activities", "PUT", {
+                                                      ids: Object.keys(state.activities).filter(
+                                                        (x) => x !== id,
+                                                      ),
+                                                    });
+                                                  }
+                                                }}
+                                              >
+                                                <Icon name="close" />
+                                              </button>
+                                            </>
+                                          ) : (
+                                            <div className="coursework-readonly-meta">
+                                              <span
+                                                className={`coursework-pill${
+                                                  isMissingGrade
+                                                    ? " is-invalid"
+                                                    : effectiveRecord?.result === "passed"
+                                                      ? " is-passed"
+                                                      : effectiveRecord?.result === "failed"
+                                                        ? " is-failed"
+                                                        : effectiveRecord?.result === "in-progress"
+                                                          ? " is-progress"
+                                                          : effectiveRecord?.grade
+                                                            ? " is-unconfirmed"
+                                                            : ""
+                                                }`}
+                                              >
+                                                {effectiveRecord?.result === "passed"
+                                                  ? effectiveRecord.grade || "Passed"
+                                                  : effectiveRecord?.result === "failed"
+                                                    ? effectiveRecord.grade || "F"
+                                                    : effectiveRecord?.result === "in-progress"
+                                                      ? "In progress"
+                                                      : effectiveRecord?.grade
+                                                        ? effectiveRecord.grade
+                                                        : "Not recorded"}
+                                              </span>
+                                              {year ? (
+                                                <span
+                                                  className={`coursework-pill coursework-year-pill${
+                                                    !isPlannedOnly && !studyYears.includes(year) ? " is-invalid" : ""
+                                                  }`}
+                                                >
+                                                  {isPlannedOnly || studyYears.includes(year)
+                                                    ? `Year ${year}`
+                                                    : `Year ${year} (not reached)`}
+                                                </span>
+                                              ) : !isPlannedOnly ? (
+                                                <span className="coursework-pill coursework-year-pill">
+                                                  Unspecified
+                                                </span>
+                                              ) : null}
+                                            </div>
                                           )}
-                                          <button
-                                            type="button"
-                                            className="icon-button"
-                                            aria-label={`Remove ${id}`}
-                                            disabled={busy}
-                                            onClick={() => {
-                                              const inActivities =
-                                                Object.hasOwn(state.activities, id) &&
-                                                state.activities[id] !== "Completed";
-                                              if (profile.courses.includes(id)) {
-                                                setProfile(
-                                                  changeCourses(
-                                                    profile.courses.filter((x) => x !== id),
-                                                  ),
-                                                );
-                                              }
-                                              setRecordsDraft((prev) =>
-                                                prev.filter((r) => r.courseId !== id),
-                                              );
-                                              if (inActivities) {
-                                                void action("/api/activities", "PUT", {
-                                                  ids: Object.keys(state.activities).filter(
-                                                    (x) => x !== id,
-                                                  ),
-                                                });
-                                              }
-                                            }}
-                                          >
-                                            <Icon name="close" />
-                                          </button>
                                         </div>
                                       </div>
                                       {missingPrereqs.length > 0 && (
                                         <div className="prereq-alert" role="status">
                                           <span>
-                                            {missingPrereqs.some((pr) => pr.candidate)
-                                              ? "Handbook prerequisite (pending review): "
-                                              : "Prerequisite not listed: "}
+                                            {"Prerequisite not listed: "}
                                             {missingPrereqs
                                               .map((pr) =>
                                                 pr.gradeAsPrinted
@@ -2964,22 +3212,15 @@ export default function App() {
                                               )
                                               .join(", ")}
                                           </span>
-                                          {missingPrereqs.map((pr) => (
+                                          {editingCoursework && missingPrereqs.filter(pr =>
+                                            !recordsDraft.some(r => r.courseId === pr.predecessorId) &&
+                                            !requiredCoursePlacements.some(c => c.id === pr.predecessorId)
+                                          ).map((pr) => (
                                             <button
                                               key={pr.predecessorId}
                                               type="button"
                                               className="button button-quiet prereq-add-btn"
-                                              onClick={() =>
-                                                setProfile(
-                                                  changeCourses(
-                                                    [...profile.courses, pr.predecessorId],
-                                                    {
-                                                      ...profile.courseYears,
-                                                      [pr.predecessorId]: year || "1",
-                                                    },
-                                                  ),
-                                                )
-                                              }
+                                              onClick={() => updateCourseRecord(pr.predecessorId, { result: "unknown" })}
                                             >
                                               + Add {pr.predecessorId}
                                             </button>
@@ -3009,7 +3250,10 @@ export default function App() {
                                     </div>
                                   );
                                 })}
-                              </div>
+                                  </div>
+                                </div>
+                                );
+                              })}
                             </section>
                           );
                         });
@@ -3050,38 +3294,46 @@ export default function App() {
                                       </span>
                                     </div>
                                     <div className="coursework-item-actions">
-                                      <select
-                                        aria-label={`Grade or status for ${id}`}
-                                        aria-invalid={true}
-                                        value={encodeGradeStatus(record)}
-                                        onChange={(e) =>
-                                          updateCourseRecord(
-                                            id,
-                                            decodeGradeStatus(e.target.value),
-                                          )
-                                        }
-                                      >
-                                        <option value="unknown" disabled hidden>Not recorded</option>
-                                        <option value="in-progress">In progress</option>
-                                        {GRADES_DESC.map((g) => (
-                                          <option key={g} value={`grade:${g}`}>
-                                            {g === "F" ? "F (Failed)" : g}
-                                          </option>
-                                        ))}
-                                      </select>
-                                      <button
-                                        type="button"
-                                        className="icon-button"
-                                        aria-label={`Remove ${id}`}
-                                        disabled={busy}
-                                        onClick={() =>
-                                          setRecordsDraft((prev) =>
-                                            prev.filter((r) => r.courseId !== id),
-                                          )
-                                        }
-                                      >
-                                        <Icon name="close" />
-                                      </button>
+                                      {editingCoursework ? (
+                                        <>
+                                          <select
+                                            aria-label={`Grade or status for ${id}`}
+                                            aria-invalid={true}
+                                            value={encodeGradeStatus(record)}
+                                            onChange={(e) =>
+                                              updateCourseRecord(
+                                                id,
+                                                decodeGradeStatus(e.target.value),
+                                              )
+                                            }
+                                          >
+                                            <option value="unknown" disabled hidden>Not recorded</option>
+                                            <option value="in-progress">In progress</option>
+                                            {GRADES_DESC.map((g) => (
+                                              <option key={g} value={`grade:${g}`}>
+                                                {g === "F" ? "F (Failed)" : g}
+                                              </option>
+                                            ))}
+                                          </select>
+                                          <button
+                                            type="button"
+                                            className="icon-button"
+                                            aria-label={`Remove ${id}`}
+                                            disabled={busy}
+                                            onClick={() =>
+                                              setRecordsDraft((prev) =>
+                                                prev.filter((r) => r.courseId !== id),
+                                              )
+                                            }
+                                          >
+                                            <Icon name="close" />
+                                          </button>
+                                        </>
+                                      ) : (
+                                        <span className="coursework-pill is-failed">
+                                          {record?.grade || "F"}
+                                        </span>
+                                      )}
                                     </div>
                                   </div>
                                 </div>
@@ -3157,7 +3409,7 @@ export default function App() {
                             >
                               {reviewCourses.map((course) => (
                                 <option key={course.id} value={course.id}>
-                                  {course.id} — {course.name}
+                                  {reviewCourseLabel(course)}
                                 </option>
                               ))}
                             </select>
@@ -3177,6 +3429,9 @@ export default function App() {
                           <h3>
                             {reviewCourse.id} — {reviewCourse.name}
                           </h3>
+                          {ongoingCourseIds.has(reviewCourse.id) && (
+                            <span className="badge">In progress</span>
+                          )}
                           <h4>Learning outcomes</h4>
                           {reviewCourse.outcomes?.length ? (
                             <ol className="outcome-list">
@@ -3220,7 +3475,7 @@ export default function App() {
                         </div>
                       </div>
                     ) : (
-                      <p>Select completed courses on Academic Profile.</p>
+                      <p>Save completed or in-progress courses on Academic Profile.</p>
                     )}
                   </details>
                 </section>
@@ -3447,7 +3702,7 @@ export default function App() {
                       <label>
                         Course matching breakdown
                         <select value={reviewCourse?.id || ""} onChange={e => setReviewCourseId(e.target.value)}>
-                          {reviewCourses.map(course => <option key={course.id} value={course.id}>{course.id} — {course.name}</option>)}
+                          {reviewCourses.map(course => <option key={course.id} value={course.id}>{reviewCourseLabel(course)}</option>)}
                         </select>
                       </label>
                       <div className="matching-breakdown" role="region" aria-label="Skill comparisons" tabIndex={0}>
@@ -3482,7 +3737,7 @@ export default function App() {
                         )}
                       </div>
                     </>
-                  ) : <p>Select completed courses on Academic Profile to inspect their matches.</p>}
+                  ) : <p>Save completed or in-progress courses on Academic Profile to inspect their matches.</p>}
                 </section>
               </>
             )}
@@ -3492,7 +3747,6 @@ export default function App() {
                   className="rec-filter-bar"
                   aria-label="Recommendation filters"
                 >
-                  {syntheticToggle}
                   <label>
                     Search learning
                     <div className="search-field">
@@ -3725,6 +3979,9 @@ export default function App() {
                                 </span>
                               </div>
                               <div className="learning-description">
+                                {!!x.supports?.length && (
+                                  <p>Preparation for {x.supports.join(", ")}.</p>
+                                )}
                                 <p>
                                   Addresses {x.addressed?.length} of{" "}
                                   {a?.missing.length} missing{" "}
@@ -3738,6 +3995,34 @@ export default function App() {
                                     ))}
                                   </div>
                                 </div>
+                                {!!x.preparation?.length && (
+                                  <div className="inline-warning" role="status">
+                                    <strong>Complete first</strong>
+                                    <ul>
+                                      {x.preparation.map(step => {
+                                        const option = state.recommendations.find(r => r.id === step.id && r.eligibility?.status !== "ineligible");
+                                        return (
+                                          <li key={step.id}>
+                                            {step.id} · {step.name} · {step.status}
+                                            {step.minimumGrade && ` · minimum ${step.minimumGrade}`}
+                                            {step.basis === "planning assumption" && " · suggested preparation"}
+                                            {" "}
+                                            {option ? (
+                                              <button type="button" className="button button-quiet" disabled={selected.includes(step.id)}
+                                                onClick={() => setSelected(ids => ids.includes(step.id) ? ids : [...ids, step.id])}>
+                                                {selected.includes(step.id) ? "Selected" : "Select prerequisite"}
+                                              </button>
+                                            ) : (
+                                              <button type="button" className="button button-quiet" onClick={() => setTab(tabs[1])}>
+                                                Open Academic Profile
+                                              </button>
+                                            )}
+                                          </li>
+                                        );
+                                      })}
+                                    </ul>
+                                  </div>
+                                )}
                                 {!!x.unmet?.length && (
                                   <p className="inline-warning">
                                     Prerequisites still to complete:{" "}
@@ -3812,7 +4097,7 @@ export default function App() {
                     </button>
                   </div>
                 </section>
-                <LearningPlanning key={`planning-${state.profile.programme}`} section="plan" onDirtyChange={reportLearningDirty} data={state} courses={[...catalog.courses,...catalog.resources]} completed={state.profile.courses} activities={state.activities} timetable={sessions} semester={semester} busy={busy} save={action}/>
+                <LearningPlanning key={`planning-${state.profile.programme}`} section="plan" onDirtyChange={reportLearningDirty} data={state} courses={[...catalog.courses,...catalog.resources]} completed={state.profile.courses} activities={state.activities} timetable={state.timetable.map(row => ({ ...row, semester: row.semester || state.semester }))} semester={activePlanningSemester} busy={busy} save={action}/>
                 {state.planCareerId &&
                   state.planCareerId !== effectiveCareerId && (
                     <section className="panel context-note">
@@ -4005,6 +4290,12 @@ export default function App() {
                                         ? "Failed course — retake to complete this requirement"
                                         : "Selected for your learning plan")}
                               </p>
+                              {isExternal && x.url && (
+                                <a className="button button-primary resource-cta" href={x.url}
+                                  target="_blank" rel="noreferrer">
+                                  Open {x.provider || "learning"} resource <Icon name="arrow" />
+                                </a>
+                              )}
                               {!completed && warnings(
                                 p?.conflicts || state.activityChecks?.[id],
                               )}
@@ -4075,7 +4366,7 @@ export default function App() {
                                   {completed ? "Undo completion" : "Mark complete"}
                                 </button>
                               )}
-                              {x.url && (
+                              {!isExternal && x.url && (
                                 <a
                                   className="button button-secondary"
                                   href={x.url}

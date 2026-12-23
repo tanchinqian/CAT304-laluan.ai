@@ -1,8 +1,9 @@
 [
   {
     "id": "SYN-WEB201",
-    "title": "Full-Stack Web Application Development",
+    "title": "Web Application Architecture",
     "demoYear": 2,
+    "demoSemester": 1,
     "demoCredits": 3,
     "prerequisites": [],
     "outcomes": [
@@ -13,12 +14,11 @@
   },
   {
     "id": "SYN-MOB301",
-    "title": "Mobile Application Development",
+    "title": "Mobile Computing Applications",
     "demoYear": 3,
+    "demoSemester": 1,
     "demoCredits": 3,
-    "prerequisites": [
-      "SYN-WEB201"
-    ],
+    "prerequisites": [],
     "outcomes": [
       "Construct mobile application interfaces with reusable components.",
       "Implement application state management and local offline storage.",
@@ -27,8 +27,9 @@
   },
   {
     "id": "SYN-DATA301",
-    "title": "Data Engineering and Pipelines",
+    "title": "Data Engineering Systems",
     "demoYear": 3,
+    "demoSemester": 1,
     "demoCredits": 3,
     "prerequisites": [],
     "outcomes": [
@@ -39,8 +40,9 @@
   },
   {
     "id": "SYN-DEV301",
-    "title": "DevOps and Continuous Delivery",
+    "title": "Software Deployment Engineering",
     "demoYear": 3,
+    "demoSemester": 1,
     "demoCredits": 3,
     "prerequisites": [],
     "outcomes": [
@@ -51,12 +53,11 @@
   },
   {
     "id": "SYN-REL401",
-    "title": "Site Reliability Engineering",
+    "title": "Distributed Systems Reliability",
     "demoYear": 4,
+    "demoSemester": 1,
     "demoCredits": 3,
-    "prerequisites": [
-      "SYN-DEV301"
-    ],
+    "prerequisites": [],
     "outcomes": [
       "Instrument distributed services with logs, metrics and traces.",
       "Define service-level indicators and reliability objectives.",
@@ -65,13 +66,11 @@
   },
   {
     "id": "SYN-ML401",
-    "title": "Machine Learning Operations",
+    "title": "Machine Learning Systems Engineering",
     "demoYear": 4,
+    "demoSemester": 2,
     "demoCredits": 3,
-    "prerequisites": [
-      "SYN-DATA301",
-      "SYN-DEV301"
-    ],
+    "prerequisites": [],
     "outcomes": [
       "Version datasets, trained machine learning models and experiment configurations.",
       "Deploy a prediction API with automated model validation.",
@@ -80,12 +79,11 @@
   },
   {
     "id": "SYN-API301",
-    "title": "API Design and Integration",
+    "title": "Service Oriented Application Design",
     "demoYear": 3,
+    "demoSemester": 2,
     "demoCredits": 3,
-    "prerequisites": [
-      "SYN-WEB201"
-    ],
+    "prerequisites": [],
     "outcomes": [
       "Design versioned API contracts and document request and response schemas.",
       "Implement API authentication, authorisation and rate limiting.",
@@ -94,12 +92,11 @@
   },
   {
     "id": "SYN-ACC301",
-    "title": "Accessible Frontend Engineering",
+    "title": "Inclusive Interface Design",
     "demoYear": 3,
+    "demoSemester": 2,
     "demoCredits": 3,
-    "prerequisites": [
-      "SYN-WEB201"
-    ],
+    "prerequisites": [],
     "outcomes": [
       "Construct semantic web interfaces supporting keyboard navigation and focus management.",
       "Implement accessible forms with clear validation feedback.",
@@ -108,12 +105,11 @@
   },
   {
     "id": "SYN-DB401",
-    "title": "Database Performance and Reliability",
+    "title": "Advanced Database Systems",
     "demoYear": 4,
+    "demoSemester": 1,
     "demoCredits": 3,
-    "prerequisites": [
-      "SYN-DATA301"
-    ],
+    "prerequisites": [],
     "outcomes": [
       "Analyse SQL query execution plans and optimise database indexes.",
       "Evaluate transaction isolation and concurrent database updates.",
@@ -122,13 +118,11 @@
   },
   {
     "id": "SYN-DIST401",
-    "title": "Event-Driven Application Development",
+    "title": "Event Driven Systems",
     "demoYear": 4,
+    "demoSemester": 2,
     "demoCredits": 3,
-    "prerequisites": [
-      "SYN-API301",
-      "SYN-DEV301"
-    ],
+    "prerequisites": [],
     "outcomes": [
       "Construct message-based services using asynchronous event processing.",
       "Implement idempotent consumers that handle duplicate events.",

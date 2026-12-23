@@ -7,7 +7,7 @@ function addSyntheticCourses(catalog) {
   const names = new Set(catalog.courses.map(row => row.name.toLowerCase()));
   const programmeIds = catalog.programmes.map(row => row.id);
   for (const row of definitions) {
-    const name = `${row.title} (Synthetic demo course)`;
+    const name = row.title;
     if (ids.has(row.id) || names.has(name.toLowerCase())) throw Error('Duplicate synthetic course.');
     ids.add(row.id);
     names.add(name.toLowerCase());
@@ -18,7 +18,7 @@ function addSyntheticCourses(catalog) {
       prerequisiteStatus: 'Synthetic demo assumptions', offerings: [], mappingStatus: 'NLP computed',
       source: 'Project-authored synthetic demo; data/synthetic/courses.json', version: 'synthetic-v1',
       planningEvidence: programmeIds.map(programmeId => ({ programmeId, enforceable: false,
-        source: 'Synthetic demo assumption', suggestedSemesters: [{ year: row.demoYear, semester: 1, source: 'Demo plan' }] })),
+        source: 'Synthetic demo assumption', suggestedSemesters: [{ year: row.demoYear, semester: row.demoSemester || 1, source: 'Demo plan' }] })),
     });
   }
   return catalog;

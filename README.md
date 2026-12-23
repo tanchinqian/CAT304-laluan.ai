@@ -122,15 +122,11 @@ bounded Gemini calls using private local credentials. It requires explicit conse
 for live account/model use. Restart the main API after pulling these changes.
 See [implementation status](docs/LEARNING_IMPLEMENTATION.md) for remaining data gates.
 
-My Semester Timetable includes **Course times** for every course individually
-listed in your saved programme/year's handbook study plan, plus active additional
-selections/current-plan university courses. Save Programme and Year of study in
-Academic Profile to update this list. Same-year handbook courses remain listed;
-prior-year completed courses and external learning are excluded. The year list
-spans both semesters and is not a verified current-semester offering. Unspecified
-elective choices are not invented. Add times pre-fills the course in the session
-editor; missing, unsaved and saved session states update as you edit. A recorded
-session does not certify that every lecture, tutorial and lab has been entered.
+The timetable checklist follows the programme, year and semester selected in
+Academic Profile. It includes graded USM courses with matching study-plan
+placements. Courses without a placement appear separately. Save the profile
+to keep your selection after reloading. Changing the checklist does not move
+saved classes. Study-plan placements are advisory.
 
 
 ## Browser regression checks

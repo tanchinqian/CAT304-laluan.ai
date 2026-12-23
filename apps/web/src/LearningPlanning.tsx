@@ -1,3 +1,4 @@
+import assumptions from '../../../data/usm/2026-27/planning-assumptions.json';
 import { academicGrades, resultForGrade } from '../../../shared/academic-grades.mjs';
 import { useEffect, useRef, useState } from 'react';
 
@@ -65,6 +66,7 @@ export type PlanningState = {
   academicRecords?: AcademicResult[];
   planning?: Planning;
   creditLedger?: {
+    creditWarningThreshold?: number | null;
     earned: number;
     planned: number;
     demoEarned?: number;
@@ -135,22 +137,19 @@ export default function LearningPlanning({
 
   const loads = pendingIds.map((id) => {
     const item = courses.find((c) => c.id === id);
-    const estimate = planning.estimates[id];
-    const hours = estimate ?? (item?.credits ? item.credits * 40 : item?.durationHours ?? null);
+    const referenceHours = item?.credits ? item.credits * 40 : item?.durationHours ?? null;
     return {
       id,
-      item,
-      hours,
-      basis:
-        estimate != null
-          ? 'student estimate'
-          : item?.credits
-            ? 'total SLT (credits × 40)'
-            : item?.durationHours != null
-              ? 'provider duration'
-              : 'duration unknown',
+      name: item?.name ?? id,
+      hours: planning.estimates[id] ?? referenceHours,
+      referenceHours,
+      source: item?.credits ? 'course workload' : 'provider duration',
     };
   });
+  const withPublishedHours = loads.filter(row => row.referenceHours != null);
+  const withoutPublishedHours = loads.filter(row => row.referenceHours == null);
+  const hoursToEstimate = loads.filter(row => row.hours == null).length;
+  const knownWorkload = loads.reduce((sum, row) => sum + (row.hours ?? 0), 0);
 
   const weeklyHours = planning.blocks.reduce((total, b) => total + durationHours(b.start, b.end), 0);
   const capacity = weeklyHours * planning.weeks;
@@ -168,6 +167,38 @@ export default function LearningPlanning({
     JSON.stringify(planning) !==
     JSON.stringify(data.planning || { weeks: 14, otherCredits: null, blocks: [], estimates: {}, readyExternal: [] });
   const ledger = data.creditLedger;
+  const plannedCredits = ledger && planning.otherCredits != null ? ledger.planned + planning.otherCredits : null;
+  const limit = ledger?.creditWarningThreshold ?? assumptions.creditWarningThreshold;
+  const excess = limit && plannedCredits != null ? plannedCredits - limit : 0;
+
+  function estimateRows(rows: typeof loads) {
+    return rows.map(row => (
+      <label key={row.id} className="workload-row">
+        <span className="workload-course">
+          <strong>{row.name}</strong>
+          <small>{row.referenceHours == null ? 'No published duration' : `${row.referenceHours} h · ${row.source}`}</small>
+        </span>
+        <span className="workload-input">
+          <input
+            aria-label={`Estimated total hours for ${row.name}`}
+            type="number"
+            min="0.1"
+            max="2000"
+            step="0.1"
+            placeholder={row.referenceHours == null ? 'Estimate' : String(row.referenceHours)}
+            value={planning.estimates[row.id] ?? ''}
+            onChange={(e) => {
+              const estimates = { ...planning.estimates };
+              if (e.target.value) estimates[row.id] = Number(e.target.value);
+              else delete estimates[row.id];
+              setPlanning({ ...planning, estimates });
+            }}
+          />
+          <span aria-hidden="true">h</span>
+        </span>
+      </label>
+    ));
+  }
 
   useEffect(() => {
     onDirtyChange?.(section, draftChanged);
@@ -175,9 +206,9 @@ export default function LearningPlanning({
   }, [section, draftChanged, onDirtyChange]);
 
   return (
-    <section className="panel learning-planning">
+    <section className="panel learning-planning" aria-labelledby="study-capacity-title">
       <div className="panel-heading">
-        <h2>Roadmap &amp; study capacity</h2>
+        <h2 id="study-capacity-title">Roadmap &amp; study capacity</h2>
         <span className="badge">{data.roadmap?.status || 'draft'}</span>
       </div>
       <>
@@ -187,26 +218,43 @@ export default function LearningPlanning({
               <dd>{weeklyHours.toFixed(1)} h / wk</dd>
             </div>
             <div>
-              <dt>Study capacity ({planning.weeks} wks)</dt>
+              <dt>Available over {planning.weeks} weeks</dt>
               <dd>{Math.max(0, capacity).toFixed(1)} h</dd>
             </div>
             <div>
-              <dt>Learning workload</dt>
-              <dd>
-                {loads.reduce((sum, row) => sum + (row.hours || 0), 0).toFixed(1)} h
-                {loads.some((row) => row.hours == null) ? ' + unknown' : ''}
-              </dd>
+              <dt>Known workload</dt>
+              <dd>{loads.length && loads.length === hoursToEstimate ? 'Pending estimates' : `${knownWorkload.toFixed(1)} h`}</dd>
+              {hoursToEstimate > 0 && <small>{hoursToEstimate} {hoursToEstimate === 1 ? 'activity needs' : 'activities need'} an estimate</small>}
             </div>
             <div>
               <dt>Total planned credits</dt>
-              <dd>{ledger?.totalPlanned ?? 'Incomplete'}</dd>
+              <dd>
+                {plannedCredits ?? 'Not set'}
+                <span role="status">
+                  {excess > 0 && (
+                    <small className="credit-warning">
+                      Your planned workload exceeds Laluan.ai’s suggested semester limit of {limit} credits by {excess} {excess === 1 ? 'credit' : 'credits'}.
+                    </small>
+                  )}
+                </span>
+              </dd>
             </div>
           </dl>
-          <details open={draftChanged || hasBlockConflicts || !planning.blocks.length}>
-            <summary>
-              Set study availability and workload ({weeklyHours.toFixed(1)} h / wk across {planning.blocks.length}{' '}
-              {planning.blocks.length === 1 ? 'block' : 'blocks'})
-            </summary>
+          <div className="study-capacity-layout">
+            <section className="study-capacity-card" aria-labelledby="study-availability-heading">
+              <div className="study-capacity-heading">
+                <h3 id="study-availability-heading">Study availability</h3>
+                <button
+                  type="button"
+                  className="button button-secondary"
+                  onClick={() => setPlanning({
+                    ...planning,
+                    blocks: [...planning.blocks, { day: 'Monday', start: '19:00', end: '20:00' }],
+                  })}
+                >
+                  Add study block
+                </button>
+              </div>
             <div className="planning-fields">
               <label>
                 Planning weeks
@@ -238,9 +286,10 @@ export default function LearningPlanning({
                 checked={planning.timetableConfirmed || false}
                 onChange={(e) => setPlanning({ ...planning, timetableConfirmed: e.target.checked })}
               />
-              My saved timetable includes all current commitments ({activeClasses.length}{' '}
-              {activeClasses.length === 1 ? 'class' : 'classes'} synced).
+              <span>My timetable includes all current commitments <small>({activeClasses.length}{' '}
+              {activeClasses.length === 1 ? 'class' : 'classes'} saved)</small></span>
             </label>
+            {!planning.blocks.length && <p className="study-capacity-empty">Add a weekly study block to work out how much time you have.</p>}
             {planning.blocks.map((b, i) => {
               const hrs = durationHours(b.start, b.end);
               const clash = blockClashes[i];
@@ -284,6 +333,7 @@ export default function LearningPlanning({
                       <button
                         type="button"
                         className="button button-quiet"
+                        aria-label={`Remove study block ${i + 1}`}
                         onClick={() =>
                           setPlanning({ ...planning, blocks: planning.blocks.filter((_, j) => i !== j) })
                         }
@@ -311,78 +361,34 @@ export default function LearningPlanning({
                 </div>
               );
             })}
-            <div className="actions">
-              <button
-                type="button"
-                className="button button-secondary"
-                onClick={() =>
-                  setPlanning({
-                    ...planning,
-                    blocks: [...planning.blocks, { day: 'Monday', start: '19:00', end: '20:00' }],
-                  })
-                }
-              >
-                Add study block
-              </button>
+            </section>
+            <section className="study-capacity-card" aria-labelledby="study-workload-heading">
+              <div className="study-capacity-heading">
+                <h3 id="study-workload-heading">Course hours</h3>
+              </div>
+              {withoutPublishedHours.length > 0 && (
+                <div className="workload-list">{estimateRows(withoutPublishedHours)}</div>
+              )}
+              {withPublishedHours.length > 0 && (
+                <details className="workload-defaults">
+                  <summary>Adjust default hours ({withPublishedHours.length})</summary>
+                  <div className="workload-list">{estimateRows(withPublishedHours)}</div>
+                </details>
+              )}
+              {!loads.length && <p className="study-capacity-empty">Course hours will appear here when you add activities to your plan.</p>}
+            </section>
+          </div>
+          <div className="study-capacity-footer">
+              <span role="status" className="muted">{draftChanged ? 'Unsaved changes' : ''}</span>
               <button
                 type="button"
                 className="button button-primary"
                 disabled={busy || hasBlockConflicts}
                 onClick={() => void save('/api/planning', 'PUT', { planning })}
               >
-                Save study availability
+                Save study settings
               </button>
-            </div>
-            {draftChanged && (
-              <p role="status" className="panel-note">
-                Unsaved availability — totals preview your edits ({weeklyHours.toFixed(1)} h / wk × {planning.weeks} wks
-                = {capacity.toFixed(1)} h). Save to update the roadmap checks.
-              </p>
-            )}
-            {loads.map(({ id, item, hours, basis }) => (
-              <div key={id} className="planning-fields">
-                <label>
-                  Estimated total hours for {id}
-                  <input
-                    aria-label={`Estimated total hours for ${id}`}
-                    type="number"
-                    min="0.1"
-                    max="2000"
-                    step="0.1"
-                    placeholder={hours == null ? 'Enter estimated learning hours' : String(hours)}
-                    value={planning.estimates[id] ?? ''}
-                    onChange={(e) => {
-                      const estimates = { ...planning.estimates };
-                      if (e.target.value) estimates[id] = Number(e.target.value);
-                      else delete estimates[id];
-                      setPlanning({ ...planning, estimates });
-                    }}
-                  />
-                  <small>
-                    {hours == null ? 'Duration not published' : `${hours} h · ${basis}`}. Your estimate overrides this
-                    value.
-                  </small>
-                </label>
-                {item?.prerequisiteText && (
-                  <label className="check-row">
-                    <input
-                      type="checkbox"
-                      checked={planning.readyExternal?.includes(id) || false}
-                      onChange={(e) =>
-                        setPlanning({
-                          ...planning,
-                          readyExternal: e.target.checked
-                            ? [...(planning.readyExternal || []), id]
-                            : (planning.readyExternal || []).filter((x) => x !== id),
-                        })
-                      }
-                    />
-                    I meet the prerequisites: {item.prerequisiteText}
-                  </label>
-                )}
-              </div>
-            ))}
-          </details>
+          </div>
           {!!data.roadmap?.allocations?.length && (
             <details>
               <summary>Scheduled study blocks</summary>
