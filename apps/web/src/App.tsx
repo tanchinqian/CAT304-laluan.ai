@@ -425,6 +425,8 @@ export default function App() {
   const [activityFilter, setActivityFilter] = useState("active");
   const [goalTarget, setGoalTarget] = useState(2);
   const [reviewCourseId, setReviewCourseId] = useState("");
+  const [selectedComparisonName, setSelectedComparisonName] = useState("");
+  const [activeRecId, setActiveRecId] = useState("");
   const heading = useRef<HTMLHeadingElement>(null);
   const picker = useRef<HTMLDetailsElement>(null);
   const sessionCourse = useRef<HTMLInputElement>(null);
@@ -2703,11 +2705,11 @@ export default function App() {
                   </div>
                 )}
                 <div className="profile-workspace">
-                  <section className="panel">
+                  <section className="panel profile-degree-panel">
                     <div className="panel-heading">
                       <h2>Degree &amp; goal</h2>
                     </div>
-                    <div className="profile-form-stack">
+                    <div className="profile-form-grid">
                       <label>
                         Programme
                         {catalog.programmes?.length ? (
@@ -2754,37 +2756,7 @@ export default function App() {
                           />
                         )}
                       </label>
-                      <div className="year-pills-group" role="group" aria-label="Current year of study">
-                        <span className="year-pills-label">Current year of study</span>
-                        <div className="year-pills">
-                          {["1", "2", "3", "4"].map((y) => (
-                            <button
-                              key={y}
-                              type="button"
-                              aria-pressed={profile.year === y}
-                              className={profile.year === y ? "year-pill active" : "year-pill"}
-                              onClick={() => setProfile({ ...profile, year: y, currentSemester: profile.currentSemester ?? "1" })}
-                            >
-                              Year {y}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                      <div className="year-pills-group" role="group" aria-label="Current semester of study">
-                        <span className="year-pills-label">Current semester of study</span>
-                        <div className="year-pills">
-                          {(["1", "2"] as const).map(term => (
-                            <button key={term} type="button"
-                              disabled={!profile.year}
-                              aria-pressed={profile.currentSemester === term}
-                              className={profile.currentSemester === term ? "year-pill active" : "year-pill"}
-                              onClick={() => setProfile({ ...profile, currentSemester: term })}>
-                              Semester {term}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                      <div>
+                      <div className="profile-career-field">
 <CareerPicker
                       careers={catalog.careers}
                       value={profile.careerTitle || ""}
@@ -2883,6 +2855,36 @@ export default function App() {
                               when its required skills are added to the catalogue.
                             </p>
                           )}
+                      </div>
+                      <div className="year-pills-group" role="group" aria-label="Current year of study">
+                        <span className="year-pills-label">Current year of study</span>
+                        <div className="year-pills">
+                          {["1", "2", "3", "4"].map((y) => (
+                            <button
+                              key={y}
+                              type="button"
+                              aria-pressed={profile.year === y}
+                              className={profile.year === y ? "year-pill active" : "year-pill"}
+                              onClick={() => setProfile({ ...profile, year: y, currentSemester: profile.currentSemester ?? "1" })}
+                            >
+                              Year {y}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                      <div className="year-pills-group" role="group" aria-label="Current semester of study">
+                        <span className="year-pills-label">Current semester of study</span>
+                        <div className="year-pills semester-pills">
+                          {(["1", "2"] as const).map(term => (
+                            <button key={term} type="button"
+                              disabled={!profile.year}
+                              aria-pressed={profile.currentSemester === term}
+                              className={profile.currentSemester === term ? "year-pill active" : "year-pill"}
+                              onClick={() => setProfile({ ...profile, currentSemester: term })}>
+                              Semester {term}
+                            </button>
+                          ))}
+                        </div>
                       </div>
                     </div>
                   </section>
@@ -3154,6 +3156,7 @@ export default function App() {
                                   {ids.length === 1 ? "course" : "courses"}
                                 </span>
                               </div>
+                              <div className="coursework-semesters-grid">
                               {["1", "2", ""].map(term => {
                                 const termIds = ids.filter(id => semesterOf(id, year) === term);
                                 if (!termIds.length) return null;
@@ -3395,6 +3398,7 @@ export default function App() {
                                 </div>
                                 );
                               })}
+                              </div>
                             </section>
                           );
                         });
@@ -3490,51 +3494,181 @@ export default function App() {
               {renderTimetableSection()}
               </>
             )}
-            {tab === tabs[2] && (
+            {tab === tabs[2] && (() => {
+              const profileLabel =
+                role?.name ||
+                (state.retrievedCareer
+                  ? `${state.retrievedCareer.canonicalTitle} (source profile)`
+                  : "Not selected");
+              const comparisons = [...(state.nlpMappings?.comparisons?.[reviewCourse?.id || ""] || [])].sort((left, right) => {
+                if (left.matched !== right.matched) return left.matched ? -1 : 1;
+                const leftScore = left.semanticSimilarity ?? -1;
+                const rightScore = right.semanticSimilarity ?? -1;
+                if (leftScore !== rightScore) return rightScore - leftScore;
+                if (left.phraseCoverage !== right.phraseCoverage) return right.phraseCoverage - left.phraseCoverage;
+                return left.name.localeCompare(right.name);
+              });
+              const activeComparison =
+                comparisons.find((c) => c.name === selectedComparisonName) ||
+                comparisons[0] ||
+                null;
+              const matchedComparisonCount = comparisons.filter((c) => c.matched).length;
+              const comparisonLabel = (c: (typeof comparisons)[number]) =>
+                c.matched
+                  ? c.method === "phrase"
+                    ? "Phrase match"
+                    : "Semantic match"
+                  : c.semanticSimilarity === null
+                    ? "Not assessed"
+                    : "Below threshold";
+              const courseMatchingPanel = (
+                <section className="panel analysis-matching-card">
+                  <details className="analysis-matching-disclosure">
+                    <summary className="analysis-matching-summary">
+                      <div className="analysis-matching-summary-copy">
+                        <h2>Course matching details</h2>
+                        <span className="muted">Inspect phrase and semantic matching by course</span>
+                      </div>
+                      <span className="badge">
+                        {reviewCourses.length}{" "}
+                        {reviewCourses.length === 1 ? "course" : "courses"}
+                      </span>
+                    </summary>
+                    <div className="analysis-matching-body">
+                      {reviewCourses.length ? (
+                        <>
+                          <div className="analysis-matching-toolbar">
+                            <label className="analysis-matching-picker">
+                              Course matching breakdown
+                              <select
+                                value={reviewCourse?.id || ""}
+                                onChange={(e) => {
+                                  setReviewCourseId(e.target.value);
+                                  setSelectedComparisonName("");
+                                }}
+                              >
+                                {reviewCourses.map(course => <option key={course.id} value={course.id}>{reviewCourseLabel(course)}</option>)}
+                              </select>
+                            </label>
+                            {comparisons.length > 0 && (
+                              <span className="badge">
+                                {matchedComparisonCount} of {comparisons.length} matched
+                              </span>
+                            )}
+                          </div>
+                          {comparisons.length > 0 && activeComparison ? (
+                            <div className="matching-master-detail" role="region" aria-label="Skill comparisons" tabIndex={0}>
+                              <div className="matching-skill-list" role="listbox" aria-label="Compared skills">
+                                {comparisons.map((comparison) => {
+                                  const isSelected = comparison.name === activeComparison.name;
+                                  return (
+                                    <button
+                                      key={comparison.name}
+                                      type="button"
+                                      role="option"
+                                      aria-selected={isSelected}
+                                      className={`matching-skill-btn${isSelected ? " is-active" : ""}${comparison.matched ? " is-matched" : ""}`}
+                                      onClick={() => setSelectedComparisonName(comparison.name)}
+                                    >
+                                      <span className="matching-skill-name">{comparison.name}</span>
+                                      <span className="badge">{comparisonLabel(comparison)}</span>
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                              <div className="matching-detail-pane">
+                                <div className="matching-detail-head">
+                                  <h3>{activeComparison.name}</h3>
+                                  <span className="badge">{comparisonLabel(activeComparison)}</span>
+                                </div>
+                                <dl className="matching-metric-tiles">
+                                  <div>
+                                    <dt>Phrase coverage</dt>
+                                    <dd>{activeComparison.phraseCoverage}%</dd>
+                                    <span className="muted">
+                                      {activeComparison.phraseCloCount} of {activeComparison.cloCount} CLOs
+                                    </span>
+                                  </div>
+                                  <div>
+                                    <dt>Semantic similarity</dt>
+                                    <dd>
+                                      {activeComparison.semanticSimilarity === null
+                                        ? "Unavailable"
+                                        : `${(activeComparison.semanticSimilarity * 100).toFixed(1)}%`}
+                                    </dd>
+                                    <span className="muted">
+                                      {activeComparison.semanticSimilarity === null
+                                        ? "Not assessed semantically"
+                                        : activeComparison.matched
+                                          ? "Meets threshold"
+                                          : "Below threshold"}
+                                    </span>
+                                  </div>
+                                  <div>
+                                    <dt>Minimum threshold</dt>
+                                    <dd>{(activeComparison.threshold * 100).toFixed(1)}%</dd>
+                                    <span className="muted">Required for semantic match</span>
+                                  </div>
+                                </dl>
+                                {activeComparison.closestEvidence && (
+                                  <div className="matching-detail-quote">
+                                    <span className="matching-detail-quote-label">Closest CLO sentence</span>
+                                    <p>{activeComparison.closestEvidence}</p>
+                                  </div>
+                                )}
+                                <p className="panel-note matching-detail-note">
+                                  {activeComparison.matched
+                                    ? "This match contributes to skill coverage for this course."
+                                    : "This comparison contributes no skill coverage."}
+                                </p>
+                              </div>
+                            </div>
+                          ) : (
+                            <p className="muted">Run Analysis to load the matching breakdown.</p>
+                          )}
+                        </>
+                      ) : <p>Save completed or in-progress courses on Academic Profile to inspect their matches.</p>}
+                    </div>
+                  </details>
+                </section>
+              );
+              return (
               <>
-                <section className="analysis-strip">
-                  <div className="panel-heading">
-                    <h2>Analysis inputs</h2>
-                    <div className="strip-actions">
+                <section className="panel analysis-strip analysis-context-bar" aria-label="Analysis inputs">
+                  <div className="analysis-context-row">
+                    <div className="analysis-context-summary">
                       <span className={`badge ${a ? "badge-success" : ""}`}>
                         {a ? "Calculated" : "Awaiting analysis"}
                       </span>
-                      <button
-                        type="button"
-                        className="button button-quiet"
-                        onClick={() => setTab(tabs[1])}
-                      >
-                        Edit profile <Icon name="arrow" />
-                      </button>
+                      <strong>{target}</strong>
+                      {profileLabel !== target && (
+                        <>
+                          <span className="muted" aria-hidden="true">·</span>
+                          <span className="muted">
+                            {state.profile.comparisonCareerId ? "Comparing with" : "Profile"}: {profileLabel}
+                          </span>
+                        </>
+                      )}
+                      <span className="muted" aria-hidden="true">·</span>
+                      <span className="muted">
+                        {state.profile.courses.length}{" "}
+                        {state.profile.courses.length === 1 ? "completed course" : "completed courses"}
+                      </span>
+                      {a && (
+                        <>
+                          <span className="muted" aria-hidden="true">·</span>
+                          <span className="muted">Updated {dateLabel(a.date, true)}</span>
+                        </>
+                      )}
                     </div>
+                    <button
+                      type="button"
+                      className="button button-quiet"
+                      onClick={() => setTab(tabs[1])}
+                    >
+                      Edit profile <Icon name="arrow" />
+                    </button>
                   </div>
-                  <dl className="metadata analysis-metadata">
-                    <div>
-                      <dt>Career goal</dt>
-                      <dd>{target}</dd>
-                    </div>
-                    <div>
-                      <dt>{state.profile.comparisonCareerId ? "Comparison profile" : "Assessment profile"}</dt>
-                      <dd>
-                        {role?.name ||
-                          (state.retrievedCareer
-                            ? `${state.retrievedCareer.canonicalTitle} (source profile)`
-                            : "Not selected")}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt>Completed courses</dt>
-                      <dd>
-                        {state.profile.courses.length
-                          ? state.profile.courses.join(", ")
-                          : "None selected"}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt>Last calculated</dt>
-                      <dd>{a ? dateLabel(a.date, true) : "Not calculated"}</dd>
-                    </div>
-                  </dl>
                   <details className="resource-details">
                     <summary>Review saved course outcomes</summary>
                     {reviewCourse ? (
@@ -3567,52 +3701,68 @@ export default function App() {
                           role="region"
                           aria-label={`Course outcomes for ${reviewCourse.id}`}
                         >
-                          <h3>
-                            {reviewCourse.id} — {reviewCourse.name}
-                          </h3>
-                          {ongoingCourseIds.has(reviewCourse.id) && (
-                            <span className="badge">In progress</span>
-                          )}
-                          <h4>Learning outcomes</h4>
-                          {reviewCourse.outcomes?.length ? (
-                            <ol className="outcome-list">
-                              {reviewCourse.outcomes.map((outcome, index) => (
-                                <li key={index}>{outcome}</li>
-                              ))}
-                            </ol>
-                          ) : (
-                            <p>
-                              No learning outcomes have been recorded for this
-                              course.
-                            </p>
-                          )}
-                          <details className="course-description resource-details">
-                            <summary>Course description</summary>
-                            <p>{reviewCourse.description}</p>
-                          </details>
-                          <dl className="metadata">
-                            <div>
-                              <dt>Accepted skill mappings</dt>
-                              <dd>
-                                {reviewCourse.skills.map(skill).join(", ") ||
-                                  "Awaiting reviewed mappings"}
-                              </dd>
+                          <div className="outcome-head">
+                            <div className="outcome-title-row">
+                              <span className="code-chip">{reviewCourse.id}</span>
+                              <h3>{reviewCourse.name}</h3>
+                              {ongoingCourseIds.has(reviewCourse.id) && (
+                                <span className="badge">In progress</span>
+                              )}
                             </div>
-                            <div>
-                              <dt>Prerequisites</dt>
-                              <dd>
-                                {reviewCourse.prerequisiteStatus ===
-                                  "Not transcribed"
-                                  ? "Not verified yet"
-                                  : reviewCourse.prerequisites
-                                    .map((id) => item(id)?.name || id)
-                                    .join(", ") || "None listed"}
-                              </dd>
+                            <p className="source">Source: {reviewCourse.source}</p>
+                          </div>
+                          <div className="outcome-grid">
+                            <div className="outcome-col">
+                              <h4>Learning outcomes</h4>
+                              {reviewCourse.outcomes?.length ? (
+                                <ol className="outcome-list">
+                                  {reviewCourse.outcomes.map((outcome, index) => (
+                                    <li key={index}>
+                                      <span className="outcome-clo-tag" aria-hidden="true">CLO {index + 1}</span>
+                                      <span>{outcome}</span>
+                                    </li>
+                                  ))}
+                                </ol>
+                              ) : (
+                                <p className="muted">
+                                  No learning outcomes have been recorded for this course.
+                                </p>
+                              )}
                             </div>
-                          </dl>
-                          <p className="source">
-                            Source: {reviewCourse.source}
-                          </p>
+                            <div className="outcome-col outcome-col--meta">
+                              <h4>Course description</h4>
+                              <p className="outcome-description">
+                                {reviewCourse.description || "No course description recorded."}
+                              </p>
+                              <dl className="metadata outcome-meta-cards">
+                                <div>
+                                  <dt>Accepted skill mappings</dt>
+                                  <dd>
+                                    {reviewCourse.skills.length ? (
+                                      <div className="skill-tags">
+                                        {reviewCourse.skills.map((id) => (
+                                          <span key={id}>{skill(id)}</span>
+                                        ))}
+                                      </div>
+                                    ) : (
+                                      "Awaiting reviewed mappings"
+                                    )}
+                                  </dd>
+                                </div>
+                                <div>
+                                  <dt>Prerequisites</dt>
+                                  <dd>
+                                    {reviewCourse.prerequisiteStatus ===
+                                      "Not transcribed"
+                                      ? "Not verified yet"
+                                      : reviewCourse.prerequisites
+                                        .map((id) => item(id)?.name || id)
+                                        .join(", ") || "None listed"}
+                                  </dd>
+                                </div>
+                              </dl>
+                            </div>
+                          </div>
                         </div>
                       </div>
                     ) : (
@@ -3621,25 +3771,28 @@ export default function App() {
                   </details>
                 </section>
                 {!a ? (
-                  <section className="panel empty-state state-card state-card--empty sketch-host">
-                    <BackgroundSketch variant="books" placement="bottom-left" />
-                    <BackgroundSketch
-                      variant="magnifying"
-                      placement="bottom-right"
-                    />
-                    <span className="state-icon-badge" aria-hidden="true">
-                      <Icon name="analysis" />
-                    </span>
-                    <h2>{analysisFeedback.title}</h2>
-                    <p>{analysisFeedback.message}</p>
-                    <button
-                      className="button button-secondary"
-                      disabled={busy}
-                      onClick={() => analysisFeedback.run ? void action("/api/analyze", "POST") : setTab(tabs[1])}
-                    >
-                      {analysisFeedback.label} <Icon name="arrow" />
-                    </button>
-                  </section>
+                  <>
+                    <section className="panel empty-state state-card state-card--empty sketch-host">
+                      <BackgroundSketch variant="books" placement="bottom-left" />
+                      <BackgroundSketch
+                        variant="magnifying"
+                        placement="bottom-right"
+                      />
+                      <span className="state-icon-badge" aria-hidden="true">
+                        <Icon name="analysis" />
+                      </span>
+                      <h2>{analysisFeedback.title}</h2>
+                      <p>{analysisFeedback.message}</p>
+                      <button
+                        className="button button-secondary"
+                        disabled={busy}
+                        onClick={() => analysisFeedback.run ? void action("/api/analyze", "POST") : setTab(tabs[1])}
+                      >
+                        {analysisFeedback.label} <Icon name="arrow" />
+                      </button>
+                    </section>
+                    {courseMatchingPanel}
+                  </>
                 ) : (
                   <>
                     <div className="analysis-layout">
@@ -3673,120 +3826,151 @@ export default function App() {
                             Covered <span className="underline-tab-count">{a.covered.length}</span>
                           </button>
                         </div>
-                        <section className="panel skill-list-panel">
-                          {skillFilter !== "missing" &&
-                            a.covered.map((id) => {
-                              const firstSource = a.sources[id]?.[0];
-                              const firstMatch = firstSource?.matches?.[0];
-                              const firstExcerpt = firstSource?.evidence?.[0];
-                              return (
-                                <div className="unified-skill-row" key={id}>
-                                  <div className="unified-skill-summary">
-                                    <div className="unified-skill-left">
-                                      <span className="skill-status-icon covered" aria-hidden="true">
-                                        <Icon name="check" />
-                                      </span>
-                                      <div className="unified-skill-body">
-                                        <div className="unified-skill-title-row">
-                                          <strong>{skill(id)}</strong>
-                                          {firstSource && (
-                                            <span className="code-chip">
-                                              {firstSource.id || firstSource.name}
-                                              {firstSource.completionYear &&
-                                                ` · Year ${firstSource.completionYear}`}
-                                            </span>
-                                          )}
-                                          {firstMatch && (
-                                            <span className="match-tag">
-                                              {firstMatch.method === "phrase"
-                                                ? "Phrase match"
-                                                : `Semantic · ${firstMatch.score.toFixed(2)}`}
-                                            </span>
-                                          )}
-                                        </div>
-                                        {firstExcerpt && (
-                                          <p className="unified-skill-excerpt">
-                                            “{firstExcerpt}”
-                                          </p>
-                                        )}
-                                        <details className="unified-skill-details">
-                                          <summary>
-                                            View evidence ({a.sources[id].length}{" "}
-                                            {a.sources[id].length === 1
-                                              ? "source"
-                                              : "sources"})
-                                          </summary>
-                                          <div className="detail-body">
-                                            {a.sources[id].map((source, i) => (
-                                              <div className="evidence-source" key={i}>
-                                                <h3>
-                                                  {source.kind === "course" ? `Course: ${source.id} — ${source.name}` : source.name}
-                                                  {source.completionYear &&
-                                                    ` — Year ${source.completionYear}`}
-                                                </h3>
-                                                {source.matches && (
-                                                  <p className="source">
-                                                    {source.matches
-                                                      .map((match) =>
-                                                        match.method === "phrase"
-                                                          ? "Phrase match"
-                                                          : `Semantic similarity · ${match.score.toFixed(3)}`,
-                                                      )
-                                                      .join(" · ")}
-                                                  </p>
+                        <section className="panel skill-list-panel skill-board-panel">
+                          <div className={`skill-board${skillFilter !== "all" ? " skill-board--single" : ""}`}>
+                            {skillFilter !== "missing" && (
+                              <div className="skill-board-col">
+                                <div className="skill-board-col-head">
+                                  <h3>Covered</h3>
+                                  <span className="badge">
+                                    {a.covered.length} {a.covered.length === 1 ? "skill" : "skills"}
+                                  </span>
+                                </div>
+                                {a.covered.length ? (
+                                  <div className="skill-board-list">
+                                    {a.covered.map((id) => {
+                                      const firstSource = a.sources[id]?.[0];
+                                      const firstMatch = firstSource?.matches?.[0];
+                                      const firstExcerpt = firstSource?.evidence?.[0];
+                                      return (
+                                        <div className="skill-board-card skill-board-card--covered" key={id}>
+                                          <div className="skill-board-card-top">
+                                            <div className="skill-board-card-head">
+                                              <span className="skill-status-icon covered" aria-hidden="true">
+                                                <Icon name="check" />
+                                              </span>
+                                              <strong>{skill(id)}</strong>
+                                            </div>
+                                            {(firstSource || firstMatch) && (
+                                              <div className="skill-board-tags">
+                                                {firstSource && (
+                                                  <span className="code-chip">
+                                                    {firstSource.id || firstSource.name}
+                                                    {firstSource.completionYear &&
+                                                      ` · Year ${firstSource.completionYear}`}
+                                                  </span>
                                                 )}
-                                                {source.evidence.map((text, j) => (
-                                                  <blockquote key={j}>{text}</blockquote>
-                                                ))}
-                                                <p className="source">{source.source}</p>
+                                                {firstMatch && (
+                                                  <span className="match-tag">
+                                                    {firstMatch.method === "phrase"
+                                                      ? "Phrase match"
+                                                      : `Semantic · ${firstMatch.score.toFixed(2)}`}
+                                                  </span>
+                                                )}
                                               </div>
-                                            ))}
+                                            )}
                                           </div>
-                                        </details>
-                                      </div>
-                                    </div>
+                                          {firstExcerpt && (
+                                            <p className="unified-skill-excerpt">
+                                              “{firstExcerpt}”
+                                            </p>
+                                          )}
+                                          <details className="unified-skill-details skill-evidence-details">
+                                            <summary>
+                                              View evidence ({a.sources[id].length}{" "}
+                                              {a.sources[id].length === 1
+                                                ? "source"
+                                                : "sources"})
+                                            </summary>
+                                            <div className="skill-evidence-list">
+                                              {a.sources[id].map((source, i) => (
+                                                <div className="skill-evidence-item" key={i}>
+                                                  <div className="skill-evidence-head">
+                                                    <div className="skill-evidence-title">
+                                                      {source.kind === "course" && source.id && (
+                                                        <span className="code-chip">{source.id}</span>
+                                                      )}
+                                                      <h4>
+                                                        {source.name}
+                                                        {source.completionYear && ` · Year ${source.completionYear}`}
+                                                      </h4>
+                                                    </div>
+                                                    {source.matches?.length ? (
+                                                      <span className="match-tag">
+                                                        {source.matches
+                                                          .map((match) =>
+                                                            match.method === "phrase"
+                                                              ? "Phrase match"
+                                                              : `Semantic · ${match.score.toFixed(2)}`,
+                                                          )
+                                                          .join(" · ")}
+                                                      </span>
+                                                    ) : null}
+                                                  </div>
+                                                  <div className="skill-evidence-quotes">
+                                                    {source.evidence.map((text, j) => (
+                                                      <blockquote key={j}>{text}</blockquote>
+                                                    ))}
+                                                  </div>
+                                                  <p className="source">Source: {source.source}</p>
+                                                </div>
+                                              ))}
+                                            </div>
+                                          </details>
+                                        </div>
+                                      );
+                                    })}
                                   </div>
-                                </div>
-                              );
-                            })}
-                          {skillFilter !== "covered" &&
-                            a.missing.map((id) => (
-                              <div className="unified-skill-row" key={id}>
-                                <div className="unified-skill-summary">
-                                  <div className="unified-skill-left">
-                                    <span className="skill-status-icon missing-dot" aria-hidden="true" />
-                                    <div className="unified-skill-body">
-                                      <div className="unified-skill-title-row">
-                                        <strong>{skill(id)}</strong>
-                                      </div>
-                                      <p className="unified-skill-excerpt">
-                                        Not yet covered in completed coursework
-                                      </p>
-                                    </div>
+                                ) : (
+                                  <div className="empty-state compact">
+                                    <p>
+                                      No covered skills yet. Accepted matches will appear here with their supporting evidence.
+                                    </p>
                                   </div>
-                                  <button
-                                    type="button"
-                                    className="button button-quiet"
-                                    onClick={() => {
-                                      setResourceSkill(id);
-                                      setTab(tabs[3]);
-                                    }}
-                                  >
-                                    See courses <Icon name="arrow" />
-                                  </button>
-                                </div>
+                                )}
                               </div>
-                            ))}
-                          {((skillFilter === "covered" && !a.covered.length) ||
-                            (skillFilter === "missing" && !a.missing.length)) && (
-                            <div className="empty-state compact">
-                              <p>
-                                {skillFilter === "covered"
-                                  ? "No covered skills yet. Accepted matches will appear here with their supporting evidence."
-                                  : "All listed career skills are covered by your recorded learning."}
-                              </p>
-                            </div>
-                          )}
+                            )}
+                            {skillFilter !== "covered" && (
+                              <div className="skill-board-col">
+                                <div className="skill-board-col-head">
+                                  <h3>Missing</h3>
+                                  <span className="badge">
+                                    {a.missing.length} {a.missing.length === 1 ? "skill" : "skills"}
+                                  </span>
+                                </div>
+                                {a.missing.length ? (
+                                  <div className="skill-board-list">
+                                    {a.missing.map((id) => (
+                                      <div className="skill-board-card skill-board-card--missing" key={id}>
+                                        <div className="skill-board-missing-row">
+                                          <div className="skill-board-missing-copy">
+                                            <strong>{skill(id)}</strong>
+                                            <span className="muted">Not yet covered</span>
+                                          </div>
+                                          <button
+                                            type="button"
+                                            className="button button-secondary skill-board-action"
+                                            onClick={() => {
+                                              setResourceSkill(id);
+                                              setTab(tabs[3]);
+                                            }}
+                                          >
+                                            Find courses <Icon name="arrow" />
+                                          </button>
+                                        </div>
+                                      </div>
+                                    ))}
+                                  </div>
+                                ) : (
+                                  <div className="empty-state compact">
+                                    <p>
+                                      All listed career skills are covered by your recorded learning.
+                                    </p>
+                                  </div>
+                                )}
+                              </div>
+                            )}
+                          </div>
                         </section>
                       </div>
                       <aside className="analysis-rail">
@@ -3809,19 +3993,44 @@ export default function App() {
                               }}
                             />
                           </div>
-                        </section>
-                        <section className="panel">
-                          <div className="rail-card-head">
-                            <h2>Close your top gaps</h2>
+                          <div className="analysis-rail-metrics">
+                            <div className="analysis-rail-metric">
+                              <span>Covered</span>
+                              <strong>{a.covered.length}</strong>
+                            </div>
+                            <div className="analysis-rail-metric">
+                              <span>Missing</span>
+                              <strong>{a.missing.length}</strong>
+                            </div>
                           </div>
-                          <p className="rail-subtitle">
-                            {a.missing.length
-                              ? `Review USM courses mapped to ${a.missing.slice(0, 3).map(skill).join(", ")}${a.missing.length > 3 ? " and more" : ""}.`
-                              : "All career skills are covered. Review optional electives in Recommendations."}
-                          </p>
+                        </section>
+                        <section className="panel analysis-next-steps">
+                          <div className="rail-card-head">
+                            <h2>Next steps</h2>
+                          </div>
+                          {a.missing.length ? (
+                            <ol className="analysis-steps">
+                              <li>
+                                <span className="analysis-step-num" aria-hidden="true">1</span>
+                                <span>Review your {a.missing.length} missing {a.missing.length === 1 ? "skill" : "skills"} on the left.</span>
+                              </li>
+                              <li>
+                                <span className="analysis-step-num" aria-hidden="true">2</span>
+                                <span>Select <strong>Find courses</strong> on any skill to filter matching options.</span>
+                              </li>
+                              <li>
+                                <span className="analysis-step-num" aria-hidden="true">3</span>
+                                <span>Save chosen activities in Recommendations to update your plan.</span>
+                              </li>
+                            </ol>
+                          ) : (
+                            <p className="rail-subtitle">
+                              All listed career skills are covered. Browse optional electives in Recommendations.
+                            </p>
+                          )}
                           <button
                             type="button"
-                            className="button button-secondary"
+                            className="button button-primary analysis-rail-cta"
                             onClick={() => {
                               setResourceSkill("");
                               setTab(tabs[3]);
@@ -3832,62 +4041,16 @@ export default function App() {
                         </section>
                       </aside>
                     </div>
+                    {courseMatchingPanel}
                   </>
                 )}
-
-                <section className="panel sketch-host">
-                  <BackgroundSketch variant="books" placement="top-right" />
-                  <div className="panel-heading">
-                    <h2>Course matching details</h2>
-                  </div>
-                  {reviewCourses.length ? (
-                    <>
-                      <label>
-                        Course matching breakdown
-                        <select value={reviewCourse?.id || ""} onChange={e => setReviewCourseId(e.target.value)}>
-                          {reviewCourses.map(course => <option key={course.id} value={course.id}>{reviewCourseLabel(course)}</option>)}
-                        </select>
-                      </label>
-                      <div className="matching-breakdown" role="region" aria-label="Skill comparisons" tabIndex={0}>
-                        {(state.nlpMappings?.comparisons?.[reviewCourse?.id || ""] || []).map(comparison => (
-                          <details className="skill-row" key={comparison.name}>
-                            <summary>
-                              <span>{comparison.name}</span>
-                              <span className="badge">
-                                {comparison.matched
-                                  ? comparison.method === "phrase" ? "Phrase match" : "Semantic match"
-                                  : comparison.semanticSimilarity === null ? "Not assessed semantically" : "Below threshold"}
-                              </span>
-                            </summary>
-                            <div className="detail-body">
-                              <p>Phrase coverage · {comparison.phraseCoverage}% ({comparison.phraseCloCount} of {comparison.cloCount} CLOs)</p>
-                              <p>
-                                Semantic similarity · {comparison.semanticSimilarity === null ? "Unavailable" : `${(comparison.semanticSimilarity * 100).toFixed(1)}%`}
-                                {" · "}Minimum semantic threshold · {(comparison.threshold * 100).toFixed(1)}%
-                              </p>
-                              {comparison.closestEvidence && (
-                                <>
-                                  <p>Closest CLO sentence</p>
-                                  <blockquote>{comparison.closestEvidence}</blockquote>
-                                </>
-                              )}
-                              {!comparison.matched && <p>This comparison contributes no skill coverage.</p>}
-                            </div>
-                          </details>
-                        ))}
-                        {!state.nlpMappings?.comparisons?.[reviewCourse?.id || ""]?.length && (
-                          <p>Run Analysis to load the matching breakdown.</p>
-                        )}
-                      </div>
-                    </>
-                  ) : <p>Save completed or in-progress courses on Academic Profile to inspect their matches.</p>}
-                </section>
               </>
-            )}
+              );
+            })()}
             {tab === tabs[3] && (
               <>
                 <section
-                  className="rec-filter-bar"
+                  className="panel rec-filter-bar"
                   aria-label="Recommendation filters"
                 >
                   <label>
@@ -3989,6 +4152,9 @@ export default function App() {
                     if (recTab === "selected") return selected.includes(x.id);
                     return true;
                   });
+                  const activeRec = visibleRecs.find((x) => x.id === activeRecId) || visibleRecs[0] || null;
+                  const activeRecChecked = activeRec ? selected.includes(activeRec.id) : false;
+                  const activeRecDisabled = activeRec ? activeRec.eligibility?.status === "ineligible" && !activeRecChecked : true;
                   return (
                     <>
                       <div className="underline-tabs" role="tablist" aria-label="Recommendation categories">
@@ -4054,136 +4220,274 @@ export default function App() {
                         </div>
                       </div>
                       {preview && preview.totalGaps > 0 && (
-                        <section className="rec-coverage" aria-label="Selection coverage preview" aria-live="polite">
-                          <p className="panel-note">
-                            Coverage preview · {preview.addressed.length} of {preview.totalGaps} skill gaps your selection could address
-                          </p>
+                        <section className="panel rec-coverage" aria-label="Selection coverage preview" aria-live="polite">
+                          <div className="rec-coverage-head">
+                            <div>
+                              <p className="panel-note rec-coverage-title">
+                                Coverage preview · {preview.addressed.length} of {preview.totalGaps} skill gaps your selection could address
+                              </p>
+                              <p className="muted rec-coverage-hint">
+                                Tick options below to update coverage, or click a skill pill to filter. Save selected activities to add them to your Learning Plan.
+                              </p>
+                            </div>
+                            <span className="badge">
+                              {preview.addressed.length} / {preview.totalGaps} covered
+                            </span>
+                          </div>
                           <ul className="rec-coverage-pills">
                             {a?.missing.filter((id, index, gaps) => gaps.indexOf(id) === index).map(id => {
                               const addressed = preview.addressed.includes(id);
+                              const filtering = resourceSkill === id;
                               return (
-                                <li key={id} className={addressed ? "rec-coverage-pill is-addressed" : "rec-coverage-pill is-unaddressed"}>
-                                  <span role="img" aria-label={addressed ? "Addressed" : "Unaddressed"}>{addressed ? "✓" : "−"}</span>
-                                  {skill(id)}
+                                <li key={id} className={`rec-coverage-pill ${addressed ? "is-addressed" : "is-unaddressed"}${filtering ? " is-filtering" : ""}`}>
+                                  <button
+                                    type="button"
+                                    className="rec-coverage-pill-btn"
+                                    aria-pressed={filtering}
+                                    onClick={() => setResourceSkill((current) => (current === id ? "" : id))}
+                                  >
+                                    <span role="img" aria-label={addressed ? "Addressed" : "Unaddressed"}>{addressed ? "✓" : "−"}</span>
+                                    {skill(id)}
+                                  </button>
                                 </li>
                               );
                             })}
                           </ul>
                         </section>
                       )}
-                      <section className="panel rec-list-panel">
-                        {!visibleRecs.length && (
+                      <section className="panel rec-list-panel rec-master-detail-panel">
+                        {!visibleRecs.length ? (
                           <div className="empty-state compact">
                             <p>No courses in this view yet.</p>
                           </div>
-                        )}
-                        {visibleRecs.map((x) => {
-                          const isChecked = selected.includes(x.id);
-                          return (
-                            <article
-                              className={
-                                isChecked
-                                  ? "learning-row is-selected"
-                                  : "learning-row"
-                              }
-                              key={x.id}
-                            >
-                              <div className="learning-row-heading">
-                                <label className="check-row">
-                                  <input
-                                    type="checkbox"
-                                    disabled={x.eligibility?.status === "ineligible" && !isChecked}
-                                    checked={isChecked}
-                                    onChange={(e) =>
+                        ) : (
+                          <div className="rec-master-detail">
+                            <div className="rec-master-list">
+                              {visibleRecs.map((x) => {
+                                const isChecked = selected.includes(x.id);
+                                const isActive = activeRec?.id === x.id;
+                                return (
+                                  <article
+                                    className={`rec-master-card${isActive ? " is-active" : ""}${isChecked ? " is-selected" : ""}`}
+                                    key={x.id}
+                                    onClick={() => setActiveRecId(x.id)}
+                                  >
+                                    <div className="rec-master-card-top">
+                                      <label className="check-row" onClick={(e) => e.stopPropagation()}>
+                                        <input
+                                          type="checkbox"
+                                          disabled={x.eligibility?.status === "ineligible" && !isChecked}
+                                          checked={isChecked}
+                                          onChange={(e) => {
+                                            setActiveRecId(x.id);
+                                            setSelected(
+                                              e.target.checked
+                                                ? [...selected, x.id]
+                                                : selected.filter((id) => id !== x.id),
+                                            );
+                                          }}
+                                        />
+                                        {x.kind === "course" && (
+                                          <span className="code-chip">{x.id}</span>
+                                        )}
+                                        <strong>{x.name}</strong>
+                                      </label>
+                                      <span className="badge rec-master-kind">
+                                        {x.kind === "course"
+                                          ? "USM course"
+                                          : x.provider || "External"}
+                                      </span>
+                                    </div>
+                                    <div className="rec-master-card-meta">
+                                      {state.academicRecords?.some((r) => r.courseId === x.id && r.result === 'failed') && (
+                                        <span className="retake-badge">
+                                          {x.category === "core"
+                                            ? "Core · Retake required"
+                                            : x.category === "specialisation"
+                                              ? "Specialisation · Retake required"
+                                              : "Retake"}
+                                        </span>
+                                      )}
+                                      {isChecked && (
+                                        <span className="added-badge">
+                                          Added to plan
+                                        </span>
+                                      )}
+                                      {!!x.supports?.length && (
+                                        <span className="muted">Preparation for {x.supports.join(", ")}</span>
+                                      )}
+                                    </div>
+                                    {!!x.addressed?.length && (
+                                      <div className="rec-master-card-skills">
+                                        <div className="skill-tags">
+                                          {x.addressed.map((id) => (
+                                            <span key={id}>{skill(id)}</span>
+                                          ))}
+                                        </div>
+                                      </div>
+                                    )}
+                                    {!!x.preparation?.length && (
+                                      <div className="inline-warning rec-master-warning" role="status" onClick={(e) => e.stopPropagation()}>
+                                        <strong>Complete first</strong>
+                                        <ul>
+                                          {x.preparation.map(step => {
+                                            const option = state.recommendations.find(r => r.id === step.id && r.eligibility?.status !== "ineligible");
+                                            return (
+                                              <li key={step.id}>
+                                                {step.id} · {step.name} · {step.status}
+                                                {step.minimumGrade && ` · minimum ${step.minimumGrade}`}
+                                                {step.basis === "planning assumption" && " · suggested preparation"}
+                                                {" "}
+                                                {option ? (
+                                                  <button type="button" className="button button-quiet" disabled={selected.includes(step.id)}
+                                                    onClick={() => setSelected(ids => ids.includes(step.id) ? ids : [...ids, step.id])}>
+                                                    {selected.includes(step.id) ? "Selected" : "Select prerequisite"}
+                                                  </button>
+                                                ) : (
+                                                  <button type="button" className="button button-quiet" onClick={() => setTab(tabs[1])}>
+                                                    Open Academic Profile
+                                                  </button>
+                                                )}
+                                              </li>
+                                            );
+                                          })}
+                                        </ul>
+                                      </div>
+                                    )}
+                                    {!!x.unmet?.length && (
+                                      <p className="inline-warning rec-master-warning">
+                                        Prerequisites still to complete: {x.unmet.join(", ")}
+                                      </p>
+                                    )}
+                                    {!!x.conflicts?.length && (
+                                      <div className="rec-master-schedule">
+                                        {warnings(x.conflicts)}
+                                      </div>
+                                    )}
+                                  </article>
+                                );
+                              })}
+                            </div>
+                            {activeRec && (
+                              <aside className="rec-detail-pane" aria-label={`Details for ${activeRec.name}`}>
+                                <div className="rec-detail-head">
+                                  <div className="rec-detail-title-group">
+                                    <div className="rec-detail-title-row">
+                                      {activeRec.kind === "course" && (
+                                        <span className="code-chip">{activeRec.id}</span>
+                                      )}
+                                      <h3>{activeRec.name}</h3>
+                                    </div>
+                                    <p className="muted rec-detail-subline">
+                                      {activeRec.kind === "course"
+                                        ? `${activeRec.category ? activeRec.category.replace("field-elective", "Field elective") : "USM course"} · ${activeRec.credits || 0} credits · ${(activeRec.credits || 0) * 40} h SLT`
+                                        : `${activeRec.provider || "External resource"} · ${activeRec.cost === "free" ? "Free learning" : activeRec.cost === "audit" ? "Audit access may be available" : "Check provider pricing"}`}
+                                      {" · "}Addresses {activeRec.addressed?.length || 0} of {a?.missing.length || 0} missing {a?.missing.length === 1 ? "skill" : "skills"}
+                                    </p>
+                                  </div>
+                                  <button
+                                    type="button"
+                                    className={`button ${activeRecChecked ? "button-secondary" : "button-primary"} rec-detail-select-btn`}
+                                    disabled={activeRecDisabled}
+                                    onClick={() =>
                                       setSelected(
-                                        e.target.checked
-                                          ? [...selected, x.id]
-                                          : selected.filter((id) => id !== x.id),
+                                        activeRecChecked
+                                          ? selected.filter((id) => id !== activeRec.id)
+                                          : [...selected, activeRec.id],
                                       )
                                     }
-                                  />
-                                  {x.kind === "course" && (
-                                    <span className="code-chip">{x.id}</span>
-                                  )}
-                                  <strong>{x.name}</strong>
-                                  {state.academicRecords?.some((r) => r.courseId === x.id && r.result === 'failed') && (
-                                    <span className="retake-badge">
-                                      {x.category === "core"
-                                        ? "Core · Retake required"
-                                        : x.category === "specialisation"
-                                          ? "Specialisation · Retake required"
-                                          : "Retake"}
-                                    </span>
-                                  )}
-                                  {isChecked && (
-                                    <span className="added-badge">
-                                      Added to plan
-                                    </span>
-                                  )}
-                                </label>
-                                <span className="muted">
-                                  {x.kind === "course"
-                                    ? "USM course"
-                                    : x.provider || "External resource"}
-                                </span>
-                              </div>
-                              <div className="learning-description">
-                                {!!x.supports?.length && (
-                                  <p>Preparation for {x.supports.join(", ")}.</p>
-                                )}
-                                <p>
-                                  Addresses {x.addressed?.length} of{" "}
-                                  {a?.missing.length} missing{" "}
-                                  {a?.missing.length === 1 ? "skill" : "skills"}
-                                </p>
-                                <div className="closes-row">
-                                  <span>Closes:</span>
-                                  <div className="skill-tags">
-                                    {x.addressed?.map((id) => (
-                                      <span key={id}>{skill(id)}</span>
-                                    ))}
-                                  </div>
+                                  >
+                                    {activeRecChecked ? "Selected" : "Add to plan"}
+                                  </button>
                                 </div>
-                                {!!x.preparation?.length && (
-                                  <div className="inline-warning" role="status">
-                                    <strong>Complete first</strong>
-                                    <ul>
-                                      {x.preparation.map(step => {
-                                        const option = state.recommendations.find(r => r.id === step.id && r.eligibility?.status !== "ineligible");
-                                        return (
-                                          <li key={step.id}>
-                                            {step.id} · {step.name} · {step.status}
-                                            {step.minimumGrade && ` · minimum ${step.minimumGrade}`}
-                                            {step.basis === "planning assumption" && " · suggested preparation"}
-                                            {" "}
-                                            {option ? (
-                                              <button type="button" className="button button-quiet" disabled={selected.includes(step.id)}
-                                                onClick={() => setSelected(ids => ids.includes(step.id) ? ids : [...ids, step.id])}>
-                                                {selected.includes(step.id) ? "Selected" : "Select prerequisite"}
-                                              </button>
-                                            ) : (
-                                              <button type="button" className="button button-quiet" onClick={() => setTab(tabs[1])}>
-                                                Open Academic Profile
-                                              </button>
-                                            )}
-                                          </li>
-                                        );
-                                      })}
-                                    </ul>
+                                {activeRec.description && (
+                                  <div className="rec-detail-section">
+                                    <h4>{activeRec.kind === "course" ? "Course description" : "Resource overview"}</h4>
+                                    <p className="rec-detail-desc">{activeRec.description}</p>
                                   </div>
                                 )}
-                                {!!x.unmet?.length && (
-                                  <p className="inline-warning">
-                                    Prerequisites still to complete:{" "}
-                                    {x.unmet.join(", ")}
-                                  </p>
+                                <dl className="metadata rec-detail-meta-grid">
+                                  <div>
+                                    <dt>Closes missing skills</dt>
+                                    <dd>
+                                      {activeRec.addressed?.length ? (
+                                        <div className="skill-tags">
+                                          {activeRec.addressed.map((id) => (
+                                            <span key={id}>{skill(id)}</span>
+                                          ))}
+                                        </div>
+                                      ) : (
+                                        activeRec.skills.map(skill).join(", ") || "Awaiting reviewed mappings"
+                                      )}
+                                    </dd>
+                                  </div>
+                                  {activeRec.kind !== "external" ? (
+                                    <div>
+                                      <dt>Prerequisites</dt>
+                                      <dd>
+                                        {activeRec.prerequisiteStatus === "Not transcribed"
+                                          ? "Not verified yet"
+                                          : activeRec.prerequisites
+                                            .map((id) => item(id)?.name || id)
+                                            .join(", ") || "None listed"}
+                                      </dd>
+                                    </div>
+                                  ) : (
+                                    <div>
+                                      <dt>Provider &amp; access</dt>
+                                      <dd>
+                                        {activeRec.url ? (
+                                          <a
+                                            href={activeRec.url}
+                                            target="_blank"
+                                            rel="noreferrer"
+                                            className="rec-detail-ext-link"
+                                          >
+                                            Open {activeRec.provider || "learning"} resource <Icon name="arrow" />
+                                          </a>
+                                        ) : (
+                                          activeRec.provider || "External resource"
+                                        )}
+                                      </dd>
+                                    </div>
+                                  )}
+                                </dl>
+                                {!!activeRec.matches?.length && (
+                                  <div className="rec-detail-section">
+                                    <h4>Why this learning matched</h4>
+                                    <div className="rec-detail-matches">
+                                      {activeRec.matches.map((m, i) => (
+                                        <div className="rec-detail-match-item" key={i}>
+                                          <div className="rec-detail-match-head">
+                                            <strong>{skill(m.skillId)}</strong>
+                                            <span className="match-tag">
+                                              {m.method === "phrase" ? "Phrase match" : "Semantic match"}
+                                            </span>
+                                          </div>
+                                          <p>{m.evidence}</p>
+                                        </div>
+                                      ))}
+                                    </div>
+                                  </div>
                                 )}
-                                {warnings(x.conflicts)}
-                                {details(x)}
-                              </div>
-                            </article>
-                          );
-                        })}
+                                {!!activeRec.outcomes?.length && (
+                                  <div className="rec-detail-section">
+                                    <h4>Learning outcomes</h4>
+                                    <ol className="outcome-list">
+                                      {activeRec.outcomes.map((outcome, i) => (
+                                        <li key={i}>
+                                          <span className="outcome-clo-tag" aria-hidden="true">CLO {i + 1}</span>
+                                          <span>{outcome}</span>
+                                        </li>
+                                      ))}
+                                    </ol>
+                                  </div>
+                                )}
+                                <p className="source rec-detail-source">Source: {activeRec.source}</p>
+                              </aside>
+                            )}
+                          </div>
+                        )}
                       </section>
                     </>
                   );

@@ -9,7 +9,18 @@ Chong Han Zheng / `fix/overview-and-ui` (branched from `codex/macos-selection-ci
 clickable detail modal (`apps/web/src/CompletedCoursesModal.tsx`), and refined
 the Overview tab into a unified Career readiness + Progress trend hero card
 above a balanced 3-column action row (`Continue learning`, `This week`, and
-`Semester checks`) with compact inline weekly-goal controls. Modal features
+`Semester checks`) with compact inline weekly-goal controls, and refined
+Academic Profile into a full-width Degree & goal top bar (retaining full
+`Year 1–4` and `Semester 1–2` pill buttons), 3 full-width credit stat blocks,
+side-by-side Semester 1 / Semester 2 coursework columns, and a tighter
+3-column current-year timetable checklist; and updated Skill-Gap Analysis into
+a neutral side-by-side Covered vs Missing board with a slim context bar,
+top-aligned Coverage summary + Next steps rail, a 2-column saved course outcome
+sheet, and a Master-detail Course matching details inspector (sorted with
+matched skills first by semantic similarity); and upgraded Recommendations into
+a boxed Coverage preview card (with clickable gap filter pills) above a
+Master-detail split (compact course selector list on the left + sticky live
+Course Details pane on the right). Modal features
 USM/External tabs, grades,
 credits (demo kept separate), mapped skills, expandable CLOs/resource details,
 single top-right `×` close button, focus trap, and Escape/focus restoration.
