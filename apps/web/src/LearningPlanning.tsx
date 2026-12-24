@@ -495,13 +495,13 @@ export function CompletedActivities({ data, courses, activityCompletedAt, activi
           {activities[id] === 'Completed' && data.quizAvailable?.includes(id)? <button ref={button=>{practiceButtons.current[id]=button;}} className="button button-secondary" disabled={busy||openingQuiz} aria-label={`Quick practice for ${name}`} onClick={() => void openQuiz(id)}>Quick practice</button>:<p>No reviewed practice questions yet.</p>}
         </div>;
       })}
-      {openingQuiz&&!quiz&&<p role="status">Opening practice… <button className="button button-secondary" onClick={closeQuiz}>Cancel</button></p>}
+      {openingQuiz&&!quiz&&<div className="state-banner state-banner--loading" role="status"><span>Opening practice…</span> <button type="button" className="button button-secondary" onClick={closeQuiz}>Cancel</button></div>}
       {quiz&&<fieldset ref={questionRef} tabIndex={-1} style={{ minHeight: retryHeight }} className={`practice-question ${quizResult ? quizResult.correct?'is-correct':'is-incorrect':''}`}>
         <legend>Quick practice · {courses.find(course=>course.id===quiz.activityId)?.name||quiz.activityId}</legend>
         <p>{quiz.question}</p>
         <div className="practice-options">{quiz.options.map((option,i) => <label className={`practice-option ${quizResult && answer===i ? quizResult.correct?'is-correct':'is-incorrect':''}`} key={option}><input type="radio" name="practice-answer" checked={answer===i} disabled={busy||submitted} onChange={() => setAnswer(i)} /><span>{option}</span></label>)}</div>
         {quizResult ? <div ref={resultRef} tabIndex={-1} role="status" className={`practice-feedback ${quizResult.correct?'is-correct':'is-incorrect'}`}>
-          <h3>{quizResult.correct?'Nice work!':'Let’s review this'}</h3>
+          <h3>{quizResult.correct?'Correct answer':'Review recommended'}</h3>
           <p><strong>You chose:</strong> {quiz.options[answer]}</p>
           <div className="practice-explanation"><h4>Why?</h4><p>{quizResult.explanation}</p></div>
         </div> : <button className="button button-primary" disabled={busy||answer<0||submitted} onClick={() => void checkAnswer()}>Check answer</button>}
@@ -514,7 +514,7 @@ export function CompletedActivities({ data, courses, activityCompletedAt, activi
         </div>
       </fieldset>}
 
-          {error && <p role="alert">{error}</p>}
+          {error && <p className="state-banner state-banner--error" role="alert">{error}</p>}
     </section>
   );
 }

@@ -360,7 +360,7 @@ async function checkChecklistTerms({ page, nav, session, webUrl }) {
   assert.deepEqual((await store.read(identity)).timetable, timetable);
 }
 
-async function checkRecommendationSemester({ page, nav, session, webUrl }) {
+async function checkRecommendationSemester({ page, nav, session, webUrl, base }) {
   await seedPriorCoreResults(session);
   const identity = 'dev:' + session;
   const timetable = [{ course: 'CCA202', group: 'L1', day: 'Monday', start: '09:00', end: '10:00', semester: '2026/27-1' }];
@@ -389,10 +389,40 @@ async function checkRecommendationSemester({ page, nav, session, webUrl }) {
   await expect(second).toHaveAttribute('aria-pressed', 'true');
   const save = page.getByRole('button',{name:'Save profile',exact:true});
   await expect(save).toBeEnabled();
+  // Unsaved timetable edits block saving Academic Profile until Save timetable is clicked.
+  await page.getByRole('button', { name: 'Add class', exact: true }).click();
+  const editor = page.getByRole('dialog', { name: 'Session editor' });
+  await editor.getByRole('combobox', { name: 'Course', exact: true }).fill('CCA201');
+  await editor.locator('select').selectOption('Tuesday');
+  await editor.getByLabel('Start', { exact: true }).fill('10:00');
+  await editor.getByLabel('End', { exact: true }).fill('11:00');
+  await editor.getByRole('button', { name: 'Add to timetable', exact: true }).click();
+  await expect(page.getByText('Unsaved timetable changes', { exact: true })).toBeVisible();
+  await save.click();
+  await expect(page.getByText('Save your timetable changes before saving your academic profile.', { exact: true })).toBeVisible();
+  assert.equal((await store.read(identity)).profile.currentSemester, '1');
+  const [timetableSave] = await Promise.all([
+    page.waitForResponse(r => new URL(r.url()).pathname === '/api/timetable' && r.request().method() === 'PUT'),
+    page.getByRole('button', { name: 'Save timetable', exact: true }).click(),
+  ]);
+  assert.equal(timetableSave.status(), 200, await timetableSave.text());
+  await expect(page.getByText('Unsaved timetable changes', { exact: true })).toHaveCount(0);
+  const expectedTimetable = (await store.read(identity)).timetable;
   const requests = [];
   const record = request => {
     if (request.method() === 'PUT') requests.push({ url: request.url(), body: request.postData() });
   };
+  const reorderJsonb = async route => {
+    const response = await route.fetch({ url: base + '/api/profile' });
+    const json = await response.json();
+    if (Array.isArray(json.timetable)) {
+      json.timetable = json.timetable.map(({ day, end, group, start, course, semester }) => ({
+        day, end, group, start, course, semester,
+      }));
+    }
+    await route.fulfill({ response, json });
+  };
+  await page.route('**/api/profile', reorderJsonb);
   page.on('request', record);
   try {
     await save.click();
@@ -403,12 +433,14 @@ async function checkRecommendationSemester({ page, nav, session, webUrl }) {
     throw error;
   } finally {
     page.off('request', record);
+    await page.unroute('**/api/profile', reorderJsonb);
   }
+  await expect(page.getByText('Unsaved timetable changes', { exact: true })).toHaveCount(0);
   await expect(page.getByLabel('Semester', {exact:true})).toHaveValue('2026/27-1');
   await nav('Recommendations');
   await expect(page.locator('.page-meta')).toContainText('2026/27-2');
   await expect(card).toContainText(/2026\/27-2.*Timetable not checked/);
-  assert.deepEqual((await store.read(identity)).timetable, timetable);
+  assert.deepEqual((await store.read(identity)).timetable, expectedTimetable);
 }
 
 async function checkSynthetic({ page, nav, session, webUrl }) {
@@ -487,7 +519,7 @@ async function checkElectiveResults({ page, nav, session, webUrl }) {
   await expect.poll(async () => (await read()).academicRecords.find(r => r.courseId === 'CIC333')?.result).toBe('unknown');
   await page.reload();
   await nav('Overview & progress');
-  await expect(page.getByText('Completed courses',{exact:true}).locator('..').locator('strong')).toHaveText(String(before));
+  await expect(page.getByRole('button', { name: /Completed USM courses/ })).toContainText(String(before));
   await nav('Academic Profile');
   await page.getByRole('button', {name:'Edit',exact:true}).click();
   await page.getByLabel('Course year').selectOption('3');
@@ -646,6 +678,34 @@ async function checkStudyCapacity({ page, nav, session, webUrl }) {
   }
 }
 
+async function checkCompletedCoursesModal({ page, webUrl }) {
+  await page.goto(webUrl, { waitUntil: 'domcontentloaded' });
+  const usmButton = page.getByRole('button', { name: /Completed USM courses/ });
+  const externalButton = page.getByRole('button', { name: /Completed external courses/ });
+  await expect(usmButton).toContainText('1');
+  await expect(externalButton).toContainText('1');
+  await usmButton.focus();
+  await usmButton.press('Enter');
+  const dialog = page.getByRole('dialog', { name: 'Completed USM courses' });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByText('CCA101', { exact: true })).toBeVisible();
+  await expect(dialog.getByText('Programming Fundamentals', { exact: true })).toBeVisible();
+  await dialog.getByText('Course details & outcomes', { exact: true }).click();
+  await expect(dialog.getByText('Course learning outcomes', { exact: true })).toBeVisible();
+  await dialog.getByRole('tab', { name: /External courses/ }).click();
+  const externalDialog = page.getByRole('dialog', { name: 'Completed external courses' });
+  await expect(externalDialog).toBeVisible();
+  await expect(externalDialog.getByText('Introduction to Git', { exact: true })).toBeVisible();
+  await expect(externalDialog.getByText('Microsoft Learn', { exact: true })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(externalDialog).toBeHidden();
+  await expect(usmButton).toBeFocused();
+  await externalButton.click();
+  await expect(externalDialog).toBeVisible();
+  await externalDialog.getByRole('button', { name: 'Close completed courses dialog' }).click();
+  await expect(externalDialog).toBeHidden();
+}
+
 async function checkPageSpacing({ page, nav, session, webUrl }) {
   const identity = 'dev:' + session;
   await store.update(identity, (await store.read(identity)).revision, async state => {
@@ -726,6 +786,7 @@ async function main() {
         ['default synthetic courses and saved work', checkSynthetic],
         ['elective results and completion counts', checkElectiveResults],
         ['required core results and current status', checkRequiredCore],
+        ['completed USM and external courses modal', checkCompletedCoursesModal],
         ['page spacing and overflow', checkPageSpacing],
       ]) {
         const session = randomUUID();
