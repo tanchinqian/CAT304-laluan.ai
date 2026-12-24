@@ -1,5 +1,17 @@
 # Project progress
 
+## Local integration of Elson's PR #18
+
+Lau / `remove-redundant`. Integrated 7c03fe0 into c05457b locally. Retained
+both histories and one external search rule with 6px gap and 14px/18px
+margins. Removed a trailing blank line in CompletedCoursesModal.tsx.
+Chrome verified computed spacing at 1365 and 390 px using a pending external
+course after the completed-only fixture hid search. Completed course modal,
+keyboard use, timetable edits, semester save and page layout checks passed
+at both widths. Disposable file storage and mocked NLP, without live Firebase,
+PostgreSQL or Gemini. Node 24.23.0 passed 71 tests with one HTTP integration
+skip. Web build and four Python catalogue tests passed. No remote merge.
+
 ## Timetable utility cleanup
 
 Lau / `remove-redundant`. The grid, checklist and editor use shared
@@ -84,6 +96,41 @@ checks passed at 390 and 1365 px. Used disposable file storage and mocked NLP,
 without live Firebase, PostgreSQL or Gemini. Node 24.23.0 tests passed 69
 with one HTTP integration skip, web build passed and four Python catalogue
 tests passed. Other browsers and untested UI states remain unverified.
+
+## Person D — Overview completed-course split & overall UI polish (Tasks 6 & 10)
+
+Chong Han Zheng / `fix/overview-and-ui` (branched from `codex/macos-selection-ci`
+`7da2abc`). Separated completed USM courses and completed external courses into
+4 distinct rounded Overview stat cards (removing the rarely triggered
+`Timetable conflicts` summary card while keeping Semester checks below) with a
+clickable detail modal (`apps/web/src/CompletedCoursesModal.tsx`), and refined
+the Overview tab into a unified Career readiness + Progress trend hero card
+above a balanced 3-column action row (`Continue learning`, `This week`, and
+`Semester checks`) with compact inline weekly-goal controls. Modal features
+USM/External tabs, grades,
+credits (demo kept separate), mapped skills, expandable CLOs/resource details,
+single top-right `×` close button, focus trap, and Escape/focus restoration.
+Applied `unslop` frontend-only UI polish (zero backend changes): removed
+uppercase tracked coursework headers, exclamation marks (`Nice work!` →
+`Correct answer`), trailing placeholder ellipses, and non-standard `650` font
+weights; snapped coursework, planning, and modal spacing/radii onto the 4px
+grid with nested radii; unified buttons (`.button-outline` → `.button-secondary`);
+upgraded Login/Sign-up (brand header, subtitle, inline `role="alert"` auth
+error banner, password hint) and responsive layouts (`<=1180px`, `<=760px`,
+`<=600px`); and standardised loading, empty, and error states across all 5 tabs
+and quick-practice feedback. Also blocked saving Academic Profile with a clear
+error when timetable edits are still unsaved, and fixed the false `"Unsaved
+timetable changes"` state after saving Academic Profile when PostgreSQL `jsonb`
+reorders timetable object keys by comparing canonicalised session fields in
+`timetableDirty` and `entryDirty` (`apps/web/src/App.tsx`).
+
+Verified on Node `24.21.0`: `npm.cmd run build:web` passed (0 errors),
+`npm.cmd test` passed (69 passed, 0 failed, 1 skipped), Python NLP
+`test_catalogue.py` passed (4 passed, 0 failed), and the full Chrome suite
+(`scripts/verify-current-planning.cjs`, `BROWSER_CHANNEL=chrome`) passed all
+26/26 checks across `1365px` and `390px` (including `completed USM and external
+courses modal`, keyboard navigation, and zero overflow) using mocked NLP and
+disposable local files without live Firebase, PostgreSQL, or Gemini.
 
 ## Coursework grade highlights, live prerequisites, and re-grade fixes
 

@@ -1,4 +1,8 @@
 import { selectionPreview } from "./plan-preview";
+import CompletedCoursesModal, {
+  type CompletedExternalEntry,
+  type CompletedUsmEntry,
+} from "./CompletedCoursesModal";
 import ConfirmDialog from "./ConfirmDialog";
 import LearningPlanTracks from "./LearningPlanTracks";
 import LearningPlanning, { CompletedActivities, type AcademicResult, type PlanningState, GRADES_DESC, GradeSelect, RetakeBadge, durationHours } from "./LearningPlanning";
@@ -253,6 +257,16 @@ const blankSession = (): Session => ({
   start: "09:00",
   end: "10:00",
 });
+const canonicalSession = (row: Session, fallbackSemester: string) => ({
+  course: row.course,
+  group: row.group,
+  day: row.day,
+  start: row.start,
+  end: row.end,
+  semester: row.semester || fallbackSemester,
+});
+const canonicalTimetable = (rows: Session[], fallbackSemester: string) =>
+  JSON.stringify(rows.map((row) => canonicalSession(row, fallbackSemester)));
 function sessionId() {
   let id = localStorage.getItem("laluan-session");
   if (!id) {
@@ -368,6 +382,8 @@ export default function App() {
   const [recordsDraft, setRecordsDraft] = useState<AcademicResult[]>([]);
   const [editingCoursework, setEditingCoursework] = useState(false);
   const [gradeValidationAttempted, setGradeValidationAttempted] = useState(false);
+  const [completedModalTab, setCompletedModalTab] = useState<"usm" | "external" | null>(null);
+  const [authError, setAuthError] = useState("");
   const [search, setSearch] = useState("");
   const [user, setUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(!firebaseAuth);
@@ -436,6 +452,7 @@ export default function App() {
     setSessionError("");
     setEditingCoursework(false);
     setGradeValidationAttempted(false);
+    setCompletedModalTab(null);
   }, [tab]);
   useEffect(() => {
     if (sessionFormOpen && tab === tabs[1]) sessionCourse.current?.focus({preventScroll: true});
@@ -820,6 +837,7 @@ export default function App() {
     event.preventDefault();
     if (!firebaseAuth) return;
     setAuthSubmitting(true);
+    setAuthError("");
     setFailed(false);
     setMessage("");
     try {
@@ -827,16 +845,18 @@ export default function App() {
         await createUserWithEmailAndPassword(firebaseAuth, email, password);
       else await signInWithEmailAndPassword(firebaseAuth, email, password);
       setPassword("");
+      setAuthError("");
     } catch (error) {
       setFailed(true);
       const code = (error as { code?: string }).code;
-      setMessage(
+      const errText =
         code === "auth/email-already-in-use"
           ? "This email is already registered. Sign in instead."
           : code === "auth/weak-password"
             ? "Use a password with at least six characters."
-            : "Unable to sign in. Check your email and password, then try again.",
-      );
+            : "Unable to sign in. Check your email and password, then try again.";
+      setAuthError(errText);
+      setMessage(errText);
     } finally {
       setAuthSubmitting(false);
     }
@@ -1047,9 +1067,6 @@ export default function App() {
     (x) => x.kind === "course",
   );
   const activePlanningSemester = state ? planningSemester(state.semester, state.profile.currentSemester) : semester;
-  const conflictingCourses = courseChecks.filter((x) =>
-    x.conflicts?.some((c) => c.overlaps.length),
-  );
   const uncheckedCourses = courseChecks.filter((x) =>
     x.conflicts?.some((c) => c.status === "Timetable not checked"),
   );
@@ -1060,16 +1077,20 @@ export default function App() {
   const timetableDirty =
     !!state &&
     (semester !== state.semester ||
-      JSON.stringify(sessions) !== JSON.stringify(state.timetable));
+      canonicalTimetable(sessions, semester) !==
+        canonicalTimetable(state.timetable, state.semester));
   const selectionsDirty =
     !!state &&
     JSON.stringify([...selected].sort()) !==
     JSON.stringify(Object.keys(state.activities).sort());
   const entryDirty =
     sessionFormOpen &&
-    JSON.stringify(entry) !==
+    JSON.stringify(canonicalSession(entry, semester)) !==
     JSON.stringify(
-      editingSession === null ? blankSession() : sessions[editingSession],
+      canonicalSession(
+        editingSession === null ? blankSession() : sessions[editingSession],
+        semester,
+      ),
     );
   const dirty = profileDirty || timetableDirty || selectionsDirty || entryDirty || Object.values(learningDirty).some(Boolean);
   useEffect(() => {
@@ -1246,7 +1267,7 @@ export default function App() {
       setSessionError("End time must be later than start time.");
       return;
     }
-    const value = { ...entry, course: entry.course.trim(), semester };
+    const value = { ...entry, course: entry.course.trim(), group: entry.group.trim(), semester };
     if (!value.course) {
       setSessionError("Enter a course code or name.");
       return;
@@ -1721,6 +1742,67 @@ export default function App() {
   return (
     <div className={`app-shell${!state ? " login-screen" : ""}`}>
       {confirmation&&<ConfirmDialog title={confirmation.title} message={confirmation.message} confirmLabel={confirmation.confirmLabel} onCancel={()=>setConfirmation(null)} onConfirm={()=>{const run=confirmation.run;setConfirmation(null);run();}}/>}
+      {completedModalTab && state && catalog && (() => {
+        const savedRecordMap = new Map(
+          (state.academicRecords || []).map((r) => [r.courseId, r]),
+        );
+        const completedUsmIds = state.completedCourseIds ?? state.profile.courses;
+        const usmEntries: CompletedUsmEntry[] = completedUsmIds
+          .map((id) => {
+            const course = catalog.courses.find((c) => c.id === id);
+            if (!course) return null;
+            const rec = savedRecordMap.get(id);
+            const mapped = state.nlpMappings?.courses?.[id]?.map((m) => m.skillId) || [];
+            const year = state.profile.courseYears?.[id] || yearOf(id);
+            const category = savedProgramme?.requirements.find((r) => r.courseId === id)?.category;
+            return {
+              id,
+              name: course.name,
+              description: course.description,
+              credits: course.credits,
+              synthetic: course.synthetic,
+              grade: rec?.grade || null,
+              year,
+              category,
+              skills: [...new Set(mapped.length ? mapped : course.skills)],
+              outcomes: course.outcomes || [],
+              source: course.source,
+            } as CompletedUsmEntry;
+          })
+          .filter((entry): entry is CompletedUsmEntry => entry !== null)
+          .sort((a, b) => (a.year || "9").localeCompare(b.year || "9") || a.id.localeCompare(b.id));
+        const externalEntries: CompletedExternalEntry[] = Object.entries(state.activities)
+          .filter(([id, status]) => status === "Completed" && catalog.resources.some((r) => r.id === id))
+          .map(([id]) => {
+            const res = catalog.resources.find((r) => r.id === id)!;
+            const mapped = state.nlpMappings?.courses?.[id]?.map((m) => m.skillId) || [];
+            return {
+              id,
+              name: res.name,
+              description: res.description,
+              provider: res.provider || "External platform",
+              durationHours: res.durationHours,
+              completedAt: state.activityCompletedAt?.[id],
+              url: res.url,
+              skills: [...new Set(mapped.length ? mapped : res.skills)],
+              source: res.source,
+            } as CompletedExternalEntry;
+          })
+          .sort((a, b) => (b.completedAt || "").localeCompare(a.completedAt || "") || a.name.localeCompare(b.name));
+        return (
+          <CompletedCoursesModal
+            activeTab={completedModalTab}
+            onTabChange={setCompletedModalTab}
+            usmCourses={usmEntries}
+            externalCourses={externalEntries}
+            skillName={skill}
+            formatDate={(iso) => dateLabel(iso)}
+            onOpenAcademicProfile={() => setTab(tabs[1])}
+            onOpenLearningPlan={() => setTab(tabs[4])}
+            onClose={() => setCompletedModalTab(null)}
+          />
+        );
+      })()}
       <a className="skip-link" href="#main">
         Skip to content
       </a>
@@ -1799,34 +1881,61 @@ export default function App() {
       </aside>
       <main className="page" id="main">
         {!state && (busy || !authReady) && (
-          <section className="panel loading-panel" role="status">
-            <Icon name="clock" />
-            <h1>Loading your workspace</h1>
-            <div className="skeleton" />
-            <div className="skeleton short" />
+          <section className="panel loading-panel state-card state-card--loading" role="status" aria-live="polite">
+            <span className="state-icon-badge" aria-hidden="true">
+              <Icon name="clock" />
+            </span>
+            <div className="state-loading-copy">
+              <h1>Loading your workspace</h1>
+              <p className="muted">Fetching your academic profile, skill coverage, and semester schedule.</p>
+            </div>
+            <div className="skeleton-stack" aria-hidden="true">
+              <div className="skeleton" />
+              <div className="skeleton medium" />
+              <div className="skeleton short" />
+            </div>
           </section>
         )}
         {!state && !busy && authReady && (
           <section className="panel auth-panel sketch-host">
             <BackgroundSketch variant="notebook" placement="top-left" />
             <BackgroundSketch variant="graduation" placement="bottom-right" />
-            <div className="page-heading">
-              <Icon name="profile" />
-              <h1>
-                {config?.authRequired && !user
-                  ? register
-                    ? "Create your account"
-                    : "Sign in"
-                  : "Connect to your workspace"}
-              </h1>
+            <div className="auth-header">
+              <span className="auth-brand" aria-hidden="true">
+                laluan<span>.ai</span>
+              </span>
+              <div className="page-heading">
+                <Icon name={config?.authRequired && !user ? "profile" : "alert"} />
+                <h1>
+                  {config?.authRequired && !user
+                    ? register
+                      ? "Create your account"
+                      : "Sign in"
+                    : "Connect to your workspace"}
+                </h1>
+              </div>
+              {config?.authRequired && firebaseAuth && !user && (
+                <p className="auth-subtitle">
+                  {register
+                    ? "Start tracking your USM coursework, career skill coverage, and weekly study plan."
+                    : "Sign in to access your saved USM coursework, skill analysis, and semester timetable."}
+                </p>
+              )}
             </div>
             {config?.authRequired && firebaseAuth && !user ? (
-              <form onSubmit={authenticate}>
+              <form className="auth-form" onSubmit={authenticate}>
+                {authError && (
+                  <div className="state-banner state-banner--error" role="alert">
+                    <Icon name="alert" />
+                    <span>{authError}</span>
+                  </div>
+                )}
                 <label>
                   Email
                   <input
                     type="email"
                     autoComplete="email"
+                    placeholder="student@student.usm.my"
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
@@ -1844,8 +1953,11 @@ export default function App() {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                   />
+                  {register && (
+                    <small className="field-hint">Use at least 6 characters</small>
+                  )}
                 </label>
-                <div className="actions">
+                <div className="actions auth-actions">
                   <button
                     className="button button-primary"
                     disabled={authSubmitting}
@@ -1862,7 +1974,11 @@ export default function App() {
                     className="button button-quiet"
                     type="button"
                     disabled={authSubmitting}
-                    onClick={() => setRegister(!register)}
+                    onClick={() => {
+                      setRegister(!register);
+                      setAuthError("");
+                      setMessage("");
+                    }}
                   >
                     {register
                       ? "Already registered? Sign in"
@@ -1871,7 +1987,11 @@ export default function App() {
                 </div>
               </form>
             ) : (
-              <div className="empty-state">
+              <div className="empty-state state-card state-card--error" role="alert">
+                <span className="state-icon-badge is-error" aria-hidden="true">
+                  <Icon name="alert" />
+                </span>
+                <h2>{user ? "Workspace could not load" : "Connection unavailable"}</h2>
                 <p>
                   {user
                     ? "Your account is signed in, but the workspace could not load. Check the connection and retry."
@@ -2105,13 +2225,39 @@ export default function App() {
                   </ol>
                 </details>
                 <section
-                  className="summary-strip panel"
+                  className="summary-strip"
                   aria-label="Learning summary"
                 >
-                  <div>
-                    <span>Completed courses</span>
-                    <strong>{state.completedCourseIds?.length ?? state.profile.courses.length}</strong>
-                  </div>
+                  <button
+                    type="button"
+                    className="summary-stat-button"
+                    onClick={() => setCompletedModalTab("usm")}
+                  >
+                    <span>Completed USM courses</span>
+                    <strong>
+                      {state.completedCourseIds?.length ?? state.profile.courses.length}
+                      <small className="summary-stat-link">
+                        View list <Icon name="arrow" />
+                      </small>
+                    </strong>
+                  </button>
+                  <button
+                    type="button"
+                    className="summary-stat-button"
+                    onClick={() => setCompletedModalTab("external")}
+                  >
+                    <span>Completed external courses</span>
+                    <strong>
+                      {
+                        Object.entries(state.activities).filter(
+                          ([id, status]) => status === "Completed" && catalog.resources.some((r) => r.id === id),
+                        ).length
+                      }
+                      <small className="summary-stat-link">
+                        View list <Icon name="arrow" />
+                      </small>
+                    </strong>
+                  </button>
                   <div>
                     <span>Career skills covered</span>
                     <strong>
@@ -2131,152 +2277,56 @@ export default function App() {
                       }
                     </strong>
                   </div>
-                  <div>
-                    <span>Timetable conflicts</span>
-                    <strong>
-                      {conflictingCourses.length}
-                      <small>{uncheckedCourses.length} unchecked</small>
-                    </strong>
-                  </div>
                 </section>
-                <div className="overview-focal-grid">
-                  <section className="panel readiness-panel sketch-host">
-                    <BackgroundSketch
-                      variant="graduation"
-                      placement="bottom-right"
-                    />
-                    <div className="panel-heading">
-                      <h2>Career readiness</h2>
-                      <Icon name="analysis" />
-                    </div>
-                    <p className="career-name">{state.profile.comparisonCareerId ? role?.name : target}</p>
-                    <strong
-                      className={`score ${!a ? "score-unavailable" : ""}`}
-                    >
-                      {a ? `${a.score}%` : "Unavailable"}
-                    </strong>
-                    <p>
-                      {a
-                        ? `${a.covered.length} of ${a.required} career skills covered`
-                        : analysisFeedback.message}
-                    </p>
-                    {a && (
-                      <div className="coverage-track">
-                        <span
-                          style={{ transform: `scaleX(${a.score / 100})` }}
-                        />
+                <section className="panel overview-hero-card sketch-host">
+                  <BackgroundSketch
+                    variant="compass"
+                    placement="top-right"
+                    className="bg-sketch--soft"
+                  />
+                  <div className="overview-hero-grid">
+                    <div className="overview-hero-readiness readiness-panel">
+                      <div className="panel-heading">
+                        <h2>Career readiness</h2>
+                        <Icon name="analysis" />
                       </div>
-                    )}
-                    <button
-                      className="button button-quiet"
-                      onClick={() => setTab(tabs[2])}
-                    >
-                      View Skill Breakdown <Icon name="arrow" />
-                    </button>
-                    {role && (
-                      <p className="panel-note">
-                        Based on {role.name}. Recorded coverage does not
-                        verify proficiency.
+                      <p className="career-name">{state.profile.comparisonCareerId ? role?.name : target}</p>
+                      <strong
+                        className={`score ${!a ? "score-unavailable" : ""}`}
+                      >
+                        {a ? `${a.score}%` : "Unavailable"}
+                      </strong>
+                      <p>
+                        {a
+                          ? `${a.covered.length} of ${a.required} career skills covered`
+                          : analysisFeedback.message}
                       </p>
-                    )}
-                    {a && (
-                      <p className="panel-note">
-                        Last calculated {dateLabel(a.date, true)}
-                      </p>
-                    )}
-                  </section>
-                  <section className="panel sketch-host continue-panel">
-                    <BackgroundSketch
-                      variant="roadmap"
-                      placement="bottom-right"
-                    />
-                    <div className="panel-heading">
-                      <h2>Continue learning</h2>
-                      <span className="badge">{activeIds.length} active</span>
-                    </div>
-                    {nextId && item(nextId) ? (
-                      <>
-                        <div className="next-activity">
-                          <span className="activity-marker">
-                            <Icon name="plan" />
-                          </span>
-                          <div>
-                            <span className="muted">
-                              {state.activities[nextId]}
-                            </span>
-                            <h3>{item(nextId)!.name}</h3>
-                            <div className="skill-tags">
-                              {item(nextId)!.skills.map((id) => (
-                                <span key={id}>{skill(id)}</span>
-                              ))}
-                            </div>
-                          </div>
+                      {a && (
+                        <div className="coverage-track">
+                          <span
+                            style={{ transform: `scaleX(${a.score / 100})` }}
+                          />
                         </div>
-                        <div className="actions">
-                          {item(nextId)?.url ? (
-                            <a
-                              className="button button-secondary"
-                              href={item(nextId)!.url}
-                              target="_blank"
-                              rel="noreferrer"
-                            >
-                              Continue learning <Icon name="arrow" />
-                            </a>
-                          ) : (
-                            <button
-                              className="button button-secondary"
-                              onClick={() => setTab(tabs[4])}
-                            >
-                              View activity <Icon name="arrow" />
-                            </button>
-                          )}
-                          <button
-                            className="button button-quiet"
-                            disabled={busy}
-                            onClick={() =>
-                              void action("/api/activity", "PATCH", {
-                                id: nextId,
-                                status: "Completed",
-                              })
-                            }
-                          >
-                            Mark completed <Icon name="check" />
-                          </button>
-                        </div>
-                      </>
-                    ) : (
-                      <div className="empty-state">
-                        <Icon name="plan" />
-                        <h3>
-                          {completedActivities
-                            ? "Your selected activities are complete"
-                            : "Choose your next activity"}
-                        </h3>
-                        <p>
-                          Browse learning that addresses your skill gaps, then
-                          add it to your plan.
+                      )}
+                      <button
+                        className="button button-quiet"
+                        onClick={() => setTab(tabs[2])}
+                      >
+                        View Skill Breakdown <Icon name="arrow" />
+                      </button>
+                      {role && (
+                        <p className="panel-note">
+                          Based on {role.name}. Recorded coverage does not
+                          verify proficiency.
                         </p>
-                        <button
-                          className="button button-secondary"
-                          onClick={() => setTab(a ? tabs[3] : tabs[1])}
-                        >
-                          {a
-                            ? "Browse recommendations"
-                            : "Review academic profile"}
-                          <Icon name="arrow" />
-                        </button>
-                      </div>
-                    )}
-                  </section>
-                </div>
-                <div className="overview-secondary-grid">
-                  <div className="main-column">
-                    <section className="panel sketch-host">
-                      <BackgroundSketch
-                        variant="compass"
-                        placement="top-right"
-                        className="bg-sketch--soft"
-                      />
+                      )}
+                      {a && (
+                        <p className="panel-note">
+                          Last calculated {dateLabel(a.date, true)}
+                        </p>
+                      )}
+                    </div>
+                    <div className="overview-hero-trend">
                       <div className="panel-heading">
                         <h2>Progress for {role?.name || target}</h2>
                         <span className="badge">
@@ -2286,100 +2336,98 @@ export default function App() {
                         </span>
                       </div>
                       {chartHistory.length > 1 ? (
-                        <>
-                          <svg
-                            className="progress-chart"
-                            viewBox="0 0 640 195"
-                            role="img"
-                            aria-label="Recorded skill coverage over time, for the selected career"
-                          >
-                            <title>Recorded skill coverage for {role?.name || target}</title>
-                            <desc>
-                              {chartHistory
-                                .map((x) => `${dateLabel(x.date)}: ${x.score}%`)
-                                .join("; ")}
-                            </desc>
-                            <defs>
-                              <linearGradient
-                                id="progress-area-fill"
-                                x1="0"
-                                y1="0"
-                                x2="0"
-                                y2="1"
+                        <svg
+                          className="progress-chart"
+                          viewBox="0 0 800 185"
+                          role="img"
+                          aria-label="Recorded skill coverage over time, for the selected career"
+                        >
+                          <title>Recorded skill coverage for {role?.name || target}</title>
+                          <desc>
+                            {chartHistory
+                              .map((x) => `${dateLabel(x.date)}: ${x.score}%`)
+                              .join("; ")}
+                          </desc>
+                          <defs>
+                            <linearGradient
+                              id="progress-area-fill"
+                              x1="0"
+                              y1="0"
+                              x2="0"
+                              y2="1"
+                            >
+                              <stop
+                                offset="0%"
+                                stopColor="var(--purple)"
+                                stopOpacity="0.14"
+                              />
+                              <stop
+                                offset="100%"
+                                stopColor="var(--purple)"
+                                stopOpacity="0"
+                              />
+                            </linearGradient>
+                          </defs>
+                          {[0, 25, 50, 75, 100].map((n) => (
+                            <g key={n}>
+                              <line
+                                x1="44"
+                                y1={148 - n * 1.28}
+                                x2="784"
+                                y2={148 - n * 1.28}
+                              />
+                              <text x="0" y={152 - n * 1.28}>
+                                {n}%
+                              </text>
+                            </g>
+                          ))}
+                          <polygon
+                            fill="url(#progress-area-fill)"
+                            points={`44,148 ${chartHistory
+                              .map(
+                                (h, i) =>
+                                  `${44 + (i * 740) / (chartHistory.length - 1)},${148 - h.score * 1.28}`,
+                              )
+                              .join(" ")} 784,148`}
+                          />
+                          <polyline
+                            fill="none"
+                            stroke="var(--purple)"
+                            strokeWidth="2.4"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            points={chartHistory
+                              .map(
+                                (h, i) =>
+                                  `${44 + (i * 740) / (chartHistory.length - 1)},${148 - h.score * 1.28}`,
+                              )
+                              .join(" ")}
+                          />
+                          {chartHistory.map((h, i) => {
+                            const isLatest = i === chartHistory.length - 1;
+                            return (
+                              <circle
+                                key={i}
+                                cx={44 + (i * 740) / (chartHistory.length - 1)}
+                                cy={148 - h.score * 1.28}
+                                r={isLatest ? 5 : 3.75}
+                                fill={isLatest ? "var(--gold)" : "var(--purple)"}
+                                stroke={isLatest ? "var(--deep)" : "#ffffff"}
+                                strokeWidth="2"
                               >
-                                <stop
-                                  offset="0%"
-                                  stopColor="var(--purple)"
-                                  stopOpacity="0.14"
-                                />
-                                <stop
-                                  offset="100%"
-                                  stopColor="var(--purple)"
-                                  stopOpacity="0"
-                                />
-                              </linearGradient>
-                            </defs>
-                            {[0, 25, 50, 75, 100].map((n) => (
-                              <g key={n}>
-                                <line
-                                  x1="42"
-                                  y1={150 - n * 1.2}
-                                  x2="620"
-                                  y2={150 - n * 1.2}
-                                />
-                                <text x="0" y={154 - n * 1.2}>
-                                  {n}%
-                                </text>
-                              </g>
-                            ))}
-                            <polygon
-                              fill="url(#progress-area-fill)"
-                              points={`42,150 ${chartHistory
-                                .map(
-                                  (h, i) =>
-                                    `${42 + (i * 578) / (chartHistory.length - 1)},${150 - h.score * 1.2}`,
-                                )
-                                .join(" ")} 620,150`}
-                            />
-                            <polyline
-                              fill="none"
-                              stroke="var(--purple)"
-                              strokeWidth="2.25"
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              points={chartHistory
-                                .map(
-                                  (h, i) =>
-                                    `${42 + (i * 578) / (chartHistory.length - 1)},${150 - h.score * 1.2}`,
-                                )
-                                .join(" ")}
-                            />
-                            {chartHistory.map((h, i) => {
-                              const isLatest = i === chartHistory.length - 1;
-                              return (
-                                <circle
-                                  key={i}
-                                  cx={42 + (i * 578) / (chartHistory.length - 1)}
-                                  cy={150 - h.score * 1.2}
-                                  r={isLatest ? 5 : 4}
-                                  fill={isLatest ? "var(--gold)" : "var(--purple)"}
-                                  stroke={isLatest ? "var(--deep)" : "#ffffff"}
-                                  strokeWidth="2"
-                                >
-                                  <title>
-                                    {dateLabel(h.date)}: {h.score}%
-                                  </title>
-                                </circle>
-                              );
-                            })}
-                            <text x="42" y="180">
-                              {dateLabel(chartHistory[0].date)}
-                            </text>
-                            <text x="620" y="180" textAnchor="end">
-                              {dateLabel(chartHistory.at(-1)!.date)}
-                            </text>
-                          </svg>
-                        </>
+                                <title>
+                                  {dateLabel(h.date)}: {h.score}%
+                                </title>
+                              </circle>
+                            );
+                          })}
+                          <text x="44" y="176">
+                            {dateLabel(chartHistory[0].date)}
+                          </text>
+                          <text x="784" y="176" textAnchor="end">
+                            {dateLabel(chartHistory.at(-1)!.date)}
+                          </text>
+                        </svg>
                       ) : (
                         <div className="baseline">
                           <strong>
@@ -2414,104 +2462,191 @@ export default function App() {
                           </ol>
                         </details>
                       )}
-                    </section>
+                    </div>
                   </div>
-                  <div className="side-column">
-                    <section className="panel sketch-host">
-                      <BackgroundSketch
-                        variant="deskclock"
-                        placement="bottom-right"
-                      />
-                      <div className="panel-heading">
-                        <h2>This week</h2>
-                        <Icon name="check" />
-                      </div>
-                      <p className="muted">
-                        Week of {dateLabel(thisWeek + "T12:00:00")}
-                      </p>
-                      {goal && (
-                        <>
-                          <p className="goal-progress">
-                            <strong>{weeklyCompleted}</strong> / {goal.target}{" "}
-                            activities completed
-                          </p>
-                          <div className="coverage-track">
-                            <span
-                              style={{
-                                transform: `scaleX(${Math.min(1, weeklyCompleted / goal.target)})`,
-                              }}
-                            />
+                </section>
+                <div className="overview-action-grid">
+                  <section className="panel sketch-host continue-panel overview-action-card">
+                    <BackgroundSketch
+                      variant="roadmap"
+                      placement="bottom-right"
+                    />
+                    <div className="panel-heading">
+                      <h2>Continue learning</h2>
+                      <span className="badge">{activeIds.length} active</span>
+                    </div>
+                    {nextId && item(nextId) ? (
+                      <>
+                        <div className="next-activity">
+                          <span className="activity-marker">
+                            <Icon name="plan" />
+                          </span>
+                          <div>
+                            <span className="muted">
+                              {state.activities[nextId]}
+                            </span>
+                            <h3>{item(nextId)!.name}</h3>
+                            <div className="skill-tags">
+                              {item(nextId)!.skills.map((id) => (
+                                <span key={id}>{skill(id)}</span>
+                              ))}
+                            </div>
                           </div>
-                        </>
-                      )}
-                      <form
-                        className="goal-form"
-                        onSubmit={(e) => {
-                          e.preventDefault();
-                          void action("/api/goal", "PUT", {
-                            goal: { target: goalTarget, weekStart: thisWeek },
-                          });
-                        }}
-                      >
-                        <label>
-                          Weekly activity target
-                          <input
-                            type="number"
-                            min="1"
-                            max="20"
-                            step="1"
-                            required
-                            value={goalTarget}
-                            onChange={(e) =>
-                              setGoalTarget(Number(e.target.value))
+                        </div>
+                        <div className="actions overview-card-footer">
+                          {item(nextId)?.url ? (
+                            <a
+                              className="button button-secondary"
+                              href={item(nextId)!.url}
+                              target="_blank"
+                              rel="noreferrer"
+                            >
+                              Continue learning <Icon name="arrow" />
+                            </a>
+                          ) : (
+                            <button
+                              className="button button-secondary"
+                              onClick={() => setTab(tabs[4])}
+                            >
+                              View activity <Icon name="arrow" />
+                            </button>
+                          )}
+                          <button
+                            className="button button-quiet"
+                            disabled={busy}
+                            onClick={() =>
+                              void action("/api/activity", "PATCH", {
+                                id: nextId,
+                                status: "Completed",
+                              })
                             }
-                          />
-                        </label>
+                          >
+                            Mark completed <Icon name="check" />
+                          </button>
+                        </div>
+                      </>
+                    ) : (
+                      <div className="empty-state state-card state-card--empty continue-empty-compact">
+                        <span className="state-icon-badge" aria-hidden="true">
+                          <Icon name="plan" />
+                        </span>
+                        <h3>
+                          {completedActivities
+                            ? "Your selected activities are complete"
+                            : "Choose your next activity"}
+                        </h3>
+                        <p>
+                          Browse learning that addresses your skill gaps, then
+                          add it to your plan.
+                        </p>
                         <button
                           className="button button-secondary"
-                          disabled={busy}
+                          onClick={() => setTab(a ? tabs[3] : tabs[1])}
                         >
-                          {goal ? "Update goal" : "Set goal"}
+                          {a
+                            ? "Browse recommendations"
+                            : "Review academic profile"}
+                          <Icon name="arrow" />
                         </button>
-                      </form>
-                      <p className="panel-note">
-                        Counts activities you mark completed this week.
-                      </p>
-                    </section>
-                    <section className="panel sketch-host">
-                      <BackgroundSketch
-                        variant="skilltree"
-                        placement="bottom-right"
-                      />
-                      <div className="panel-heading">
-                        <h2>Semester checks</h2>
-                        <Icon name="calendar" />
                       </div>
-                      <p>
-                        {state.timetable.length} saved{" "}
-                        {state.timetable.length === 1 ? "session" : "sessions"}{" "}
-                        · {uncheckedCourses.length}{" "}
-                        {uncheckedCourses.length === 1
-                          ? "recommendation"
-                          : "recommendations"}{" "}
-                        unchecked
-                      </p>
-                      <details className="resource-details">
-                        <summary>
-                          Timetable checks for recommended courses
-                        </summary>
-                        {courseChecks.map((x) => (
-                          <div className="check-result" key={x.id}>
-                            <strong>{x.name}</strong>
-                            {x.eligibility && <details><summary>{x.eligibility.status === 'eligible' ? 'Eligibility checked' : x.eligibility.status === 'ineligible' ? 'Not eligible' : 'Eligibility needs checking'}</summary><ul>{x.eligibility.reasons.map(reason=><li key={reason}>{reason}</li>)}</ul></details>}
-                            <p>{x.recommendationReason} {x.kind === 'course' ? `${x.category || 'Course'} · ${x.credits} credits · ${(x.credits || 0)*40} total SLT hours` : x.cost === 'free' ? 'Free learning' : x.cost === 'audit' ? 'Audit access may be available · check provider pricing' : 'Check provider pricing'}</p>
-                            {warnings(x.conflicts)}
-                          </div>
-                        ))}
-                        {!courseChecks.length && (
-                          <p>No recommendations to check yet.</p>
-                        )}
-                      </details>
+                    )}
+                  </section>
+                  <section className="panel sketch-host overview-action-card">
+                    <BackgroundSketch
+                      variant="deskclock"
+                      placement="bottom-right"
+                    />
+                    <div className="panel-heading">
+                      <h2>This week</h2>
+                      <Icon name="check" />
+                    </div>
+                    <p className="muted">
+                      Week of {dateLabel(thisWeek + "T12:00:00")}
+                    </p>
+                    {goal && (
+                      <>
+                        <p className="goal-progress">
+                          <strong>{weeklyCompleted}</strong> / {goal.target}{" "}
+                          activities completed
+                        </p>
+                        <div className="coverage-track">
+                          <span
+                            style={{
+                              transform: `scaleX(${Math.min(1, weeklyCompleted / goal.target)})`,
+                            }}
+                          />
+                        </div>
+                      </>
+                    )}
+                    <form
+                      className="goal-form"
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        void action("/api/goal", "PUT", {
+                          goal: { target: goalTarget, weekStart: thisWeek },
+                        });
+                      }}
+                    >
+                      <label>
+                        Weekly activity target
+                        <input
+                          type="number"
+                          min="1"
+                          max="20"
+                          step="1"
+                          required
+                          value={goalTarget}
+                          onChange={(e) =>
+                            setGoalTarget(Number(e.target.value))
+                          }
+                        />
+                      </label>
+                      <button
+                        className="button button-secondary"
+                        disabled={busy}
+                      >
+                        {goal ? "Update goal" : "Set goal"}
+                      </button>
+                    </form>
+                    <p className="panel-note overview-card-footer">
+                      Counts activities you mark completed this week.
+                    </p>
+                  </section>
+                  <section className="panel sketch-host overview-action-card">
+                    <BackgroundSketch
+                      variant="skilltree"
+                      placement="bottom-right"
+                    />
+                    <div className="panel-heading">
+                      <h2>Semester checks</h2>
+                      <Icon name="calendar" />
+                    </div>
+                    <p>
+                      {state.timetable.length} saved{" "}
+                      {state.timetable.length === 1 ? "session" : "sessions"}{" "}
+                      · {uncheckedCourses.length}{" "}
+                      {uncheckedCourses.length === 1
+                        ? "recommendation"
+                        : "recommendations"}{" "}
+                      unchecked
+                    </p>
+                    <details className="resource-details">
+                      <summary>
+                        Timetable checks for recommended courses
+                      </summary>
+                      {courseChecks.map((x) => (
+                        <div className="check-result" key={x.id}>
+                          <strong>{x.name}</strong>
+                          {x.eligibility && <details><summary>{x.eligibility.status === 'eligible' ? 'Eligibility checked' : x.eligibility.status === 'ineligible' ? 'Not eligible' : 'Eligibility needs checking'}</summary><ul>{x.eligibility.reasons.map(reason=><li key={reason}>{reason}</li>)}</ul></details>}
+                          <p>{x.recommendationReason} {x.kind === 'course' ? `${x.category || 'Course'} · ${x.credits} credits · ${(x.credits || 0)*40} total SLT hours` : x.cost === 'free' ? 'Free learning' : x.cost === 'audit' ? 'Audit access may be available · check provider pricing' : 'Check provider pricing'}</p>
+                          {warnings(x.conflicts)}
+                        </div>
+                      ))}
+                      {!courseChecks.length && (
+                        <p>No recommendations to check yet.</p>
+                      )}
+                    </details>
+                    <div className="overview-card-footer">
                       <button
                         type="button"
                         className="button button-quiet"
@@ -2519,8 +2654,8 @@ export default function App() {
                       >
                         View timetable <Icon name="arrow" />
                       </button>
-                    </section>
-                  </div>
+                    </div>
+                  </section>
                 </div>
               </>
               );
@@ -2531,6 +2666,12 @@ export default function App() {
                 id="academic-profile"
                 onSubmit={(e) => {
                   e.preventDefault();
+                  if (timetableDirty || entryDirty) {
+                    setFailed(true);
+                    setMessage("Save your timetable changes before saving your academic profile.");
+                    document.getElementById("semester-timetable")?.scrollIntoView({ behavior: "smooth", block: "start" });
+                    return;
+                  }
                   const missing = missingPreviousGradeIdsList;
                   if (!profile.currentSemester || missing.length) {
                     setGradeValidationAttempted(true);
@@ -3409,13 +3550,15 @@ export default function App() {
                   </details>
                 </section>
                 {!a ? (
-                  <section className="panel empty-state sketch-host">
+                  <section className="panel empty-state state-card state-card--empty sketch-host">
                     <BackgroundSketch variant="books" placement="bottom-left" />
                     <BackgroundSketch
                       variant="magnifying"
                       placement="bottom-right"
                     />
-                    <Icon name="analysis" />
+                    <span className="state-icon-badge" aria-hidden="true">
+                      <Icon name="analysis" />
+                    </span>
                     <h2>{analysisFeedback.title}</h2>
                     <p>{analysisFeedback.message}</p>
                     <button
@@ -3607,7 +3750,7 @@ export default function App() {
                           </p>
                           <button
                             type="button"
-                            className="button button-outline"
+                            className="button button-secondary"
                             onClick={() => {
                               setResourceSkill("");
                               setTab(tabs[3]);
@@ -3682,7 +3825,7 @@ export default function App() {
                       <Icon name="search" />
                       <input
                         type="search"
-                        placeholder="Filter courses or skills..."
+                        placeholder="Filter courses or skills"
                         value={resourceSearch}
                         onChange={(e) => setResourceSearch(e.target.value)}
                       />
@@ -3718,7 +3861,10 @@ export default function App() {
                   </label>
                 </section>
                 {!a && (
-                  <section className="panel empty-state">
+                  <section className="panel empty-state state-card state-card--empty">
+                    <span className="state-icon-badge" aria-hidden="true">
+                      <Icon name="analysis" />
+                    </span>
                     <h2>Run skill-gap analysis first</h2>
                     <p>
                       {state.analysisStatus === "Not run"
@@ -3734,7 +3880,10 @@ export default function App() {
                   </section>
                 )}
                 {a && !recommendations.length && (
-                  <section className="panel empty-state">
+                  <section className="panel empty-state state-card state-card--empty">
+                    <span className="state-icon-badge" aria-hidden="true">
+                      <Icon name="recommendations" />
+                    </span>
                     <h2>No matching learning found</h2>
                     <p>
                       {resourceSearch ||
@@ -4046,7 +4195,7 @@ export default function App() {
                 )}
                 </>}
                 {!planIds.length && !activeAcademicRecordIds.length ? (
-                  <section className="panel empty-state sketch-host">
+                  <section className="panel empty-state state-card state-card--empty sketch-host">
                     <BackgroundSketch
                       variant="notebook"
                       placement="bottom-left"
@@ -4055,7 +4204,9 @@ export default function App() {
                       variant="roadmap"
                       placement="bottom-right"
                     />
-                    <Icon name="plan" />
+                    <span className="state-icon-badge" aria-hidden="true">
+                      <Icon name="plan" />
+                    </span>
                     <h2>Build your learning plan</h2>
                     <p>
                       Tick the activities you want in Recommendations, then select Save selected activities.
