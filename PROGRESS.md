@@ -76,6 +76,16 @@ The Learning Plan status panel (status badge, model and date, activity counts,
 "Preview without AI") is removed. An out-of-date warning and "Add learning" remain.
 `verify-learning-planning.cjs` and `validate-browser.cjs` still look for the old panel.
 
+Overview & progress was redesigned (Tan Chin Qian, for the dashboard module owned by
+Chong Han Zheng): "Getting started" and the four counts stay, followed by score and
+chart, one Next step and a History card with completed courses and career goals.
+Switching career now asks first, stores the old plan and restores it on return.
+New optional workspace fields `careerHistory` and `learningHistory` are described in
+CONTRACTS.md; older workspaces need no migration. The weekly goal, Continue learning
+and timetable cards were removed from this page (`/api/goal` still works). Timetable
+checks stay hidden by team decision, so the report's D001, D004 and TC-D004 need
+updating. NLP is mocked in browser checks; PostgreSQL, Firebase and Gemini not run.
+
 ## Person D — Overview completed-course split & overall UI polish (Tasks 6 & 10)
 
 Chong Han Zheng / `fix/overview-and-ui` (branched from `codex/macos-selection-ci`

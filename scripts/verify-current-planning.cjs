@@ -678,6 +678,8 @@ async function checkPlannerSemester({ page, nav, session, webUrl }) {
   await nav('Learning Plan');
   const planner = page.getByRole('region', { name: 'Plan your study week' });
   await expect(planner.locator('.timetable-semester-controls')).toContainText('2026/27-2');
+  // Narrow screens open in the list view.
+  await planner.getByRole('button', { name: 'Week', exact: true }).click();
   await expect(planner.locator('.planning-event').filter({ hasText: 'CCA201' })).toBeVisible();
   await expect(planner.locator('.planning-event').filter({ hasText: 'CCA202' })).toHaveCount(0);
   await expect(planner.getByText(/1 session · 1\.0 h \/ wk/)).toBeVisible();
@@ -702,6 +704,78 @@ async function checkPlannerSemester({ page, nav, session, webUrl }) {
     ['CCA201', '2026/27-2'],
     ['Explore fundamental relational data concepts', '2026/27-2'],
   ]);
+}
+
+async function checkCareerHistory({ page, session, webUrl }) {
+  const identity = 'dev:' + session;
+  const original = await store.read(identity);
+  try {
+    await store.update(identity, original.revision, async state => {
+      state.profile = { programme: 'US6481003', year: '2', currentSemester: '1', careerId: 'data', careerTitle: 'Data analyst', courses: ['CCA101'], courseYears: { CCA101: '1' } };
+      state.activities = { 'MS-RELATIONAL-CONCEPTS': 'Pending', 'MS-GIT-INTRO': 'In Progress' };
+      state.careerHistory = [{ careerId: 'software', endedAt: '2026-12-02T04:00:00.000Z', plan: [],
+        activities: [{ id: 'MS-GITHUB-INTRO', name: 'Introduction to GitHub', status: 'Pending' }] }];
+      state.learningHistory = [{ id: 'RETIRED', name: 'Retired course', kind: 'external', completedAt: '2026-11-20T04:00:00.000Z', removedAt: '2026-12-01T04:00:00.000Z' }];
+      state.snapshots = [
+        { date: '2026-09-04T04:00:00.000Z', careerId: 'software', score: 29, covered: 2, reason: 'Analysis requested' },
+        { date: '2026-12-01T04:00:00.000Z', careerId: 'software', score: 43, covered: 3, reason: 'Analysis requested' },
+        { date: '2026-12-03T04:00:00.000Z', careerId: 'data', score: 14, covered: 1, reason: 'Analysis requested' },
+      ];
+      state.analysis = null; state.plan = []; state.academicRecords = [];
+    });
+    await page.goto(webUrl, { waitUntil: 'domcontentloaded' });
+    const history = page.getByRole('region', { name: 'History' });
+    await expect(history).toContainText('Programming Fundamentals');
+    await expect(history).toContainText('Year 1');
+    await expect(history.getByRole('row', { name: /Retired course/ })).toContainText('No longer in your courses');
+    await history.getByRole('button', { name: /Career goals \(2\)/ }).press('Enter');
+    await expect(history).toContainText('29% → 43%');
+    await history.getByText('View saved plan (1)').click();
+    await expect(history).toContainText('Introduction to GitHub');
+    if (process.env.OVERVIEW_SHOTS) await page.screenshot({ path: `${process.env.OVERVIEW_SHOTS}-careers-${page.viewportSize().width}.png`, fullPage: true });
+    // With a current analysis, each course shows the skills it counts towards.
+    const role = D.catalog.careers.find(row => row.id === 'data');
+    await store.update(identity, (await store.read(identity)).revision, async state => {
+      state.nlpMappings = { careerId: 'data', version: 'history-fixture', inputVersion: inputVersion(role),
+        courses: { CCA101: [{ skillId: role.skills[0], method: 'phrase', score: 1, evidence: 'fixture' }] } };
+      state.analysis = D.coverage(state);
+      state.snapshots.push({ date: '2026-12-14T04:00:00.000Z', careerId: 'data', score: 29, covered: 2, reason: 'Activity completion updated' });
+    });
+    await page.reload();
+    await expect(history.getByRole('row', { name: /Programming Fundamentals/ })).toContainText('Yes · ');
+    await expect(page.getByText(`${role.skills.length - 1} left to learn`, { exact: true })).toBeVisible();
+    if (process.env.OVERVIEW_SHOTS) await page.screenshot({ path: `${process.env.OVERVIEW_SHOTS}-courses-${page.viewportSize().width}.png`, fullPage: true });
+    await history.getByRole('button', { name: /Career goals/ }).click();
+    const open = () => history.getByRole('button', { name: /Switch back to/ }).click();
+    const dialog = page.getByRole('dialog', { name: /Switch from Data analyst to/ });
+    const before = (await store.read(identity)).revision;
+    await open();
+    await expect(dialog).toContainText('1 course you have not started');
+    await expect(dialog).toContainText('Introduction to Git');
+    if (process.env.OVERVIEW_SHOTS) await page.screenshot({ path: `${process.env.OVERVIEW_SHOTS}-switch-${page.viewportSize().width}.png` });
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
+    assert.equal((await store.read(identity)).revision, before);
+    await open();
+    await dialog.getByLabel('Save to History').check();
+    await dialog.getByRole('button', { name: 'Switch career' }).click();
+    await expect.poll(async () => (await store.read(identity)).profile.careerId).toBe('software');
+    const saved = await store.read(identity);
+    assert.deepEqual(saved.activities, { 'MS-GITHUB-INTRO': 'Pending' });
+    assert.deepEqual(saved.careerHistory.map(row => [row.careerId, row.activities.map(a => a.id).sort()]),
+      [['data', ['MS-GIT-INTRO', 'MS-RELATIONAL-CONCEPTS']]]);
+    assert.deepEqual(saved.profile.courses, ['CCA101']);
+    await page.reload();
+    const next = page.getByRole('region', { name: 'Next step' });
+    await expect(next).toContainText('Introduction to GitHub');
+    await expect(next).toContainText('External course');
+  } finally {
+    const current = await store.read(identity);
+    await store.update(identity, current.revision, async state => {
+      for (const key of Object.keys(state)) if (key !== 'revision') delete state[key];
+      const { revision, ...rest } = original;
+      Object.assign(state, rest);
+    });
+  }
 }
 
 async function checkCompletedCoursesModal({ page, webUrl }) {
@@ -799,12 +873,14 @@ async function main() {
     const base = 'http://127.0.0.1:' + server.address().port;
     const channel = process.env.BROWSER_CHANNEL;
     browser = await chromium.launch(channel ? { channel } : {});
-    for (const width of [1365, 390]) {
+    // CHECK_WIDTHS=390 runs one width, so both can run at the same time.
+    for (const width of (process.env.CHECK_WIDTHS || '1365,390').split(',').map(Number)) {
       for (const [label, verify] of [
         ['coverage pills and saved selections', checkCoverage],
         ['saved outcomes for completed and ongoing courses', checkSavedOutcomes],
         ['study capacity and course hours', checkStudyCapacity],
         ['Learning Plan filters and saves sessions for its active semester', checkPlannerSemester],
+        ['course and career history', checkCareerHistory],
         ['core prerequisite eligibility', checkPreparation],
         ['quiz close, retry and persistence', checkPractice],
         ['current-year timetable checklist', checkChecklist],

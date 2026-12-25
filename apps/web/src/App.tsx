@@ -8,6 +8,8 @@ import LearningPlanTracks from "./LearningPlanTracks";
 import { CompletedActivities, type AcademicResult, type PlanningState, GRADES_DESC, encodeGradeStatus, decodeGradeStatus, durationHours, slotsOverlap } from "./LearningPlanning";
 import TimetableCourseChecklist from "./TimetableCourseChecklist";
 import TimetableGrid from "./TimetableGrid";
+import LearningHistory, { type CareerRow, type CompletedRow } from "./LearningHistory";
+import CareerSwitchDialog, { type CareerSwitch } from "./CareerSwitchDialog";
 import StudyPlanner, { type PlanCourse } from "./StudyPlanner";
 import TimetableCoursePicker from "./TimetableCoursePicker";
 import CareerPicker from "./CareerPicker";
@@ -143,6 +145,8 @@ type Workspace = PlanningState & {
   catalogueChanged?: boolean;
   activities: Record<string, string>;
   activityCompletedAt?: Record<string, string>;
+  learningHistory?: { id: string; name: string; kind: string; completedAt?: string; removedAt?: string }[];
+  careerHistory?: { careerId: string; endedAt: string; activities: { id: string; name: string; status: string }[] }[];
   updatedAt?: string;
   weeklyGoal?: { weekStart: string; target: number };
   timetable: Session[];
@@ -291,11 +295,6 @@ function sessionId() {
   }
   return id;
 }
-function weekStart() {
-  const date = new Date();
-  date.setDate(date.getDate() - ((date.getDay() + 6) % 7));
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
-}
 function dateLabel(value?: string, withTime = false) {
   if (!value) return "Not saved yet";
   return new Date(value).toLocaleString(undefined, {
@@ -347,6 +346,7 @@ export default function App() {
   const [profileResetVersion,setProfileResetVersion]=useState(0);
   const [learningDirty,setLearningDirty]=useState<Record<string,boolean>>({});
   const reportLearningDirty=useCallback((section:string,changed:boolean)=>setLearningDirty(previous=>previous[section]===changed?previous:{...previous,[section]:changed}),[]);
+  const [careerSwitch, setCareerSwitch] = useState<CareerSwitch | null>(null);
   const [confirmation,setConfirmation]=useState<{title:string;message:string;confirmLabel:string;run:()=>void}|null>(null);
   function discardUnsavedChanges() {
     if (state) {
@@ -424,7 +424,6 @@ export default function App() {
   const [resourceSkill, setResourceSkill] = useState("");
   const [planCourseKey, setPlanCourseKey] = useState("");
   const [activityFilter, setActivityFilter] = useState("active");
-  const [goalTarget, setGoalTarget] = useState(2);
   const [reviewCourseId, setReviewCourseId] = useState("");
   const [selectedComparisonName, setSelectedComparisonName] = useState("");
   const [activeRecId, setActiveRecId] = useState("");
@@ -435,7 +434,6 @@ export default function App() {
   const sessionEditor = useRef<HTMLElement>(null);
   const identityEpoch = useRef(0);
   const loadSequence = useRef(0);
-  const thisWeek = weekStart();
   useEffect(() => {
     if (firebaseAuth)
       return onAuthStateChanged(firebaseAuth, (u) => {
@@ -473,14 +471,6 @@ export default function App() {
     document.addEventListener("pointerdown", dismissOutside, true);
     return () => document.removeEventListener("pointerdown", dismissOutside, true);
   }, [sessionFormOpen]);
-  function openTimetable() {
-    setTab(tabs[1]);
-    window.setTimeout(() => {
-      document
-        .getElementById("semester-timetable")
-        ?.scrollIntoView({ behavior: "smooth", block: "start" });
-    }, 60);
-  }
   useEffect(() => {
     if (!message || failed || toastPaused || busy) return;
     const timer = window.setTimeout(() => setMessage(""), 5500);
@@ -559,10 +549,6 @@ export default function App() {
       setSessions(s.timetable);
       setSemester(s.semester);
     }
-    if (path === "load" || path === "/api/goal" || path === "/api/profile/reset")
-      setGoalTarget(
-        s.weeklyGoal?.weekStart === thisWeek ? s.weeklyGoal.target : 2,
-      );
   }
   const load = useCallback(async () => {
     const epoch = identityEpoch.current;
@@ -659,7 +645,8 @@ export default function App() {
         revision = tracked.revision;
       }
       let next: Workspace;
-      if (path === "/api/profile") {
+      // Switching back from History saves only the career, not form drafts.
+      if (path === "/api/profile" && !(body as { fromHistory?: boolean }).fromHistory) {
         const b = body as { profile?: Profile };
         const p = b.profile;
         const defaultCurrent = currentRequiredIds.split(",").filter(id => id &&
@@ -804,7 +791,7 @@ export default function App() {
       if (
         !planFailed &&
         !analysisUnavailable &&
-        tab === tabs[1] &&
+        (tab === tabs[1] || tab === tabs[0]) &&
         path === "/api/profile" &&
         !next.analysis &&
         (next.profile.careerId || next.profile.comparisonCareerId)
@@ -1030,6 +1017,11 @@ export default function App() {
   })();
   const history =
     state?.snapshots.filter((x) => x.careerId === effectiveCareerId) || [];
+  const completedIds = [...new Set([
+    ...(state?.completedCourseIds || state?.profile.courses || []),
+    ...Object.keys(state?.activities || {}).filter(id => state?.activities[id] === "Completed"),
+  ])];
+  const completedCount = completedIds.length;
   const activeAcademicRecordIds = (state?.academicRecords || [])
     .filter((record) => record.result === "in-progress")
     .map((record) => record.courseId);
@@ -1048,9 +1040,6 @@ export default function App() {
   const chartHistory = history.filter(
     (x, i) => !i || x.score !== history[i - 1].score,
   );
-  const activeIds = Object.keys(state?.activities || {}).filter(
-    (id) => state?.activities[id] !== "Completed",
-  );
   const activeSemesterTerm = profile.currentSemester ??
     (/-([12])$/.exec(state?.semester || "")?.[1] as "1" | "2" | undefined);
   const timetableYearCourses = (catalog?.courses || []).filter(course =>
@@ -1065,12 +1054,6 @@ export default function App() {
     !course.planningEvidence?.some(e => e.programmeId === profile.programme &&
       e.suggestedSemesters.some(s => [1, 2].includes(s.semester))) &&
     !(state?.completedCourseIds || state?.profile.courses || []).includes(course.id));
-  const nextId =
-    activeIds.find((id) => state?.activities[id] === "In Progress") ||
-    activeIds[0];
-  const completedActivities = Object.values(state?.activities || {}).filter(
-    (s) => s === "Completed",
-  ).length;
   const courseChecks = (state?.recommendations || []).filter(
     (x) => x.kind === "course",
   );
@@ -1078,9 +1061,6 @@ export default function App() {
   const timetableEditingSemester = tab === tabs[4] ? activePlanningSemester : semester;
   const visibleScheduleSessions = sessions.filter(
     row => (row.semester || state?.semester || semester) === timetableEditingSemester,
-  );
-  const uncheckedCourses = courseChecks.filter((x) =>
-    x.conflicts?.some((c) => c.status === "Timetable not checked"),
   );
   const profileDirty =
     !!state &&
@@ -1114,26 +1094,12 @@ export default function App() {
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
   }, [dirty]);
-  const weekDate = new Date(thisWeek + "T00:00:00");
-  const nextWeek = new Date(weekDate);
-  nextWeek.setDate(nextWeek.getDate() + 7);
-  const weeklyCompleted = Object.entries(
-    state?.activityCompletedAt || {},
-  ).filter(
-    ([id, date]) =>
-      state?.activities[id] === "Completed" &&
-      new Date(date) >= weekDate &&
-      new Date(date) < nextWeek,
-  ).length;
-  const goal =
-    state?.weeklyGoal?.weekStart === thisWeek ? state.weeklyGoal : null;
-  const hasCheckedSchedules = (state?.recommendations || []).some((x) =>
-    x.conflicts?.some(isComparedCheck),
-  );
   const recommendations = (state?.recommendations || []).filter(
     (x) => !resourceSkill || x.addressed?.includes(resourceSkill),
   );
   const planIds = state?.activitySummary?.ids || Object.keys(state?.activities || {});
+  const remainingPlanIds = planIds.filter(id => state?.activities[id] !== "Completed" && item(id));
+  const nextId = remainingPlanIds.find(id => state?.activities[id] === "In Progress") || remainingPlanIds[0];
   const completedPlanCourses = new Set(state?.completedCourseIds || state?.profile.courses || []);
   const trackItems = [
     ...new Set([
@@ -1620,6 +1586,85 @@ export default function App() {
       </section>
     );
   }
+  // Warn before leaving a career that has saved work; the API stores it in history.
+  function confirmCareerSwitch(nextId: string, to: string, run: (keepInProgress: boolean) => void) {
+    if (!state || !catalog || !effectiveCareerId || nextId === effectiveCareerId) return run(true);
+    const registered = new Set(activeAcademicRecordIds);
+    const unfinished = Object.entries(state.activities)
+      .filter(([id, status]) => status !== "Completed" && !registered.has(id));
+    const score = history.at(-1)?.score ?? null;
+    if (!unfinished.length && score === null) return run(true);
+    setCareerSwitch({
+      from: role?.name || target,
+      to,
+      completed: completedCount,
+      score,
+      unstarted: unfinished.filter(([, status]) => status === "Pending").length,
+      inProgress: unfinished.filter(([, status]) => status === "In Progress").map(([id]) => item(id)?.name || id),
+      returning: state.careerHistory?.find(row => row.careerId === nextId)?.activities.length || 0,
+      run,
+    });
+  }
+  function renderHistory() {
+    if (!state || !catalog) return null;
+    const counted = (id: string) => Object.entries(state.analysis?.sources || {})
+      .filter(([, sources]) => sources.some(source => source.id === id)).map(([id]) => skill(id));
+    const fullDate = (value?: string) => value
+      ? new Date(value).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : "";
+    const removed = (state.learningHistory || []).filter(row => row.removedAt);
+    const recorded = new Map((state.learningHistory || []).map(row => [row.id, row]));
+    const courses = [
+      ...completedIds.map(id => ({ id, date: state.activityCompletedAt?.[id], year: state.profile.courseYears?.[id], removed: false })),
+      ...removed.map(row => ({ id: row.id, date: row.completedAt, year: undefined, removed: true })),
+    ].sort((x, y) => (y.date || "").localeCompare(x.date || "") || (y.year || "").localeCompare(x.year || "") || x.id.localeCompare(y.id))
+      .map((row): CompletedRow => ({
+        id: row.id,
+        name: item(row.id)?.name || recorded.get(row.id)?.name || row.id,
+        detail: catalog.courses.some(course => course.id === row.id) || recorded.get(row.id)?.kind === "course" ? `USM · ${row.id}` : "External",
+        when: row.date ? fullDate(row.date) : row.year ? `Year ${row.year}` : "Date not recorded",
+        skills: counted(row.id),
+        removed: row.removed,
+      }));
+    const seriesIds = [...new Set([
+      ...(effectiveCareerId ? [effectiveCareerId] : []),
+      ...[...(state.careerHistory || [])].reverse().map(row => row.careerId),
+      ...[...state.snapshots].reverse().map(row => row.careerId),
+    ])].filter(id => catalog.careers.some(row => row.id === id));
+    const careers = seriesIds.map((id): CareerRow => {
+      const series = state.snapshots.filter(row => row.careerId === id);
+      const saved = state.careerHistory?.find(row => row.careerId === id);
+      const current = id === effectiveCareerId;
+      const first = series[0], last = series.at(-1);
+      const start = fullDate(first?.date), end = fullDate(saved?.endedAt || last?.date);
+      return {
+        id, current,
+        name: catalog.careers.find(row => row.id === id)!.name,
+        period: !first ? "Not analysed yet" : current ? `Since ${start}` : start === end ? start : `${start} – ${end}`,
+        score: !first || !last ? "" : first.score === last.score ? `${last.score}%` : `${first.score}% → ${last.score}%`,
+        saved: saved?.activities || [],
+      };
+    });
+    return (
+      <LearningHistory
+        courses={courses}
+        careers={careers}
+        careerName={role?.name || "your career"}
+        analysed={!!state.analysis}
+        busy={busy}
+        onSwitch={id => {
+          if (profileDirty) {
+            setFailed(true);
+            setMessage("Save or undo your Academic Profile changes before switching career.");
+            return;
+          }
+          const name = catalog.careers.find(row => row.id === id)!.name;
+          const { comparisonCareerId: _comparison, ...saved } = state.profile;
+          confirmCareerSwitch(id, name, keepInProgress =>
+            void action("/api/profile", "PUT", { profile: { ...saved, careerId: id, careerTitle: name }, keepInProgress, fromHistory: true }));
+        }}
+      />
+    );
+  }
   function renderStudyPlanner() {
     if (!state || !catalog) return null;
     const planned = Object.keys(state.activities).filter(id => state.activities[id] !== "Completed");
@@ -1781,6 +1826,7 @@ export default function App() {
   }
   return (
     <div className={`app-shell${!state ? " login-screen" : ""}`}>
+      {careerSwitch && <CareerSwitchDialog change={careerSwitch} onClose={() => setCareerSwitch(null)} />}
       {confirmation&&<ConfirmDialog title={confirmation.title} message={confirmation.message} confirmLabel={confirmation.confirmLabel} onCancel={()=>setConfirmation(null)} onConfirm={()=>{const run=confirmation.run;setConfirmation(null);run();}}/>}
       {completedModalTab && state && catalog && (() => {
         const savedRecordMap = new Map(
@@ -2073,14 +2119,6 @@ export default function App() {
                 </p>
               </div>
               <div className="header-actions">
-                {tab === tabs[0] && (
-                  <button
-                    className="button button-primary"
-                    onClick={() => setTab(tabs[4])}
-                  >
-                    Open Learning Plan <Icon name="arrow" />
-                  </button>
-                )}
                 {tab === tabs[1] && (
                   <>
                     <span
@@ -2099,7 +2137,7 @@ export default function App() {
                       Save profile
                     </button>
                     <button type="button" className="button button-quiet" disabled={busy} onClick={() => {
-                      setConfirmation({ title: 'Reset academic profile?', message: 'This clears your academic details, results, career choices, analysis history, learning plan, timetable, study availability, goals and practice history. You will stay signed in.', confirmLabel: 'Reset profile', run: () => void action('/api/profile/reset', 'POST') });
+                      setConfirmation({ title: 'Reset academic profile?', message: 'This clears your academic details, results, career choices, analysis, course and career history, learning plan, timetable, study availability, goals and practice history. You will stay signed in.', confirmLabel: 'Reset profile', run: () => void action('/api/profile/reset', 'POST') });
                     }}>Reset profile</button>
                   </>
                 )}
@@ -2320,7 +2358,7 @@ export default function App() {
                       {a
                         ? `${a.covered.length} / ${a.required}`
                         : "Awaiting analysis"}
-                      {a && <small>{a.score}%</small>}
+                      {a && <small>{a.missing.length} left to learn</small>}
                     </strong>
                   </div>
                   <div>
@@ -2343,10 +2381,9 @@ export default function App() {
                   <div className="overview-hero-grid">
                     <div className="overview-hero-readiness readiness-panel">
                       <div className="panel-heading">
-                        <h2>Career readiness</h2>
+                        <h2>{state.profile.comparisonCareerId ? role?.name : target}</h2>
                         <Icon name="analysis" />
                       </div>
-                      <p className="career-name">{state.profile.comparisonCareerId ? role?.name : target}</p>
                       <strong
                         className={`score ${!a ? "score-unavailable" : ""}`}
                       >
@@ -2354,7 +2391,7 @@ export default function App() {
                       </strong>
                       <p>
                         {a
-                          ? `${a.covered.length} of ${a.required} career skills covered`
+                          ? `${a.covered.length} of ${a.required} career skills covered · ${a.missing.length} left to learn`
                           : analysisFeedback.message}
                       </p>
                       {a && (
@@ -2368,30 +2405,25 @@ export default function App() {
                         className="button button-quiet"
                         onClick={() => setTab(tabs[2])}
                       >
-                        View Skill Breakdown <Icon name="arrow" />
+                        {a ? "See skills left to learn" : "Open Skill-Gap Analysis"} <Icon name="arrow" />
                       </button>
-                      {role && (
-                        <p className="panel-note">
-                          Based on {role.name}. Recorded coverage does not
-                          verify proficiency.
-                        </p>
-                      )}
                       {a && (
                         <p className="panel-note">
-                          Last calculated {dateLabel(a.date, true)}
+                          Based on recorded learning, not tested ability. Last
+                          calculated {dateLabel(a.date, true)}.
                         </p>
                       )}
                     </div>
                     <div className="overview-hero-trend">
                       <div className="panel-heading">
-                        <h2>Progress for {role?.name || target}</h2>
+                        <h2>Your progress</h2>
                         <span className="badge">
                           {chartHistory.length > 1
                             ? `${chartHistory.length} milestones`
                             : "Baseline"}
                         </span>
                       </div>
-                      {chartHistory.length > 1 ? (
+                      {chartHistory.length > 0 ? (
                         <svg
                           className="progress-chart"
                           viewBox="0 0 800 185"
@@ -2437,15 +2469,15 @@ export default function App() {
                               </text>
                             </g>
                           ))}
-                          <polygon
+                          {chartHistory.length > 1 && <polygon
                             fill="url(#progress-area-fill)"
                             points={`44,148 ${chartHistory
                               .map(
                                 (h, i) =>
-                                  `${44 + (i * 740) / (chartHistory.length - 1)},${148 - h.score * 1.28}`,
+                                  `${44 + (i * 740) / Math.max(1, chartHistory.length - 1)},${148 - h.score * 1.28}`,
                               )
                               .join(" ")} 784,148`}
-                          />
+                          />}
                           <polyline
                             fill="none"
                             stroke="var(--purple)"
@@ -2455,7 +2487,7 @@ export default function App() {
                             points={chartHistory
                               .map(
                                 (h, i) =>
-                                  `${44 + (i * 740) / (chartHistory.length - 1)},${148 - h.score * 1.28}`,
+                                  `${44 + (i * 740) / Math.max(1, chartHistory.length - 1)},${148 - h.score * 1.28}`,
                               )
                               .join(" ")}
                           />
@@ -2464,7 +2496,7 @@ export default function App() {
                             return (
                               <circle
                                 key={i}
-                                cx={44 + (i * 740) / (chartHistory.length - 1)}
+                                cx={44 + (i * 740) / Math.max(1, chartHistory.length - 1)}
                                 cy={148 - h.score * 1.28}
                                 r={isLatest ? 5 : 3.75}
                                 fill={isLatest ? "var(--gold)" : "var(--purple)"}
@@ -2480,8 +2512,14 @@ export default function App() {
                           <text x="44" y="176">
                             {dateLabel(chartHistory[0].date)}
                           </text>
-                          <text x="784" y="176" textAnchor="end">
-                            {dateLabel(chartHistory.at(-1)!.date)}
+                          {chartHistory.length > 1 && (
+                            <text x="784" y="176" textAnchor="end">
+                              {dateLabel(chartHistory.at(-1)!.date)}
+                            </text>
+                          )}
+                          <text className="progress-chart-score" textAnchor={chartHistory.length > 1 ? "end" : "start"}
+                            x={chartHistory.length > 1 ? 784 : 56} y={138 - chartHistory.at(-1)!.score * 1.28}>
+                            {chartHistory.at(-1)!.score}%
                           </text>
                         </svg>
                       ) : (
@@ -2490,11 +2528,12 @@ export default function App() {
                             {a ? `${a.score}%` : "Not calculated"}
                           </strong>
                           <p>
-                            {chartHistory.length === 1
-                              ? "Your starting point. Future changes in skill coverage will appear here."
-                              : analysisFeedback.message}
+                            {analysisFeedback.message}
                           </p>
                         </div>
+                      )}
+                      {chartHistory.length === 1 && (
+                        <p className="panel-note">This is your starting point. Complete a course and your progress will show here.</p>
                       )}
                       {history.length > 0 && (
                         <details className="resource-details">
@@ -2521,196 +2560,25 @@ export default function App() {
                     </div>
                   </div>
                 </section>
-                <div className="overview-action-grid">
-                  <section className="panel sketch-host continue-panel overview-action-card">
-                    <BackgroundSketch
-                      variant="roadmap"
-                      placement="bottom-right"
-                    />
-                    <div className="panel-heading">
-                      <h2>Continue learning</h2>
-                      <span className="badge">{activeIds.length} active</span>
-                    </div>
-                    {nextId && item(nextId) ? (
-                      <>
-                        <div className="next-activity">
-                          <span className="activity-marker">
-                            <Icon name="plan" />
-                          </span>
-                          <div>
-                            <span className="muted">
-                              {state.activities[nextId]}
-                            </span>
-                            <h3>{item(nextId)!.name}</h3>
-                            <div className="skill-tags">
-                              {item(nextId)!.skills.map((id) => (
-                                <span key={id}>{skill(id)}</span>
-                              ))}
-                            </div>
-                          </div>
-                        </div>
-                        <div className="actions overview-card-footer">
-                          {item(nextId)?.url ? (
-                            <a
-                              className="button button-secondary"
-                              href={item(nextId)!.url}
-                              target="_blank"
-                              rel="noreferrer"
-                            >
-                              Continue learning <Icon name="arrow" />
-                            </a>
-                          ) : (
-                            <button
-                              className="button button-secondary"
-                              onClick={() => setTab(tabs[4])}
-                            >
-                              View activity <Icon name="arrow" />
-                            </button>
-                          )}
-                          <button
-                            className="button button-quiet"
-                            disabled={busy}
-                            onClick={() =>
-                              void action("/api/activity", "PATCH", {
-                                id: nextId,
-                                status: "Completed",
-                              })
-                            }
-                          >
-                            Mark completed <Icon name="check" />
-                          </button>
-                        </div>
-                      </>
-                    ) : (
-                      <div className="empty-state state-card state-card--empty continue-empty-compact">
-                        <span className="state-icon-badge" aria-hidden="true">
-                          <Icon name="plan" />
-                        </span>
-                        <h3>
-                          {completedActivities
-                            ? "Your selected activities are complete"
-                            : "Choose your next activity"}
-                        </h3>
-                        <p>
-                          Browse learning that addresses your skill gaps, then
-                          add it to your plan.
-                        </p>
-                        <button
-                          className="button button-secondary"
-                          onClick={() => setTab(a ? tabs[3] : tabs[1])}
-                        >
-                          {a
-                            ? "Browse recommendations"
-                            : "Review academic profile"}
-                          <Icon name="arrow" />
-                        </button>
-                      </div>
-                    )}
-                  </section>
-                  <section className="panel sketch-host overview-action-card">
-                    <BackgroundSketch
-                      variant="deskclock"
-                      placement="bottom-right"
-                    />
-                    <div className="panel-heading">
-                      <h2>This week</h2>
-                      <Icon name="check" />
-                    </div>
-                    <p className="muted">
-                      Week of {dateLabel(thisWeek + "T12:00:00")}
-                    </p>
-                    {goal && (
-                      <>
-                        <p className="goal-progress">
-                          <strong>{weeklyCompleted}</strong> / {goal.target}{" "}
-                          activities completed
-                        </p>
-                        <div className="coverage-track">
-                          <span
-                            style={{
-                              transform: `scaleX(${Math.min(1, weeklyCompleted / goal.target)})`,
-                            }}
-                          />
-                        </div>
-                      </>
-                    )}
-                    <form
-                      className="goal-form"
-                      onSubmit={(e) => {
-                        e.preventDefault();
-                        void action("/api/goal", "PUT", {
-                          goal: { target: goalTarget, weekStart: thisWeek },
-                        });
-                      }}
-                    >
-                      <label>
-                        Weekly activity target
-                        <input
-                          type="number"
-                          min="1"
-                          max="20"
-                          step="1"
-                          required
-                          value={goalTarget}
-                          onChange={(e) =>
-                            setGoalTarget(Number(e.target.value))
-                          }
-                        />
-                      </label>
-                      <button
-                        className="button button-secondary"
-                        disabled={busy}
-                      >
-                        {goal ? "Update goal" : "Set goal"}
-                      </button>
-                    </form>
-                    <p className="panel-note overview-card-footer">
-                      Counts activities you mark completed this week.
-                    </p>
-                  </section>
-                  <section className="panel sketch-host overview-action-card">
-                    <BackgroundSketch
-                      variant="skilltree"
-                      placement="bottom-right"
-                    />
-                    <div className="panel-heading">
-                      <h2>Semester timetable</h2>
-                      <Icon name="calendar" />
-                    </div>
+                <section className="panel overview-next" aria-labelledby="next-step-heading">
+                  <div>
+                    <h2 id="next-step-heading">Next step</h2>
                     <p>
-                      {state.timetable.length} saved{" "}
-                      {state.timetable.length === 1 ? "session" : "sessions"}
-                      {hasCheckedSchedules && ` · ${uncheckedCourses.length} ${uncheckedCourses.length === 1 ? "recommendation" : "recommendations"} unchecked`}
+                      {nextId
+                        ? <>{item(nextId)!.name} <span className="muted">· {catalog.resources.some(row => row.id === nextId) ? "External course" : "USM course"} · {state.activities[nextId] || "Pending"} · {remainingPlanIds.length} left in your plan</span></>
+                        : a ? "Choose a course that covers one of your missing skills."
+                          : analysisFeedback.message}
                     </p>
-                    {hasCheckedSchedules && (
-                      <details className="resource-details">
-                        <summary>
-                          Timetable checks for recommended courses
-                        </summary>
-                        {courseChecks.map((x) => (
-                          <div className="check-result" key={x.id}>
-                            <strong>{x.name}</strong>
-                            {x.eligibility && <details><summary>{x.eligibility.status === 'eligible' ? 'Eligibility checked' : x.eligibility.status === 'ineligible' ? 'Not eligible' : 'Eligibility needs checking'}</summary><ul>{x.eligibility.reasons.map(reason=><li key={reason}>{reason}</li>)}</ul></details>}
-                            <p>{x.recommendationReason} {x.kind === 'course' ? `${x.category || 'Course'} · ${x.credits} credits · ${(x.credits || 0)*40} total SLT hours` : x.cost === 'free' ? 'Free learning' : x.cost === 'audit' ? 'Audit access may be available · check provider pricing' : 'Check provider pricing'}</p>
-                            {warnings(x.conflicts)}
-                          </div>
-                        ))}
-                        {!courseChecks.length && (
-                          <p>No recommendations to check yet.</p>
-                        )}
-                      </details>
-                    )}
-                    <div className="overview-card-footer">
-                      <button
-                        type="button"
-                        className="button button-quiet"
-                        onClick={openTimetable}
-                      >
-                        View timetable <Icon name="arrow" />
-                      </button>
-                    </div>
-                  </section>
-                </div>
+                  </div>
+                  <button
+                    type="button"
+                    className="button button-primary"
+                    onClick={() => setTab(nextId ? tabs[4] : a ? tabs[3] : effectiveCareerId ? tabs[2] : tabs[1])}
+                  >
+                    {nextId ? "Open Learning Plan" : a ? "Browse recommendations" : effectiveCareerId ? "Open Skill-Gap Analysis" : "Open Academic Profile"} <Icon name="arrow" />
+                  </button>
+                </section>
+                {renderHistory()}
               </>
               );
             })()}
@@ -2738,7 +2606,12 @@ export default function App() {
                     return;
                   }
                   setGradeValidationAttempted(false);
-                  void action("/api/profile", "PUT", { profile });
+                  const sameGoal = normalizeCareerTitle(profile.careerTitle) === normalizeCareerTitle(state.profile.careerTitle);
+                  confirmCareerSwitch(
+                    profile.careerId || (sameGoal && state.profile.comparisonCareerId) || "",
+                    profile.careerTitle?.trim() || "no career goal",
+                    keepInProgress => void action("/api/profile", "PUT", { profile, keepInProgress }),
+                  );
                 }}
               >
                 {state.catalogueChanged && (
@@ -2875,11 +2748,12 @@ export default function App() {
                           normalizeCareerTitle(state.careerRetrievalQuery) === normalizeCareerTitle(profile.careerTitle)}
                         selected={profile.comparisonCareerId} busy={busy}
                         onRetry={() => void action("/api/career/related", "POST", {careerTitle: profile.careerTitle?.trim()})}
-                        onSelect={careerId => void action("/api/career/comparison", "POST", {profile, careerId})} />}
+                        onSelect={careerId => confirmCareerSwitch(careerId, catalog.careers.find(row => row.id === careerId)?.name || "this career",
+                          keepInProgress => void action("/api/career/comparison", "POST", {profile, careerId, keepInProgress}))} />}
                     {profile.comparisonCareerId && <div className="panel-note">
                       <p>Selected profile: <strong>{catalog.careers.find(career => career.id === profile.comparisonCareerId)?.name}</strong></p>
                       <button type="button" className="button button-quiet" disabled={busy}
-                        onClick={() => void action("/api/career/comparison", "POST", {profile, careerId: ""})}>Remove comparison profile</button>
+                        onClick={() => confirmCareerSwitch("", "no comparison profile", keepInProgress => void action("/api/career/comparison", "POST", {profile, careerId: "", keepInProgress}))}>Remove comparison profile</button>
                     </div>}
                     {!profile.careerId && state.careerRetrievalQuery &&
                       normalizeCareerTitle(profile.careerTitle) === normalizeCareerTitle(state.careerRetrievalQuery) &&

@@ -11,6 +11,7 @@ const D = require("./domain"),
   store = require("./store"),
   careerRetrieval = require("./career-retrieval");
 const P = require('./learning-planning');
+const H = require('./history');
 const app = express(),
   port = Number(process.env.API_PORT || 4000),
   authRequired = process.env.AUTH_REQUIRED === "true";
@@ -382,8 +383,11 @@ async function refresh(s, reason, {regeneratePlan=true,reuseMappings=false} = {}
 function mutation(fn) {
   return async (q, r) => {
     const s = await store.update(q.uid, q.body?.revision, async (s) => {
+      // Record completions before the change as well, for older workspaces.
+      H.syncLearning(s);
       Object.assign(s, D.reconcileCatalogue(s));
       await fn(s, q.body);
+      H.syncLearning(s);
       if (!s.plan.length) delete s.planGeneration;
       s.updatedAt = new Date().toISOString();
     });
@@ -398,8 +402,11 @@ function preparedMutation(fn) {
     const current = await store.read(q.uid);
     if (current.revision !== revision)
       throw Object.assign(new Error("Saved data changed. Reload your workspace before saving again."), { status: 409 });
-    const draft = D.reconcileCatalogue(structuredClone(current));
+    const base = structuredClone(current);
+    H.syncLearning(base);
+    const draft = D.reconcileCatalogue(base);
     await fn(draft, q.body);
+    H.syncLearning(draft);
     if (!draft.plan.length) delete draft.planGeneration;
     draft.updatedAt = new Date().toISOString();
     const saved = await store.update(q.uid, revision, async state => {
@@ -441,6 +448,7 @@ app.put(
       JSON.stringify([...s.profile.courses].sort()) ||
       D.careerIdFor(next) !== D.careerIdFor(s.profile);
     const programmeChanged = next.programme !== s.profile.programme;
+    const previousCareerId = D.careerIdFor(s.profile);
     const titleChanged =
       normalizeCareerTitle(next.careerTitle) !== normalizeCareerTitle(s.profile.careerTitle);
     P.switchProgramme(s,next,D.catalog);
@@ -462,6 +470,7 @@ app.put(
       s.analysisStatus = D.careerIdFor(next)
         ? "Academic profile saved. Run Analysis to update skill coverage."
         : "Choose a target career with available skill data before running analysis.";
+      H.switchCareer(s, previousCareerId, { keepInProgress: b.keepInProgress !== false });
       s.planNeedsUpdate = s.plan.length > 0;
       if (s.planNeedsUpdate) s.planStatus = "Awaiting refresh";
     }
@@ -500,12 +509,15 @@ app.post("/api/career/comparison", mutation(async (s, b) => {
       D.catalog.careers.some(role => role.id === b.careerId), "Search related profiles for this career before selecting one.");
     next.comparisonCareerId = b.careerId;
   }
+  const previousCareerId = D.careerIdFor(s.profile);
   s.profile = next;
+  H.switchCareer(s, previousCareerId, { keepInProgress: b.keepInProgress !== false });
   s.catalogueChanged = false;
   s.retrievedCareer = null;
-  s.analysis = null; s.candidates = null; s.plan = []; s.nlpMappings = undefined;
+  s.analysis = null; s.candidates = null; s.nlpMappings = undefined;
   s.analysisStatus = b.careerId ? "Comparison profile selected. Run Analysis to calculate your skill coverage." : "Choose a comparison profile or find an official career profile.";
-  s.planStatus = "Awaiting analysis";
+  s.planNeedsUpdate = s.plan.length > 0;
+  s.planStatus = s.planNeedsUpdate ? "Awaiting refresh" : "Awaiting analysis";
 }));
 app.post(
   "/api/analyze",
@@ -545,8 +557,10 @@ app.post(
       s.careerRetrievalQuery = title;
       if (existing) {
         s.careerRetrievalOutcome = "matched_catalogue";
+        const previousCareerId = D.careerIdFor(s.profile);
         s.profile = { ...s.profile, careerId: existing.id, careerTitle: existing.name };
         delete s.profile.comparisonCareerId;
+        H.switchCareer(s, previousCareerId);
         s.relatedProfiles = undefined;
         s.retrievedCareer = null;
         s.careerSourceCandidates = [];
@@ -562,8 +576,10 @@ app.post(
         return;
       }
       s.careerRetrievalOutcome = "source_checked";
+      const previousCareerId = D.careerIdFor(s.profile);
       s.profile = { ...s.profile, careerId: "", careerTitle: title };
       delete s.profile.comparisonCareerId;
+      H.switchCareer(s, previousCareerId);
       s.relatedProfiles = undefined;
       s.retrievedCareer = result.profile;
       s.careerSourceCandidates = [];

@@ -7773,6 +7773,171 @@ blockquote {
   }
 }
 
+.overview-next {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.overview-next p {
+  margin: 6px 0 0;
+}
+
+.progress-chart .progress-chart-score {
+  font-weight: 600;
+  fill: var(--ink);
+}
+
+.learning-history-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.learning-history table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.learning-history th {
+  padding: 6px 12px 6px 0;
+  text-align: left;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.learning-history td {
+  padding: 11px 12px 11px 0;
+  border-top: 1px solid var(--line);
+}
+
+.learning-history small {
+  display: block;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.history-yes {
+  display: inline-block;
+  padding: 2px 9px;
+  border-radius: 6px;
+  background: #eaf6ef;
+  color: #1d6b3f;
+}
+
+.career-history {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.career-history>li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 13px 0;
+  border-top: 1px solid var(--line);
+}
+
+.career-history .badge {
+  margin-left: 8px;
+}
+
+.career-history details {
+  margin-top: 6px;
+  font-size: 14px;
+}
+
+.career-history summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--purple);
+}
+
+.career-switch {
+  margin: 14px 0;
+}
+
+.career-switch>div {
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+
+.career-switch dt {
+  font-weight: 600;
+}
+
+.career-switch dd {
+  margin: 2px 0 0;
+  color: var(--muted);
+}
+
+.career-switch-progress {
+  margin: 0 0 16px;
+  padding: 10px 14px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.career-switch-progress legend {
+  padding: 0 6px;
+  font-weight: 600;
+}
+
+.career-switch-progress p {
+  margin: 0 0 8px;
+}
+
+.career-switch-progress label {
+  display: flex;
+  flex-direction: row;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+}
+
+.career-switch-progress input {
+  width: auto;
+  min-height: 0;
+  margin: 0;
+}
+
+@media (max-width: 700px) {
+  .overview-next,
+  .career-history>li {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .learning-history thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .learning-history tr {
+    display: block;
+    padding: 10px 0;
+    border-top: 1px solid var(--line);
+  }
+
+  .learning-history td {
+    display: block;
+    padding: 2px 0;
+    border: 0;
+  }
+}
+
 /* Large monitors: enlarge the whole app. Viewport heights above divide by
    --ui-scale because zoom would otherwise enlarge them too. */
 @media (min-width: 1800px) and (min-height: 850px) {

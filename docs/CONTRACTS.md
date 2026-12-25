@@ -79,6 +79,8 @@ Important workspace fields:
 | `analysis` | `null` or `{careerId,covered:string[],missing:string[],required:number,score:number,sources,mappingVersion?,date}` |
 | `nlpMappings` | `{careerId,version,configuration,courses,comparisons}` indexed by course ID |
 | `snapshots` | Up to 200 `{date,careerId,score,covered:number,reason}` entries |
+| `careerHistory` | Optional `[{careerId,endedAt,activities:[{id,name,status}],plan,planGeneration?}]`, one row per career left. Changing the effective career (`PUT /api/profile`, `/api/career/comparison`, `/api/career/retrieve`) moves unfinished activities and the plan here; returning restores them and removes the row. Completed learning, registered courses, timetable and `snapshots` are not moved. Optional request field `keepInProgress:false` also moves in-progress activities (default keeps them) |
+| `learningHistory` | Optional `[{id,name,kind,completedAt?,removedAt?}]`, a server-kept copy of completed activities. `removedAt` marks one later removed or retired; it no longer counts towards coverage. Reversing a completion deletes its row. Profile reset clears both histories |
 | `plan` | Ordered `{id,order,explanation}` records; response enriches with `item` and `conflicts` |
 | `semester`, `timetable`, `weeklyGoal` | Scheduling data and optional goal |
 | `analysisStatus`, `planStatus` | Human-readable messages; not stable enums to use as protocol discriminators |
