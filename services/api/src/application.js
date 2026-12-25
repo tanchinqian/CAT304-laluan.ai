@@ -1,6 +1,6 @@
 const path = require("node:path");
 const { normalizeCareerTitle } = require("../../../shared/career-titles.mjs");
-const { planningSemester } = require("../../../shared/academic-semester.mjs");
+const { planningSemester, semesterAfterProfile } = require("../../../shared/academic-semester.mjs");
 require("dotenv").config({
   path: path.resolve(__dirname, "../../../.env"),
   quiet: true,
@@ -452,6 +452,14 @@ app.put(
     const titleChanged =
       normalizeCareerTitle(next.careerTitle) !== normalizeCareerTitle(s.profile.careerTitle);
     P.switchProgramme(s,next,D.catalog);
+    // Move the timetable to the semester being studied. Classes keep the
+    // semester they were saved for; older rows without one get the old value.
+    const semester = semesterAfterProfile(s.semester, s.profile, next);
+    if (semester !== s.semester) {
+      s.timetable = s.timetable.map(row => ({ ...row, semester: row.semester || s.semester }));
+      s.semester = semester;
+      if (s.planning) s.planning.timetableConfirmed = false;
+    }
     s.profile = next;
     s.catalogueChanged = false;
     if (next.careerId || titleChanged) {

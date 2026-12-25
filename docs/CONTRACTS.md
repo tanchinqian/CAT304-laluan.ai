@@ -258,8 +258,13 @@ transaction and stale-revision rules. After confirmation it restores the initial
 `profile.currentSemester` is an optional string, `"1"` or `"2"`. Profile saves
 preserve an existing value when an older client omits it. The timetable checklist follows the programme, year and semester selected
 in Academic Profile, including unsaved selections and graded courses.
-Changing this field does not move timetable sessions or change the timetable
-semester. Existing profiles without the field retain their timetable-based
+Saving a changed semester also moves the top-level timetable `semester` to it
+(`semesterAfterProfile` in `shared/academic-semester.mjs`). One step across a study
+year, such as Year 2 Semester 2 to Year 3 Semester 1, moves the academic year by one;
+larger changes are treated as corrections and keep the year. Saved sessions keep the
+semester they were saved for, and `planning.timetableConfirmed` is cleared. The web
+client saves classes for other semesters with the current top-level value, so editing
+an earlier timetable does not move the student back. Existing profiles without the field retain their timetable-based
 default until the student selects and saves a semester.
 
 Recommendations and roadmap checks use the selected profile semester within

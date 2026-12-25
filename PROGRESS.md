@@ -96,11 +96,10 @@ unsaved ticks labelled "Added to plan"; coursework stuck on Year 1 outside Edit;
 semester labels, next steps and buttons that disagreed between tabs; "Reload saved
 workspace" offered for messages that did not need it.
 
-**Proposal awaiting agreement:** CONTRACTS.md keeps the timetable semester separate from
-`profile.currentSemester`, so a student who moves to Semester 2 still sees Semester 1 on
-Academic Profile. It now shows a notice with a switch button. Moving it automatically, and
-advancing the academic year from Year 2 Semester 2 to Year 3 Semester 1, needs a contract
-change. No saved field or API shape changed here. PostgreSQL, Firebase and Gemini not run.
+**Contract change agreed by Tan Chin Qian:** saving a new study semester now moves the
+timetable to it, and Year 2 Semester 2 to Year 3 Semester 1 starts the next academic year.
+Classes keep the semester they were saved for; CONTRACTS.md is updated. No migration.
+Affects anyone reading the top-level `semester`. PostgreSQL, Firebase and Gemini not run.
 
 ## Person D — Overview completed-course split & overall UI polish (Tasks 6 & 10)
 

@@ -97,6 +97,7 @@ test("completed learning survives removal, but reversing a completion clears it"
   await store.update(uid, s.revision, async draft => {
     draft.plan = [{ id: "DEMO202", order: 1, explanation: "Saved" }];
     draft.planCareerId = "software";
+    draft.timetable = [{ course: "DEMO101", group: "A", day: "Monday", start: "09:00", end: "10:00" }];
   });
   s = await store.read(uid);
   const completed = D.catalog.courses.find(c => !s.profile.courses.includes(c.id) && c.id !== "DEMO202").id;
@@ -104,6 +105,11 @@ test("completed learning survives removal, but reversing a completion clears it"
     records: [{ courseId: completed, result: "passed", grade: "A", semester: null }] });
   assert.deepEqual(s.plan.map(row => row.id), ["DEMO202"]);
   assert.equal(s.planNeedsUpdate, true);
+  // The timetable follows the semester being studied; saved classes keep theirs.
+  const first = s.semester;
+  await send("PUT", "/api/profile", { profile: { ...s.profile, year: "2", currentSemester: "2" } });
+  assert.equal(s.semester, first.replace(/1$/, "2"));
+  assert.equal(s.timetable[0].semester, first);
   await send("POST", "/api/profile/reset", {});
   assert.equal(s.careerHistory, undefined);
   assert.equal(s.learningHistory, undefined);

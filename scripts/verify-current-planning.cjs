@@ -436,8 +436,19 @@ async function checkRecommendationSemester({ page, nav, session, webUrl, base })
     await page.unroute('**/api/profile', reorderJsonb);
   }
   await expect(page.getByText('Unsaved timetable changes', { exact: true })).toHaveCount(0);
-  await expect(page.getByLabel('Semester', {exact:true})).toHaveValue('2026/27-1');
-  await expect(page.getByText('Your current semester is 2026/27-2.')).toBeVisible();
+  // The timetable moves to the new semester; earlier classes stay under theirs.
+  const semesterInput = page.getByLabel('Semester', {exact:true});
+  await expect(semesterInput).toHaveValue('2026/27-2');
+  assert.equal((await store.read(identity)).semester, '2026/27-2');
+  const schedule = page.locator('.timetable-schedule-panel');
+  await expect(schedule.getByText(/^0 sessions/)).toBeVisible();
+  // Looking at an earlier semester is not an unsaved change.
+  await semesterInput.fill('2026/27-1');
+  await expect(schedule.getByText(/^2 sessions/)).toBeVisible();
+  await expect(schedule.getByText('Your current semester is 2026/27-2.')).toBeVisible();
+  await expect(page.getByText('Unsaved timetable changes', { exact: true })).toHaveCount(0);
+  await schedule.getByRole('button', { name: 'Switch to 2026/27-2' }).click();
+  await expect(semesterInput).toHaveValue('2026/27-2');
   await nav('Recommendations');
   await expect(page.locator('.page-meta')).toContainText('2026/27-2');
   await expect(card).not.toContainText('Timetable not checked');

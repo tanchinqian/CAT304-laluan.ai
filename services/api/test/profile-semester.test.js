@@ -2,7 +2,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const D = require('../src/domain');
 const P = require('../src/learning-planning');
-const { planningSemester } = require('../../../shared/academic-semester.mjs');
+const { planningSemester, semesterAfterProfile } = require('../../../shared/academic-semester.mjs');
 
 test('profile semester is optional, validated and preserved for older clients', () => {
   const profile = { programme: 'US6481003', year: '2', careerId: '', courses: [] };
@@ -56,4 +56,16 @@ test('recommendation checks use the saved profile term and leave the timetable i
   assert.ok(P.roadmap(state, [item], fixture).reasons.includes('Save and confirm the timetable for 2026/27-2.'));
   assert.equal(state.semester, semester);
   assert.deepEqual(state.timetable, [session]);
+});
+
+test('moving between study years moves the academic year by one', () => {
+  const at = (year, currentSemester) => ({ year, currentSemester });
+  assert.equal(semesterAfterProfile('2026/27-1', at('2', '1'), at('2', '2')), '2026/27-2');
+  assert.equal(semesterAfterProfile('2026/27-2', at('2', '2'), at('3', '1')), '2027/28-1');
+  assert.equal(semesterAfterProfile('2026/27-1', at('2', '2'), at('3', '1')), '2027/28-1');
+  assert.equal(semesterAfterProfile('2027/28-1', at('3', '1'), at('2', '2')), '2026/27-2');
+  // Setting up or correcting a profile does not move the academic year.
+  assert.equal(semesterAfterProfile('2026/27-1', at('1'), at('3', '2')), '2026/27-2');
+  assert.equal(semesterAfterProfile('2026/27-1', at('1', '1'), at('3', '1')), '2026/27-1');
+  assert.equal(semesterAfterProfile('Legacy timetable', at('2', '2'), at('3', '1')), 'Legacy timetable');
 });

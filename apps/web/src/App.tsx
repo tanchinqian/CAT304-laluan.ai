@@ -353,7 +353,7 @@ export default function App() {
       setRecordsDraft([...(state.academicRecords || [])]);
       setProfile(normaliseProfile(state.profile, catalog));
       setSessions([...state.timetable]);
-      setSemester(state.semester);
+      setSemester(planningSemester(state.semester, state.profile.currentSemester));
     } else {
       setRecordsDraft([]);
     }
@@ -559,7 +559,8 @@ export default function App() {
     }
     if (["load", "/api/timetable", "/api/profile/reset", "/api/profile"].includes(path)) {
       setSessions(s.timetable);
-      setSemester(s.semester);
+      // Saving classes for another semester keeps that semester on screen.
+      if (path !== "/api/timetable") setSemester(planningSemester(s.semester, s.profile.currentSemester));
     }
   }
   const load = useCallback(async () => {
@@ -800,7 +801,10 @@ export default function App() {
                 ? "Skill analysis updated. Refresh your Learning Plan to apply the latest results."
                 : droppedFromPlan
                   ? `Learning plan updated. Removed ${droppedFromPlan} ${droppedFromPlan === 1 ? "activity that no longer closes" : "activities that no longer close"} a skill gap.`
-                  : labels[path]?.[1] || "Changes saved.",
+                  : path === "/api/profile" && next.timetable.length &&
+                    planningSemester(next.semester, next.profile.currentSemester) !== activePlanningSemester
+                    ? `Academic profile saved. Your timetable is now ${planningSemester(next.semester, next.profile.currentSemester)}. Earlier classes are kept under their own semester.`
+                    : labels[path]?.[1] || "Changes saved.",
       );
       if (planNeedsRefresh) {
         setToastAction({ label: "Open Learning Plan", run: () => setTab(tabs[4]) });
@@ -1099,9 +1103,8 @@ export default function App() {
       JSON.stringify(profileInputs(normaliseProfile(state.profile, catalog)));
   const timetableDirty =
     !!state &&
-    (semester !== state.semester ||
-      canonicalTimetable(sessions, semester) !==
-        canonicalTimetable(state.timetable, state.semester));
+    canonicalTimetable(sessions, state.semester) !==
+      canonicalTimetable(state.timetable, state.semester);
   const selectionsDirty =
     !!state &&
     JSON.stringify([...selected].sort()) !==
@@ -1524,6 +1527,13 @@ export default function App() {
       </section>
     );
   }
+  // Each class keeps its own semester, so editing an earlier timetable does not
+  // move the student back to it. Pass a semester only to change the academic year.
+  function saveTimetable(current = activePlanningSemester) {
+    if (!state) return;
+    void action("/api/timetable", "PUT", { semester: current,
+      timetable: sessions.map(row => ({ ...row, semester: row.semester || state.semester })) });
+  }
   function renderSchedulePanel() {
     const planning = tab === tabs[4];
     const scheduleSessions = visibleScheduleSessions;
@@ -1568,6 +1578,11 @@ export default function App() {
             <button type="button" className="button button-quiet" onClick={() => setSemester(activePlanningSemester)}>
               Switch to {activePlanningSemester}
             </button>
+            {/^\d{4}\/\d{2}-[12]$/.test(semester) && semester.slice(0, 7) !== activePlanningSemester.slice(0, 7) && (
+              <button type="button" className="button button-quiet" disabled={busy} onClick={() => saveTimetable(semester)}>
+                Set {semester.slice(0, 7)} as my academic year
+              </button>
+            )}
           </p>
         )}
         {timetableView === "week" ? (
@@ -1733,7 +1748,7 @@ export default function App() {
           ? `Your planned workload exceeds Laluan.ai’s suggested semester limit of ${limit} credits by ${credits - limit}.`
           : null}
         dirty={timetableDirty}
-        onSave={() => void action("/api/timetable", "PUT", { semester, timetable: sessions })}
+        onSave={() => saveTimetable()}
         schedule={<>{renderSessionEditor()}{renderSchedulePanel()}</>}
       />
     );
@@ -1762,7 +1777,7 @@ export default function App() {
               type="button"
               className="button button-primary"
               disabled={busy || !timetableDirty}
-              onClick={() => void action("/api/timetable", "PUT", { semester, timetable: sessions })}
+              onClick={() => saveTimetable()}
             >
               Save timetable
             </button>
@@ -1776,7 +1791,7 @@ export default function App() {
             year={profile.year}
             semesterTerm={activeSemesterTerm}
             programme={programme?.name || profile.programme}
-            sessions={sessions}
+            sessions={visibleScheduleSessions}
             saved={state.timetable.map(row => ({ ...row, semester: row.semester || state.semester }))}
             semester={semester}
           />
