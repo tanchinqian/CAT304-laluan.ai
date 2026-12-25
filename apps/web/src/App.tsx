@@ -344,7 +344,10 @@ export default function App() {
   const [profileResetVersion,setProfileResetVersion]=useState(0);
   const [learningDirty,setLearningDirty]=useState<Record<string,boolean>>({});
   const reportLearningDirty=useCallback((section:string,changed:boolean)=>setLearningDirty(previous=>previous[section]===changed?previous:{...previous,[section]:changed}),[]);
-  const [confirmation,setConfirmation]=useState<{title:string;message:string;confirmLabel:string;run:()=>void}|null>(null);
+  const [confirmation,setConfirmation]=useState<{title:string;message:string;confirmLabel:string;destructive?:boolean;epoch:number;run:()=>void}|null>(null);
+  function openConfirmation(next: {title:string;message:string;confirmLabel:string;destructive?:boolean;run:()=>void}) {
+    setConfirmation({ ...next, epoch: identityEpoch.current });
+  }
   function discardUnsavedChanges() {
     if (state) {
       setRecordsDraft([...(state.academicRecords || [])]);
@@ -363,7 +366,7 @@ export default function App() {
   }
   function setTab(next:string){
     if(next!==tab&&Object.values(learningDirty).some(Boolean)){
-      setConfirmation({
+      openConfirmation({
         title:'Discard unsaved changes?',
         message:'Your unsaved academic profile, grade, timetable or study-availability edits have not been saved.',
         confirmLabel:'Discard changes',
@@ -417,6 +420,8 @@ export default function App() {
   const [timetableView, setTimetableView] = useState<"week" | "list">(() =>
     window.matchMedia("(max-width: 760px)").matches ? "list" : "week",
   );
+  const [timetableResetVersion, setTimetableResetVersion] = useState(0);
+  const [timetableResetting, setTimetableResetting] = useState(false);
   const [gridToolbarTarget, setGridToolbarTarget] = useState<HTMLDivElement | null>(null);
   const [resourceSearch, setResourceSearch] = useState("");
   const [resourceType, setResourceType] = useState("all");
@@ -431,24 +436,41 @@ export default function App() {
   const picker = useRef<HTMLDetailsElement>(null);
   const sessionCourse = useRef<HTMLInputElement>(null);
   const sessionAdd = useRef<HTMLButtonElement>(null);
+  const sessionReset = useRef<HTMLButtonElement>(null);
   const sessionEditor = useRef<HTMLElement>(null);
+  const activeAction = useRef<{ epoch: number; token: number } | null>(null);
+  const actionSequence = useRef(0);
   const identityEpoch = useRef(0);
   const loadSequence = useRef(0);
   const thisWeek = weekStart();
+  const resetIdentityState = useCallback(() => {
+    identityEpoch.current++;
+    activeAction.current = null;
+    setConfirmation(null);
+    setTimetableResetting(false);
+    setBusy(false);
+    setSessionFormOpen(false);
+    setEditingSession(null);
+    setSessionError("");
+    setEntry(blankSession());
+    setEntryColor("purple");
+    setSessions([]);
+    setSemester("2026/27-1");
+    setTimetableResetVersion((version) => version + 1);
+  }, []);
   useEffect(() => {
     if (firebaseAuth)
       return onAuthStateChanged(firebaseAuth, (u) => {
-        identityEpoch.current++;
+        resetIdentityState();
         setUser(u);
         setState(null);
         setCatalog(null);
-        setBusy(false);
         if (!u) {
           setPassword("");
         }
         setAuthReady(true);
       });
-  }, []);
+  }, [resetIdentityState]);
   useEffect(() => {
     heading.current?.focus({ preventScroll: true });
     setSessionError("");
@@ -462,16 +484,18 @@ export default function App() {
   useEffect(() => {
     if (!sessionFormOpen) return;
     function dismissOutside(event: PointerEvent) {
+      if (timetableResetting || confirmation) return;
       const target = event.target;
       if (!(target instanceof Node) || sessionEditor.current?.contains(target) ||
-          sessionAdd.current?.contains(target)) return;
+          sessionAdd.current?.contains(target) || sessionReset.current?.contains(target) ||
+          (target instanceof Element && target.closest(".confirmation-dialog"))) return;
       setSessionFormOpen(false);
       setEditingSession(null);
       setSessionError("");
     }
     document.addEventListener("pointerdown", dismissOutside, true);
     return () => document.removeEventListener("pointerdown", dismissOutside, true);
-  }, [sessionFormOpen]);
+  }, [sessionFormOpen, timetableResetting, confirmation]);
   function openTimetable() {
     setTab(tabs[1]);
     window.setTimeout(() => {
@@ -602,9 +626,30 @@ export default function App() {
   useEffect(() => {
     if (authReady) void load();
   }, [load, authReady]);
-  async function action(path: string, method: string, body: object = {}, trackId?: string) {
-    if (!state || busy) return;
+  useEffect(() => {
+    if (config?.authRequired) return;
+    function onSessionStorage(event: StorageEvent) {
+      if (event.key !== "laluan-session") return;
+      resetIdentityState();
+      setState(null);
+      setCatalog(null);
+      void load();
+    }
+    window.addEventListener("storage", onSessionStorage);
+    return () => window.removeEventListener("storage", onSessionStorage);
+  }, [config?.authRequired, resetIdentityState, load]);
+  async function action(
+    path: string,
+    method: string,
+    body: object = {},
+    trackId?: string,
+    options?: { pendingLabel?: string; successMessage?: string; onStart?: () => void; onSuccess?: () => void; onFinally?: () => void },
+  ) {
     const epoch = identityEpoch.current;
+    if (!state || busy || activeAction.current?.epoch === epoch) return;
+    const token = ++actionSequence.current;
+    activeAction.current = { epoch, token };
+    options?.onStart?.();
     const labels: Record<string, [string, string]> = {
       "/api/profile/reset": ["Resetting academic profile…", "Workspace reset."],
       "/api/profile": [
@@ -643,7 +688,7 @@ export default function App() {
     };
     setBusy(true);
     setFailed(false);
-    setPendingLabel(labels[path]?.[0] || "Saving changes…");
+    setPendingLabel(options?.pendingLabel || labels[path]?.[0] || "Saving changes…");
     setMessage("");
     setToastAction(null);
     try {
@@ -771,6 +816,7 @@ export default function App() {
         if (epoch !== identityEpoch.current) return;
       }
       accept(next, catalog, path);
+      options?.onSuccess?.();
       const planFailed =
         path === "/api/plan" && next.planStatus.startsWith("Awaiting refresh");
       const analysisUnavailable = path === "/api/analyze" && !next.analysis;
@@ -785,7 +831,7 @@ export default function App() {
               "Skill coverage is not available for this career yet."
             : planNeedsRefresh
                 ? "Skill analysis updated. Refresh your Learning Plan to apply the latest results."
-                : labels[path]?.[1] || "Changes saved.",
+                : options?.successMessage || labels[path]?.[1] || "Changes saved.",
       );
       if (planNeedsRefresh) {
         setToastAction({ label: "Open Learning Plan", run: () => setTab(tabs[4]) });
@@ -832,7 +878,13 @@ export default function App() {
           : "Could not save. Your saved records are preserved.",
       );
     } finally {
-      if (epoch === identityEpoch.current) setBusy(false);
+      if (activeAction.current?.token === token) {
+        activeAction.current = null;
+      }
+      if (epoch === identityEpoch.current) {
+        setBusy(false);
+        options?.onFinally?.();
+      }
     }
   }
   async function authenticate(event: FormEvent) {
@@ -1242,12 +1294,14 @@ export default function App() {
     );
   }
   function closeSession() {
+    if (timetableResetting) return;
     setSessionFormOpen(false);
     setEditingSession(null);
     setSessionError("");
     sessionAdd.current?.focus({ preventScroll: true });
   }
   function openSession(index: number | null = null, anchor?: {x: number; y: number}) {
+    if (timetableResetting) return;
     const host = document.getElementById("semester-timetable")?.getBoundingClientRect();
     const hostWidth = host?.width || window.innerWidth;
     const rawLeft = anchor && host ? anchor.x - host.left + 10 : Math.max(12, hostWidth - 372);
@@ -1265,6 +1319,7 @@ export default function App() {
   }
   function saveSession(event: FormEvent) {
     event.preventDefault();
+    if (timetableResetting) return;
     if (entry.end <= entry.start) {
       setSessionError("End time must be later than start time.");
       return;
@@ -1353,6 +1408,49 @@ export default function App() {
   const entryStudyOverlaps = entry.start && entry.end && entry.end > entry.start
     ? (state?.planning?.blocks || []).filter((b) => slotsOverlap(b, entry))
     : [];
+  function requestTimetableReset() {
+    const originEpoch = identityEpoch.current;
+    if (
+      !state ||
+      busy ||
+      timetableResetting ||
+      activeAction.current?.epoch === originEpoch ||
+      (!state.timetable.length && !sessions.length)
+    ) return;
+    const savedSemester = state.semester;
+    openConfirmation({
+      title: "Reset timetable?",
+      message:
+        "This will permanently remove all classes from your current timetable, including unsaved changes. Your academic records, completed courses and learning progress will remain unchanged.",
+      confirmLabel: "Reset timetable",
+      destructive: true,
+      run: () => {
+        if (originEpoch !== identityEpoch.current) return;
+        void action(
+          "/api/timetable",
+          "PUT",
+          { semester: savedSemester, timetable: [] },
+          undefined,
+          {
+            pendingLabel: "Resetting timetable…",
+            successMessage: "Timetable reset successfully.",
+            onStart: () => setTimetableResetting(true),
+            onSuccess: () => {
+              setSessionFormOpen(false);
+              setEditingSession(null);
+              setSessionError("");
+              setEntry(blankSession());
+              setEntryColor("purple");
+              setTimetableResetVersion((version) => version + 1);
+            },
+            onFinally: () => {
+              setTimetableResetting(false);
+            },
+          },
+        );
+      },
+    });
+  }
   function renderTimetableSection() {
     const timetableChecks = courseChecks.map(course =>
       state?.timetableCourses?.find(item => item.id === course.id) ?? course
@@ -1374,9 +1472,20 @@ export default function App() {
           <div className="timetable-save-actions">
             {timetableDirty && <span className="save-state unsaved" role="status">Unsaved timetable changes</span>}
             <button
+              ref={sessionReset}
+              type="button"
+              data-timetable-reset-trigger="true"
+              className="button button-secondary button-danger-outline"
+              disabled={busy || timetableResetting || (!state.timetable.length && !sessions.length)}
+              aria-label="Reset timetable"
+              onClick={requestTimetableReset}
+            >
+              Reset timetable
+            </button>
+            <button
               type="button"
               className="button button-primary"
-              disabled={busy}
+              disabled={busy || timetableResetting}
               onClick={() => void action("/api/timetable", "PUT", { semester, timetable: sessions })}
             >
               Save timetable
@@ -1386,7 +1495,7 @@ export default function App() {
         {sessionFormOpen && (
           <section ref={sessionEditor} className="panel session-editor session-popover" role="dialog" aria-label="Session editor"
             style={sessionPosition}
-            onKeyDown={event => { if (event.key === "Escape") closeSession(); }}>
+            onKeyDown={event => { if (event.key === "Escape" && !timetableResetting && !confirmation) closeSession(); }}>
             <div className="panel-heading">
               <h2>
                 {editingSession === null ? "Add a class" : "Edit class"}
@@ -1399,6 +1508,7 @@ export default function App() {
                   type="button"
                   className="icon-button"
                   aria-label="Close session editor"
+                  disabled={timetableResetting}
                   onClick={closeSession}
                 >
                   <Icon name="close" />
@@ -1409,7 +1519,9 @@ export default function App() {
               <TimetableCoursePicker
                 inputRef={sessionCourse}
                 value={entry.course}
+                disabled={timetableResetting}
                 onChange={(nextCourse) => {
+                  if (timetableResetting) return;
                   setEntry({ ...entry, course: nextCourse });
                   const existing = courseColors[normalizeCourseName(nextCourse)];
                   if (existing) setEntryColor(existing);
@@ -1453,15 +1565,17 @@ export default function App() {
                 <input
                   maxLength={30}
                   placeholder="e.g. L1 / T2"
+                  disabled={timetableResetting}
                   value={entry.group}
-                  onChange={(e) => setEntry({ ...entry, group: e.target.value })}
+                  onChange={(e) => { if (!timetableResetting) setEntry({ ...entry, group: e.target.value }); }}
                 />
               </label>
               <label>
                 Day
                 <select
+                  disabled={timetableResetting}
                   value={entry.day}
-                  onChange={(e) => setEntry({ ...entry, day: e.target.value })}
+                  onChange={(e) => { if (!timetableResetting) setEntry({ ...entry, day: e.target.value }); }}
                 >
                   {weekdays.map((day) => (
                     <option key={day}>{day}</option>
@@ -1476,8 +1590,9 @@ export default function App() {
                 <input
                   type="time"
                   required
+                  disabled={timetableResetting}
                   value={entry.start}
-                  onChange={(e) => setEntry({ ...entry, start: e.target.value })}
+                  onChange={(e) => { if (!timetableResetting) setEntry({ ...entry, start: e.target.value }); }}
                 />
               </label>
               <label>
@@ -1485,10 +1600,11 @@ export default function App() {
                 <input
                   type="time"
                   required
+                  disabled={timetableResetting}
                   aria-invalid={!!sessionError || entryClassOverlaps.length > 0}
                   aria-describedby={sessionError ? "session-error" : undefined}
                   value={entry.end}
-                  onChange={(e) => setEntry({ ...entry, end: e.target.value })}
+                  onChange={(e) => { if (!timetableResetting) setEntry({ ...entry, end: e.target.value }); }}
                 />
               </label>
               <div className="session-color-field">
@@ -1506,9 +1622,10 @@ export default function App() {
                       aria-checked={entryColor === c.id}
                       aria-label={c.label}
                       title={c.label}
+                      disabled={timetableResetting}
                       className="color-swatch"
                       style={{ backgroundColor: c.swatch }}
-                      onClick={() => setEntryColor(c.id)}
+                      onClick={() => { if (!timetableResetting) setEntryColor(c.id); }}
                     >
                       {entryColor === c.id && (
                         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -1535,14 +1652,16 @@ export default function App() {
                 </p>
               )}
               <div className="actions">
-                <button className="button button-primary" disabled={entryClassOverlaps.length > 0}>
+                <button className="button button-primary" disabled={timetableResetting || entryClassOverlaps.length > 0}>
                   {editingSession === null ? "Add to timetable" : "Update class"}
                 </button>
                 {editingSession !== null && (
                   <button
                     type="button"
                     className="button button-quiet button-danger"
+                    disabled={timetableResetting}
                     onClick={() => {
+                      if (timetableResetting) return;
                       setSessions(sessions.filter((_, idx) => idx !== editingSession));
                       closeSession();
                     }}
@@ -1550,7 +1669,7 @@ export default function App() {
                     Delete
                   </button>
                 )}
-                <button type="button" className="button button-quiet" onClick={closeSession}>
+                <button type="button" className="button button-quiet" disabled={timetableResetting} onClick={closeSession}>
                   Cancel
                 </button>
               </div>
@@ -1587,7 +1706,7 @@ export default function App() {
                 <div className="timetable-semester-controls">
                   <label className="inline-label">
                     Semester
-                    <input value={semester} maxLength={30} onChange={(e) => setSemester(e.target.value)} />
+                    <input value={semester} maxLength={30} disabled={timetableResetting} onChange={(e) => { if (!timetableResetting) setSemester(e.target.value); }} />
                   </label>
                   {timetableView === "week" && <div ref={setGridToolbarTarget} className="timetable-grid-toolbar-target" />}
                 </div>
@@ -1596,7 +1715,7 @@ export default function App() {
                     <button type="button" aria-pressed={timetableView === "week"} onClick={() => setTimetableView("week")}>Week</button>
                     <button type="button" aria-pressed={timetableView === "list"} onClick={() => setTimetableView("list")}>List</button>
                   </div>
-                  <button type="button" className="button button-secondary" ref={sessionAdd} onClick={() => sessionFormOpen ? closeSession() : openSession()}>
+                  <button type="button" className="button button-secondary" ref={sessionAdd} disabled={timetableResetting} onClick={() => sessionFormOpen ? closeSession() : openSession()}>
                     <Icon name="plus" /> Add class
                   </button>
                 </div>
@@ -1606,8 +1725,12 @@ export default function App() {
                   sessions={sessions}
                   toolbarTarget={gridToolbarTarget}
                   courseColors={courseColors}
+                  resetVersion={timetableResetVersion}
+                  disabled={timetableResetting}
+                  preserveSelection={Boolean(confirmation) || timetableResetting}
                   onEdit={openSession}
                   onSelect={(range, anchor) => {
+                    if (timetableResetting) return;
                     openSession(null, anchor);
                     setEntry({ ...blankSession(), ...range });
                   }}
@@ -1636,6 +1759,7 @@ export default function App() {
                           type="button"
                           className="button button-quiet"
                           aria-label={`Edit session ${i + 1}`}
+                          disabled={timetableResetting}
                           onClick={() => openSession(i)}
                         >
                           Edit
@@ -1644,7 +1768,8 @@ export default function App() {
                           type="button"
                           className="button button-quiet"
                           aria-label={`Remove session ${i + 1}`}
-                          onClick={() => setSessions(sessions.filter((_, j) => j !== i))}
+                          disabled={timetableResetting}
+                          onClick={() => { if (!timetableResetting) setSessions(sessions.filter((_, j) => j !== i)); }}
                         >
                           Remove
                         </button>
@@ -1743,7 +1868,7 @@ export default function App() {
   }
   return (
     <div className={`app-shell${!state ? " login-screen" : ""}`}>
-      {confirmation&&<ConfirmDialog title={confirmation.title} message={confirmation.message} confirmLabel={confirmation.confirmLabel} onCancel={()=>setConfirmation(null)} onConfirm={()=>{const run=confirmation.run;setConfirmation(null);run();}}/>}
+      {confirmation&&<ConfirmDialog title={confirmation.title} message={confirmation.message} confirmLabel={confirmation.confirmLabel} destructive={confirmation.destructive} busy={busy} onCancel={()=>setConfirmation(null)} onConfirm={()=>{const pending=confirmation;setConfirmation(null);if(!pending||pending.epoch!==identityEpoch.current||busy||activeAction.current?.epoch===identityEpoch.current)return;pending.run();}}/>}
       {completedModalTab && state && catalog && (() => {
         const savedRecordMap = new Map(
           (state.academicRecords || []).map((r) => [r.courseId, r]),
@@ -2061,7 +2186,7 @@ export default function App() {
                       Save profile
                     </button>
                     <button type="button" className="button button-quiet" disabled={busy} onClick={() => {
-                      setConfirmation({ title: 'Reset academic profile?', message: 'This clears your academic details, results, career choices, analysis history, learning plan, timetable, study availability, goals and practice history. You will stay signed in.', confirmLabel: 'Reset profile', run: () => void action('/api/profile/reset', 'POST') });
+                      openConfirmation({ title: 'Reset academic profile?', message: 'This clears your academic details, results, career choices, analysis history, learning plan, timetable, study availability, goals and practice history. You will stay signed in.', confirmLabel: 'Reset profile', run: () => void action('/api/profile/reset', 'POST') });
                     }}>Reset profile</button>
                   </>
                 )}

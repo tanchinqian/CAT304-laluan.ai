@@ -1,7 +1,7 @@
 import {useEffect,useRef} from 'react';
 
-export default function ConfirmDialog({title,message,confirmLabel,onConfirm,onCancel}:{
-  title:string;message:string;confirmLabel:string;onConfirm:()=>void;onCancel:()=>void;
+export default function ConfirmDialog({title,message,confirmLabel,destructive,busy,onConfirm,onCancel}:{
+  title:string;message:string;confirmLabel:string;destructive?:boolean;busy?:boolean;onConfirm:()=>void;onCancel:()=>void;
 }){
   const dialog=useRef<HTMLDialogElement>(null),cancel=useRef<HTMLButtonElement>(null);
   useEffect(()=>{
@@ -19,6 +19,6 @@ export default function ConfirmDialog({title,message,confirmLabel,onConfirm,onCa
   }}>
     <div className="panel-heading"><h2 id="confirmation-title">{title}</h2></div>
     <p id="confirmation-message">{message}</p>
-    <div className="actions"><button ref={cancel} type="button" className="button button-secondary" onClick={onCancel}>Cancel</button><button type="button" className="button button-primary" onClick={onConfirm}>{confirmLabel}</button></div>
+    <div className="actions"><button ref={cancel} type="button" className="button button-secondary" onClick={onCancel}>Cancel</button><button type="button" className={`button ${destructive ? 'button-danger-solid' : 'button-primary'}`} disabled={busy} onClick={onConfirm}>{confirmLabel}</button></div>
   </dialog>;
 }

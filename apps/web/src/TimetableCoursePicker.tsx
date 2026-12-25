@@ -3,10 +3,11 @@ import { Icon } from "./Icon";
 
 export type TimetableChoice = { value: string; label: string };
 
-export default function TimetableCoursePicker({ value, choices, inputRef, onChange }: {
+export default function TimetableCoursePicker({ value, choices, inputRef, disabled = false, onChange }: {
   value: string;
   choices: TimetableChoice[];
   inputRef: RefObject<HTMLInputElement | null>;
+  disabled?: boolean;
   onChange: (value: string) => void;
 }) {
   const id = useId();
@@ -25,7 +26,15 @@ export default function TimetableCoursePicker({ value, choices, inputRef, onChan
       panel.scrollTop = option.offsetTop + option.offsetHeight - panel.clientHeight;
   }, [active]);
 
+  useEffect(() => {
+    if (disabled) {
+      setOpen(false);
+      setActive(-1);
+    }
+  }, [disabled]);
+
   function select(choice: TimetableChoice) {
+    if (disabled) return;
     onChange(choice.value);
     setOpen(false);
     setActive(-1);
@@ -42,12 +51,13 @@ export default function TimetableCoursePicker({ value, choices, inputRef, onChan
       <label htmlFor={id}>Course</label>
       <div className="career-input">
         <input id={id} ref={inputRef} role="combobox" aria-autocomplete="list"
-          aria-expanded={open} aria-controls={`${id}-options`}
-          aria-activedescendant={open && active >= 0 ? `${id}-option-${active}` : undefined}
-          required maxLength={100} autoComplete="off" placeholder="e.g. CCA202" value={value}
-          onFocus={() => setOpen(true)} onClick={() => setOpen(true)}
-          onChange={event => { onChange(event.target.value); setActive(-1); setOpen(true); }}
+          aria-expanded={open && !disabled} aria-controls={`${id}-options`}
+          aria-activedescendant={open && !disabled && active >= 0 ? `${id}-option-${active}` : undefined}
+          required maxLength={100} autoComplete="off" placeholder="e.g. CCA202" value={value} disabled={disabled}
+          onFocus={() => { if (!disabled) setOpen(true); }} onClick={() => { if (!disabled) setOpen(true); }}
+          onChange={event => { if (disabled) return; onChange(event.target.value); setActive(-1); setOpen(true); }}
           onKeyDown={event => {
+            if (disabled) return;
             if (event.key === "Escape" && open) {
               event.preventDefault();
               event.stopPropagation();
@@ -63,7 +73,7 @@ export default function TimetableCoursePicker({ value, choices, inputRef, onChan
             }
           }} />
         <Icon name="chevron" className="career-chevron" />
-        {open && options.length > 0 && (
+        {open && !disabled && options.length > 0 && (
           <div ref={list} id={`${id}-options`} className="career-options" role="listbox" aria-label="Course suggestions">
             {options.map((choice, index) => (
               <div key={choice.value} id={`${id}-option-${index}`} role="option" aria-selected={active === index}

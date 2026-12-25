@@ -1,5 +1,69 @@
 # Project progress
 
+## Reset timetable
+
+Current requester (Lau) / `codex/macos-selection-ci`. Completed: added a
+secondary destructive "Reset timetable" button beside "Save timetable" in the
+Semester timetable section (`apps/web/src/App.tsx`,
+`apps/web/src/ConfirmDialog.tsx`, `apps/web/src/TimetableGrid.tsx`,
+`apps/web/src/TimetableCoursePicker.tsx`, `apps/web/src/styles.css`), reusing
+the existing `PUT /api/timetable` endpoint with `{ semester: state.semester,
+timetable: [] }` and existing revision/auth/persistence checks. Clicking Reset
+opens the accessible confirmation dialog ("Reset timetable?", default focus on
+Cancel, Escape closes without changes, destructive red confirm button). Button
+is disabled when both saved and draft timetables are empty or while a mutation
+is in flight. While a timetable reset is pending, timetable editing controls
+(Add class, Edit/Remove class, Session editor inputs/buttons/course picker,
+grid selection/editing, Semester input, Save timetable, and repeated Reset
+triggers) are disabled and guarded so concurrent edits cannot be overwritten,
+while unrelated app functionality remains unblocked. Mutation locking uses an
+identity-epoch-scoped request token (`activeAction` with `epoch` and `token`);
+both Firebase `onAuthStateChanged` and dev-session `storage` identity changes
+call the same `resetIdentityState()` helper to invalidate the mutation lock,
+dismiss pending confirmation dialogs, clear `timetableResetting`, close and
+reset the session editor, clear pending class inputs/colour/drafts, and reset
+grid selection/drag state before loading the next workspace. `TimetableGrid`
+preserves the active grid selection across opening the reset dialog, Escape,
+Cancel, and failed resets, clearing selection/drag/error state only after a
+successful reset response. Added unit/HTTP regression tests in
+`services/api/test/timetable.test.js` and browser regression coverage
+(`checkTimetableReset`, including cross-account pending-editor isolation) in
+`scripts/verify-current-planning.cjs`, which now explicitly disables
+`VITE_FIREBASE_*` in its process env and Vite `define` overrides so the
+disposable fixture stays independent of a developer's local `.env`. No new API
+endpoints, database schema changes, shared-contract changes, `.env` edits, or
+dependencies.
+
+Verified after resolving merge conflicts on `c3c2c57` using Node `22.12.0`
+(only Node `22.12.0` is installed in this machine's PATH; pinned
+`.node-version` `24.23.0` was not available on this host):
+- `npm.cmd run build:web`: **passed** (`tsc --noEmit && vite build`, 0 errors).
+- `npm.cmd test`: **72 passed, 1 skipped, 1 failed** (all 5 combined tests in
+  `services/api/test/timetable.test.js` passed; 1 optional HTTP integration
+  test skipped with `API_TEST_URL` unset; `services/api/test/plan-preview.test.js`
+  failed only because Node 22.12.0 does not enable TypeScript type-stripping by
+  default, and passed 1/1 separately with `node --experimental-strip-types
+  --test services/api/test/plan-preview.test.js`).
+- `.\.venv\Scripts\python.exe -m unittest discover -s services/nlp -p test_catalogue.py`:
+  **4 passed, 0 failed**.
+- `BROWSER_CHANNEL=chrome node scripts/verify-current-planning.cjs`: **30/30
+  passed** across `1365px` and `390px` with the developer `.env` present
+  untouched (including `timetable colours, conflicts and saved classes`,
+  `timetable reset confirmation, locking and identity safety` with
+  cross-account pending-editor isolation, all existing planning/timetable
+  checks, zero page errors, and zero horizontal overflow) using mocked NLP and
+  disposable `.local-data` files. No live Firebase, Firebase Emulator,
+  PostgreSQL, or Gemini services were exercised.
+- `git diff --check` & `git diff --cached --check`: **passed**.
+
+Remaining limitations / teammate effects: real Firebase `onAuthStateChanged`
+was not exercised live (both auth paths share `resetIdentityState()`, tested
+via the disposable dev-session fixture); re-run `npm.cmd test` on Node
+`24.23.0` and verify against live Firebase, PostgreSQL, NLP, and Gemini during
+final demo integration; coordinate `App.tsx`, `TimetableGrid.tsx`,
+`ConfirmDialog.tsx`, `styles.css`, and `scripts/verify-current-planning.cjs`
+when merging.
+
 ## PR 18 integration of timetable and course refactors
 
 Lau / `codex/pr18-integrate`. Integrated a270f14 with 02d77cc.

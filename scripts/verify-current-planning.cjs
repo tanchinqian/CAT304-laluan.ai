@@ -12,6 +12,10 @@ Object.assign(process.env, {
   DATABASE_URL: '',
   GEMINI_API_KEY: '',
   NLP_API_URL: 'http://planning-fixture.invalid',
+  VITE_FIREBASE_API_KEY: '',
+  VITE_FIREBASE_AUTH_DOMAIN: '',
+  VITE_FIREBASE_PROJECT_ID: '',
+  VITE_FIREBASE_APP_ID: '',
 });
 delete process.env.CATALOGUE_PATH;
 
@@ -817,6 +821,336 @@ async function checkPageSpacing({ page, nav, session, webUrl }) {
   }
 }
 
+async function checkTimetableReset({ page, nav, session, webUrl, base }) {
+  const identity = 'dev:' + session;
+  const otherSession = randomUUID();
+  const otherIdentity = 'dev:' + otherSession;
+  const seed = async (id, timetable) => {
+    const role = D.catalog.careers.find(r => r.id === 'software');
+    await store.update(id, (await store.read(id)).revision, async s => {
+      s.profile = {
+        programme: 'US6481003',
+        year: '2',
+        currentSemester: '2',
+        careerId: 'software',
+        courses: ['CCA101', 'CCA102'],
+      };
+      s.academicRecords = [
+        { courseId: 'CCA101', result: 'passed', grade: 'A', semester: '2025/26-1', provenance: 'student-reported' },
+      ];
+      s.nlpMappings = {
+        careerId: 'software',
+        version: 'reset-regression-fixture',
+        inputVersion: inputVersion(role),
+        courses: {
+          CCA101: [{ skillId: 'programming', method: 'phrase', score: 1, evidence: 'fixture' }],
+          'MS-GIT-INTRO': [{ skillId: 'version-control', method: 'phrase', score: 1, evidence: 'fixture' }],
+        },
+      };
+      s.analysis = D.coverage(s);
+      s.activities = { 'MS-GIT-INTRO': 'In Progress' };
+      s.plan = [{ id: 'MS-GIT-INTRO', order: 1, explanation: 'Fixture plan' }];
+      s.planCareerId = 'software';
+      s.weeklyGoal = { target: 3, weekStart: '2026-12-21' };
+      s.semester = '2026/27-2';
+      s.timetable = timetable;
+      s.planning = {
+        weeks: 6,
+        otherCredits: 3,
+        blocks: [{ day: 'Friday', start: '10:00', end: '12:00' }],
+        estimates: { 'MS-GIT-INTRO': 4 },
+        timetableConfirmed: true,
+        readyExternal: [],
+        provenance: 'student-reported',
+      };
+    });
+  };
+  const twoClasses = [
+    { course: 'CCA202', group: 'L1', day: 'Monday', start: '09:00', end: '10:50', semester: '2026/27-2' },
+    { course: 'CKC211', group: 'T1', day: 'Wednesday', start: '14:00', end: '15:50', semester: '2026/27-2' },
+  ];
+  try {
+    // 1. Empty timetable starts with Reset button disabled.
+    await page.goto(webUrl, { waitUntil: 'domcontentloaded' });
+    await nav('Academic Profile');
+    const timetableSection = page.locator('#semester-timetable');
+    const resetBtn = timetableSection.getByRole('button', { name: 'Reset timetable' });
+    const saveBtn = timetableSection.getByRole('button', { name: 'Save timetable' });
+    const addBtn = timetableSection.getByRole('button', { name: 'Add class' });
+    const semesterInput = timetableSection.getByLabel('Semester');
+    await expect(resetBtn).toBeDisabled();
+
+    // Seed two classes for student A and two classes for student B.
+    await seed(identity, twoClasses);
+    await seed(otherIdentity, twoClasses);
+
+    let failNextPut = false;
+    let holdPut = null;
+    let putCount = 0;
+    let putStarted = null;
+    await page.route('**/api/timetable', async route => {
+      if (route.request().method() === 'PUT') {
+        putCount++;
+        if (putStarted) { const fn = putStarted; putStarted = null; fn(); }
+        if (failNextPut) {
+          failNextPut = false;
+          return route.fulfill({
+            status: 500,
+            contentType: 'application/json',
+            body: JSON.stringify({ error: 'Simulated reset failure.' }),
+          });
+        }
+        if (holdPut) {
+          const waiter = holdPut;
+          holdPut = null;
+          await waiter;
+        }
+      }
+      const url = new URL(route.request().url());
+      return route.continue({ url: base + url.pathname + url.search });
+    });
+
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await nav('Academic Profile');
+    await expect(resetBtn).toBeEnabled();
+
+    const width = await page.evaluate(() => innerWidth);
+    const dialog = page.locator('dialog.confirmation-dialog');
+    const editor = page.getByRole('dialog', { name: 'Session editor' });
+    const openReset = async () => {
+      if (width <= 600) {
+        await resetBtn.focus();
+        await page.keyboard.press('Enter');
+      } else {
+        await resetBtn.click();
+      }
+    };
+
+    // 2. Desktop grid selection preserved across dialog open, Escape, Cancel, and failed reset.
+    if (width > 760) {
+      const freeCell = timetableSection.locator('.planning-cell[data-day="Thursday"][data-hour="11"]');
+      await freeCell.focus();
+      await page.keyboard.press('Enter');
+      await expect(freeCell).toHaveClass(/selected/);
+      await expect(editor).toBeVisible();
+      await editor.getByLabel('Class group').fill('T9-DRAFT');
+
+      await resetBtn.click();
+      await expect(dialog).toBeVisible();
+      await expect(dialog.getByRole('heading', { name: 'Reset timetable?' })).toBeVisible();
+      const cancelBtn = dialog.getByRole('button', { name: 'Cancel' });
+      await expect(cancelBtn).toBeFocused();
+      await expect(freeCell).toHaveClass(/selected/);
+
+      // Escape dismisses dialog without clearing grid selection or editor draft.
+      await page.keyboard.press('Escape');
+      await expect(dialog).toHaveCount(0);
+      await expect(freeCell).toHaveClass(/selected/);
+      await expect(editor).toBeVisible();
+      await expect(editor.getByLabel('Class group')).toHaveValue('T9-DRAFT');
+
+      // Cancel preserves grid selection and editor draft.
+      await resetBtn.click();
+      await expect(dialog).toBeVisible();
+      await cancelBtn.click();
+      await expect(dialog).toHaveCount(0);
+      await expect(freeCell).toHaveClass(/selected/);
+      await expect(editor).toBeVisible();
+
+      // Failed reset preserves saved classes, grid selection, and editor draft.
+      failNextPut = true;
+      await resetBtn.click();
+      await dialog.getByRole('button', { name: 'Reset timetable' }).click();
+      await expect(page.getByText('Simulated reset failure.')).toBeVisible();
+      await expect(freeCell).toHaveClass(/selected/);
+      await expect(editor).toBeVisible();
+      await expect(editor.getByLabel('Class group')).toHaveValue('T9-DRAFT');
+      assert.equal((await store.read(identity)).timetable.length, 2);
+
+      await editor.getByRole('button', { name: 'Cancel' }).click();
+      await expect(editor).toHaveCount(0);
+    } else {
+      // Narrow mobile: test keyboard dialog open, Cancel default focus, Escape, Cancel, and simulated failure.
+      await resetBtn.focus();
+      await page.keyboard.press('Enter');
+      await expect(dialog).toBeVisible();
+      const cancelBtn = dialog.getByRole('button', { name: 'Cancel' });
+      await expect(cancelBtn).toBeFocused();
+      await page.keyboard.press('Escape');
+      await expect(dialog).toHaveCount(0);
+
+      await timetableSection.getByLabel('Edit session 1').click();
+      await expect(editor).toBeVisible();
+      await editor.getByLabel('Class group').fill('L9-DRAFT');
+      failNextPut = true;
+      await openReset();
+      await dialog.getByRole('button', { name: 'Reset timetable' }).click();
+      await expect(page.getByText('Simulated reset failure.')).toBeVisible();
+      await expect(editor).toBeVisible();
+      await expect(editor.getByLabel('Class group')).toHaveValue('L9-DRAFT');
+      assert.equal((await store.read(identity)).timetable.length, 2);
+      await editor.getByRole('button', { name: 'Cancel' }).click();
+    }
+
+    // 3. Reset while editing a class + unsaved semester edit + delayed response locks timetable edits.
+    await semesterInput.fill('2026/27-TEMP');
+    await timetableSection.getByLabel('Edit session 1').click();
+    await expect(editor).toBeVisible();
+    await editor.getByLabel('Class group').fill('L8-UNSAVED');
+
+    putCount = 0;
+    let releasePut;
+    holdPut = new Promise(resolve => { releasePut = resolve; });
+    const started = new Promise(resolve => { putStarted = resolve; });
+
+    await openReset();
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole('button', { name: 'Reset timetable' }).click();
+    await started;
+
+    // While reset is in flight, timetable editing controls must be disabled.
+    await expect(resetBtn).toBeDisabled();
+    await expect(saveBtn).toBeDisabled();
+    await expect(addBtn).toBeDisabled();
+    await expect(semesterInput).toBeDisabled();
+    await expect(editor.getByLabel('Class group')).toBeDisabled();
+    await expect(editor.getByRole('button', { name: 'Update class' })).toBeDisabled();
+    await expect(editor.getByRole('button', { name: 'Delete' })).toBeDisabled();
+    if (width > 760) {
+      await expect(timetableSection.locator('.planning-cell').first()).toBeDisabled();
+    } else {
+      await expect(timetableSection.getByLabel('Remove session 1')).toBeDisabled();
+    }
+
+    releasePut();
+    await expect(page.getByText('Timetable reset successfully.')).toBeVisible();
+    assert.equal(putCount, 1, 'Duplicate PUT /api/timetable requests must not be sent');
+    await expect(editor).toHaveCount(0);
+    await expect(timetableSection.locator('.planning-cell.selected')).toHaveCount(0);
+    await expect(timetableSection.getByText('Unsaved timetable changes')).toHaveCount(0);
+    await expect(timetableSection.getByText('0 sessions · 0.0 h / wk')).toBeVisible();
+    await expect(resetBtn).toBeDisabled();
+    await expect(semesterInput).toHaveValue('2026/27-2');
+
+    // 4. Reload verifies persistence, preserved records, and invalidated roadmap timetable confirmation.
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await nav('Academic Profile');
+    await expect(timetableSection.getByText('0 sessions · 0.0 h / wk')).toBeVisible();
+    await expect(resetBtn).toBeDisabled();
+    const persisted = await store.read(identity);
+    assert.deepEqual(persisted.timetable, []);
+    assert.equal(persisted.semester, '2026/27-2');
+    assert.equal(persisted.planning.timetableConfirmed, false);
+    assert.deepEqual(persisted.profile.courses, ['CCA101', 'CCA102']);
+    assert.equal(persisted.academicRecords[0].grade, 'A');
+    assert.equal(persisted.plan[0].id, 'MS-GIT-INTRO');
+
+    await nav('Learning Plan');
+    const roadmapRegion = page.getByRole('region', { name: 'Roadmap & study capacity' });
+    await expect(roadmapRegion).toContainText('draft');
+    await expect(
+      roadmapRegion.getByRole('checkbox', { name: /My timetable includes all current commitments \(0 classes saved\)/i }),
+    ).not.toBeChecked();
+
+    // 5. Add and save a new class after reset.
+    await nav('Academic Profile');
+    await addBtn.click();
+    await editor.getByRole('combobox', { name: 'Course' }).fill('CCA203');
+    await editor.getByLabel('Class group').fill('L1');
+    await editor.getByRole('button', { name: 'Add to timetable' }).click();
+    await expect(resetBtn).toBeEnabled();
+    await saveBtn.click();
+    await expect(page.getByText('Timetable saved and checked.')).toBeVisible();
+    assert.equal((await store.read(identity)).timetable.length, 1);
+
+    // 6. Account change during pending confirmation dismisses dialog and loads other student cleanly.
+    await openReset();
+    await expect(dialog).toBeVisible();
+    await page.evaluate(nextId => {
+      localStorage.setItem('laluan-session', nextId);
+      window.dispatchEvent(new StorageEvent('storage', { key: 'laluan-session', newValue: nextId }));
+    }, otherSession);
+    await expect(dialog).toHaveCount(0);
+    await expect(timetableSection.getByText('2 sessions ·')).toBeVisible();
+    assert.equal((await store.read(identity)).timetable.length, 1);
+
+    // 7. Account change during pending delayed reset does not block or overwrite the next student.
+    let releaseOtherPut;
+    holdPut = new Promise(resolve => { releaseOtherPut = resolve; });
+    const otherStarted = new Promise(resolve => { putStarted = resolve; });
+    await openReset();
+    await dialog.getByRole('button', { name: 'Reset timetable' }).click();
+    await otherStarted;
+
+    await page.evaluate(nextId => {
+      localStorage.setItem('laluan-session', nextId);
+      window.dispatchEvent(new StorageEvent('storage', { key: 'laluan-session', newValue: nextId }));
+    }, session);
+    await expect(timetableSection.getByText('1 session ·')).toBeVisible();
+    await expect(saveBtn).toBeEnabled();
+    await expect(resetBtn).toBeEnabled();
+
+    // Student A can immediately mutate while student B's old request is still held.
+    await saveBtn.click();
+    await expect(page.getByText('Timetable saved and checked.')).toBeVisible();
+
+    // Releasing student B's old request must not overwrite student A's timetable UI.
+    releaseOtherPut();
+    await page.waitForTimeout(200);
+    await expect(timetableSection.getByText('1 session ·')).toBeVisible();
+    assert.equal((await store.read(identity)).timetable.length, 1);
+
+    // 8. Pending class editor draft for Student A must not leak into Student B on account switch.
+    await seed(otherIdentity, twoClasses);
+    await timetableSection.getByLabel('Edit session 1').click();
+    await expect(editor).toBeVisible();
+    await editor.getByLabel('Class group').fill('A-UNSAVED-EDIT');
+
+    await page.evaluate(nextId => {
+      localStorage.setItem('laluan-session', nextId);
+      window.dispatchEvent(new StorageEvent('storage', { key: 'laluan-session', newValue: nextId }));
+    }, otherSession);
+    await expect(editor).toHaveCount(0);
+    await expect(timetableSection.getByText('2 sessions ·')).toBeVisible();
+    assert.equal((await store.read(otherIdentity)).timetable.length, 2);
+
+    // Student B can immediately add, edit, and save classes.
+    await addBtn.click();
+    await expect(editor).toBeVisible();
+    await expect(editor.getByRole('combobox', { name: 'Course' })).toHaveValue('');
+    await expect(editor.getByLabel('Class group')).toHaveValue('A');
+    await editor.getByRole('combobox', { name: 'Course' }).fill('CCA204');
+    await editor.getByLabel('Class group').fill('B1');
+    await editor.getByLabel('Day').selectOption('Thursday');
+    await editor.getByLabel('Start').fill('10:00');
+    await editor.getByLabel('End').fill('11:50');
+    await editor.getByRole('button', { name: 'Add to timetable' }).click();
+    await timetableSection.getByLabel('Edit session 3').click();
+    await editor.getByLabel('Class group').fill('B2');
+    await editor.getByRole('button', { name: 'Update class' }).click();
+    await saveBtn.click();
+    await expect(page.getByText('Timetable saved and checked.')).toBeVisible();
+    const savedB = await store.read(otherIdentity);
+    assert.equal(savedB.timetable.length, 3);
+    assert.equal(savedB.timetable[2].group, 'B2');
+
+    // Returning to Student A restores their saved timetable without the unsaved draft.
+    await page.evaluate(nextId => {
+      localStorage.setItem('laluan-session', nextId);
+      window.dispatchEvent(new StorageEvent('storage', { key: 'laluan-session', newValue: nextId }));
+    }, session);
+    await expect(editor).toHaveCount(0);
+    await expect(timetableSection.getByText('1 session ·')).toBeVisible();
+    await timetableSection.getByLabel('Edit session 1').click();
+    await expect(editor.getByLabel('Class group')).toHaveValue('L1');
+    await editor.getByRole('button', { name: 'Cancel' }).click();
+  } finally {
+    await page.unroute('**/api/timetable').catch(() => {});
+    const key = createHash('sha256').update(otherIdentity).digest('hex');
+    await fs.rm(path.resolve('.local-data', key + '.json'), { force: true });
+  }
+}
+
 async function main() {
   let browser, web, server;
   const sessions = [];
@@ -830,6 +1164,12 @@ async function main() {
     web = await createServer({
       root: path.resolve('apps/web'),
       configFile: path.resolve('apps/web/vite.config.ts'),
+      define: {
+        'import.meta.env.VITE_FIREBASE_API_KEY': '""',
+        'import.meta.env.VITE_FIREBASE_AUTH_DOMAIN': '""',
+        'import.meta.env.VITE_FIREBASE_PROJECT_ID': '""',
+        'import.meta.env.VITE_FIREBASE_APP_ID': '""',
+      },
       server: { host: '127.0.0.1', port: webPort, strictPort: true },
     });
     await web.listen();
@@ -859,6 +1199,7 @@ async function main() {
         ['elective results and completion counts', checkElectiveResults],
         ['required core results and current status', checkRequiredCore],
         ['completed USM and external courses modal', checkCompletedCoursesModal],
+        ['timetable reset confirmation, locking and identity safety', checkTimetableReset],
         ['page spacing and overflow', checkPageSpacing],
       ]) {
         const session = randomUUID();
