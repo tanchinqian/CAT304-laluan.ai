@@ -9,7 +9,7 @@ const catalog = JSON.parse(
   ),
 );
 const P = require('./learning-planning');
-const { rankRecommendations } = require('./recommendation-ranking');
+const { rankRecommendations, limitExternal } = require('./recommendation-ranking');
 const { electiveOrigins, selectableElective, allowedHistory } = require('./course-selection');
 // Keep fixtures addressable for saved history; never reinterpret their completion.
 if (!process.env.CATALOGUE_PATH) {
@@ -293,9 +293,9 @@ function recommendations(state, { includeInProgress = false } = {}) {
     }
   };
   targets.forEach(x => visit(x));
-    return rankRecommendations(candidates
+  return limitExternal(rankRecommendations(candidates
     .filter(x => (x.addressed.length || supporting.has(x.id)) && !P.failedPrerequisiteIds(x, state).length)
-      .map(x => ({ ...x, supports: [...(supporting.get(x.id) || [])] })));
+    .map(x => ({ ...x, supports: [...(supporting.get(x.id) || [])] }))), Object.keys(state.activities));
 }
 function validateProfile(p, previousProfile) {
   check(

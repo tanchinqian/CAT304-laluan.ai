@@ -23,4 +23,30 @@ function rankRecommendations(rows) {
   return result;
 }
 
-module.exports = { rankRecommendations };
+// Keep at most `limit` external options per missing skill. Saved choices always
+// stay and count towards the limit, so a skill can exceed it only through them or
+// through an option picked for another skill. University courses are not limited.
+function limitExternal(rows, keep = [], limit = 2) {
+  const external = rows.filter(row => row.kind === 'external');
+  const picked = new Set(external.filter(row => keep.includes(row.id)));
+  const addresses = skill => row => (row.addressed || []).includes(skill);
+  const score = (row, skill) => row.matches?.find(match => match.skillId === skill)?.score ?? 0;
+  const skills = [...new Set(external.flatMap(row => row.addressed || []))];
+  // Scarce skills first, so their only options can also serve common skills.
+  skills.sort((a, b) => external.filter(addresses(a)).length - external.filter(addresses(b)).length || a.localeCompare(b));
+  for (const skill of skills) {
+    for (;;) {
+      const chosen = [...picked].filter(addresses(skill));
+      if (chosen.length >= limit) break;
+      const sameProvider = row => Number(chosen.some(other => other.provider === row.provider));
+      const [best] = external.filter(row => !picked.has(row) && addresses(skill)(row)).sort((a, b) =>
+        Number(a.cost !== 'free') - Number(b.cost !== 'free') || score(b, skill) - score(a, skill) ||
+        b.addressed.length - a.addressed.length || sameProvider(a) - sameProvider(b) || a.id.localeCompare(b.id));
+      if (!best) break;
+      picked.add(best);
+    }
+  }
+  return rows.filter(row => row.kind !== 'external' || picked.has(row));
+}
+
+module.exports = { rankRecommendations, limitExternal };

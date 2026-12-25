@@ -19,6 +19,12 @@ compare; the current catalogue has none. The same rule now hides "Timetable not
 checked" notes, the Recommendation checks panel and the Overview check list.
 Clashes between the student's own classes and study blocks are still shown.
 
+Recommendations now keep at most two external options per missing skill, chosen
+by free access, NLP match score, number of missing skills covered and provider
+variety. Saved choices stay and count towards the two; university courses are not
+limited. A response-shape change for teammates: `recommendations` lists fewer
+external items.
+
 ## Person D — Overview completed-course split & overall UI polish (Tasks 6 & 10)
 
 Chong Han Zheng / `fix/overview-and-ui` (branched from `codex/macos-selection-ci`

@@ -85,7 +85,7 @@ Important workspace fields:
 
 Catalogue collections: `programmes`, `courses`, `resources`, `careers`, `skills`, with edition metadata. IDs link the records. Programme `requirements` reference `courseId`; careers reference skill IDs. Courses supply `outcomes:string[]`, description, prerequisites and offerings. Skills supply names, aliases and provenance where sourced. Resources are external activities. Inspect actual source records before changing their shape or IDs.
 
-Recommendations are derived records with `kind:"course"|"external"`, `skills`, `addressed`, `rank`, `unmet` prerequisite IDs and `conflicts`. `rank` is the fraction of current missing skills addressed (0–1). Completed activities/courses are excluded; university courses must belong to the programme. A non-empty `unmet` list and conflict flags need to remain visible; being recommended does not guarantee enrolment eligibility.
+Recommendations are derived records with `kind:"course"|"external"`, `skills`, `addressed`, `rank`, `unmet` prerequisite IDs and `conflicts`. `rank` is the fraction of current missing skills addressed (0–1). Completed activities/courses are excluded; university courses must belong to the programme. External options are limited to two per missing skill (saved choices always stay and count towards it). A non-empty `unmet` list and conflict flags need to remain visible; being recommended does not guarantee enrolment eligibility.
 
 ## NLP request, evidence and units
 
