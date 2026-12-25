@@ -25,6 +25,10 @@ variety. Saved choices stay and count towards the two; university courses are no
 limited. A response-shape change for teammates: `recommendations` lists fewer
 external items.
 
+On screens wider than 760px the last card now stretches to the bottom of the
+window, leaving a 24px margin. Measured at 1365, 1920, 2560 and 2880px wide with
+an empty profile.
+
 ## Person D — Overview completed-course split & overall UI polish (Tasks 6 & 10)
 
 Chong Han Zheng / `fix/overview-and-ui` (branched from `codex/macos-selection-ci`

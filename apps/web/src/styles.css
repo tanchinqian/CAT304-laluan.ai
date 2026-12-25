@@ -7689,3 +7689,31 @@ blockquote {
     }
   }
 }
+
+/* Wide layouts: the last card fills the window, so no blank strip is left below it. */
+@media (min-width: 761px) {
+  .app-shell:not(.login-screen) .page {
+    display: flex;
+    flex-direction: column;
+    min-height: 100dvh;
+    padding-bottom: 24px;
+  }
+
+  .app-shell:not(.login-screen) .page>.content {
+    flex: 1 0 auto;
+  }
+
+  .app-shell:not(.login-screen) .page>.content>:last-child {
+    flex: 1 0 auto;
+  }
+
+  /* An empty-state card takes the spare height instead of a collapsed card below it. */
+  .app-shell:not(.login-screen) .page>.content>.empty-state {
+    flex: 1 0 auto;
+    justify-content: center;
+  }
+
+  .app-shell:not(.login-screen) .page>.content>.empty-state~:last-child {
+    flex-grow: 0;
+  }
+}
