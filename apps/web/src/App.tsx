@@ -34,6 +34,8 @@ type Session = {
   semester?: string;
 };
 type Conflict = { group: string; status: string; overlaps: string[] };
+// Schedule checks are only shown once there are class times to compare.
+const isComparedCheck = (check: Conflict) => check.status !== "Timetable not checked";
 type Item = {
   id: string;
   name: string;
@@ -628,8 +630,8 @@ export default function App() {
         "Activity status saved.",
       ],
       "/api/timetable": [
-        "Saving timetable and checking conflicts…",
-        "Timetable saved and checked.",
+        "Saving timetable…",
+        "Timetable saved.",
       ],
       "/api/plan": ["Preparing your learning plan…", "Learning plan updated."],
       "/api/goal": ["Saving weekly goal…", "Weekly goal saved."
@@ -1122,7 +1124,7 @@ export default function App() {
   const goal =
     state?.weeklyGoal?.weekStart === thisWeek ? state.weeklyGoal : null;
   const hasCheckedSchedules = (state?.recommendations || []).some((x) =>
-    x.conflicts?.some((c) => c.status !== "Timetable not checked"),
+    x.conflicts?.some(isComparedCheck),
   );
   const scheduleFilter = hasCheckedSchedules ? resourceSchedule : "all";
   const recommendations = (state?.recommendations || []).filter(
@@ -1186,18 +1188,16 @@ export default function App() {
         ? "Local preview"
         : state?.planStatus || "Not generated";
   function warnings(checks: Conflict[] = [], checkSemester = activePlanningSemester) {
-    return checks.map((c, i) => (
+    return checks.filter(isComparedCheck).map((c, i) => (
       <div
-        className={`schedule-status ${c.overlaps.length ? "is-conflict" : c.status === "Timetable not checked" ? "is-unknown" : "is-clear"}`}
+        className={`schedule-status ${c.overlaps.length ? "is-conflict" : "is-clear"}`}
         key={`${c.group}-${i}`}
       >
         <Icon
           name={
             c.overlaps.length
               ? "alert"
-              : c.status === "Timetable not checked"
-                ? "clock"
-                : "check"
+              : "check"
           }
         />
         <div>
@@ -1368,7 +1368,7 @@ export default function App() {
   function renderTimetableSection() {
     const timetableChecks = courseChecks.map(course =>
       state?.timetableCourses?.find(item => item.id === course.id) ?? course
-    );
+    ).filter(course => course.conflicts?.some(isComparedCheck));
     const timetableConflicts = timetableChecks.filter(course =>
       course.conflicts?.some(check => check.overlaps.length)
     );
@@ -1666,88 +1666,83 @@ export default function App() {
                 </ul>
               )}
             </section>
-            <section
-              className={`panel sketch-host timetable-checks-panel${timetableConflicts.length ? " has-conflicts" : ""}`}
-              aria-label="Timetable conflict checks"
-            >
-              <BackgroundSketch
-                variant="deskclock"
-                placement="bottom-right"
-              />
-              <div className="panel-heading">
-                <h2>Recommendation checks</h2>
-                <span className={`badge${timetableConflicts.length ? " badge-danger" : ""}`}>
-                  {timetableConflicts.length}{" "}
-                  {timetableConflicts.length === 1 ? "conflict" : "conflicts"}
-                </span>
-              </div>
-              {timetableConflicts.length > 0 && (
-                <div className="timetable-clash-alert" role="alert">
-                  <Icon name="alert" />
-                  <div>
-                    <strong>
-                      {timetableConflicts.length}{" "}
-                      {timetableConflicts.length === 1
-                        ? "course clashes"
-                        : "courses clash"}{" "}
-                      with your timetable
-                    </strong>
-                    <p>
-                      Conflicting courses are pinned at the top so you can compare times against your weekly schedule.
-                    </p>
-                  </div>
+            {timetableChecks.length > 0 && (
+              <section
+                className={`panel sketch-host timetable-checks-panel${timetableConflicts.length ? " has-conflicts" : ""}`}
+                aria-label="Timetable conflict checks"
+              >
+                <BackgroundSketch
+                  variant="deskclock"
+                  placement="bottom-right"
+                />
+                <div className="panel-heading">
+                  <h2>Recommendation checks</h2>
+                  <span className={`badge${timetableConflicts.length ? " badge-danger" : ""}`}>
+                    {timetableConflicts.length}{" "}
+                    {timetableConflicts.length === 1 ? "conflict" : "conflicts"}
+                  </span>
                 </div>
-              )}
-              {courseChecks.length > 0 && timetableDirty && (
-                <p className="inline-warning">Save your timetable to update these checks.</p>
-              )}
-              <div className={`timetable-checks-list${!courseChecks.length ? " is-empty" : ""}`}>
-                {!sessions.length && (
-                  <div className="timetable-empty-hint">
-                    <Icon name="calendar" />
-                    <p>
-                      Add your current semester classes to automatically detect clashes with recommended USM electives and study blocks.
-                    </p>
+                {timetableConflicts.length > 0 && (
+                  <div className="timetable-clash-alert" role="alert">
+                    <Icon name="alert" />
+                    <div>
+                      <strong>
+                        {timetableConflicts.length}{" "}
+                        {timetableConflicts.length === 1
+                          ? "course clashes"
+                          : "courses clash"}{" "}
+                        with your timetable
+                      </strong>
+                      <p>
+                        Conflicting courses are pinned at the top so you can compare times against your weekly schedule.
+                      </p>
+                    </div>
                   </div>
                 )}
-                {[...timetableChecks]
-                  .sort((a, b) => {
-                    const rank = (item: Item) =>
-                      item.conflicts?.some((c) => c.overlaps.length)
-                        ? 0
-                        : item.conflicts?.some((c) => c.status === "No conflict detected")
-                          ? 1
-                          : 2;
-                    return rank(a) - rank(b) || a.id.localeCompare(b.id);
-                  })
-                  .map((x) => {
-                    const hasClash = Boolean(x.conflicts?.some((c) => c.overlaps.length));
-                    return (
-                      <div
-                        className={`check-result${hasClash ? " is-conflict" : ""}`}
-                        key={x.id}
-                      >
-                        <div className="check-result-head">
-                          <h3>
-                            <span className="code-chip">{x.id}</span> {x.name}
-                          </h3>
-                          {hasClash && (
-                            <span className="badge badge-danger">Clash</span>
-                          )}
+                {timetableDirty && (
+                  <p className="inline-warning">Save your timetable to update these checks.</p>
+                )}
+                <div className="timetable-checks-list">
+                  {!sessions.length && (
+                    <div className="timetable-empty-hint">
+                      <Icon name="calendar" />
+                      <p>
+                        Add your current semester classes to automatically detect clashes with recommended USM electives and study blocks.
+                      </p>
+                    </div>
+                  )}
+                  {[...timetableChecks]
+                    .sort((a, b) => {
+                      const rank = (item: Item) =>
+                        item.conflicts?.some((c) => c.overlaps.length)
+                          ? 0
+                          : item.conflicts?.some((c) => c.status === "No conflict detected")
+                            ? 1
+                            : 2;
+                      return rank(a) - rank(b) || a.id.localeCompare(b.id);
+                    })
+                    .map((x) => {
+                      const hasClash = Boolean(x.conflicts?.some((c) => c.overlaps.length));
+                      return (
+                        <div
+                          className={`check-result${hasClash ? " is-conflict" : ""}`}
+                          key={x.id}
+                        >
+                          <div className="check-result-head">
+                            <h3>
+                              <span className="code-chip">{x.id}</span> {x.name}
+                            </h3>
+                            {hasClash && (
+                              <span className="badge badge-danger">Clash</span>
+                            )}
+                          </div>
+                          {warnings(x.conflicts, state.semester)}
                         </div>
-                        {warnings(x.conflicts, state.semester)}
-                      </div>
-                    );
-                  })}
-                {!courseChecks.length && (
-                  <div className="empty-state compact">
-                    <p>
-                      No recommendations to check yet.
-                    </p>
-                  </div>
-                )}
-              </div>
-            </section>
+                      );
+                    })}
+                </div>
+              </section>
+            )}
           </div>
         </div>
       </section>
@@ -2632,34 +2627,32 @@ export default function App() {
                       placement="bottom-right"
                     />
                     <div className="panel-heading">
-                      <h2>Semester checks</h2>
+                      <h2>Semester timetable</h2>
                       <Icon name="calendar" />
                     </div>
                     <p>
                       {state.timetable.length} saved{" "}
-                      {state.timetable.length === 1 ? "session" : "sessions"}{" "}
-                      · {uncheckedCourses.length}{" "}
-                      {uncheckedCourses.length === 1
-                        ? "recommendation"
-                        : "recommendations"}{" "}
-                      unchecked
+                      {state.timetable.length === 1 ? "session" : "sessions"}
+                      {hasCheckedSchedules && ` · ${uncheckedCourses.length} ${uncheckedCourses.length === 1 ? "recommendation" : "recommendations"} unchecked`}
                     </p>
-                    <details className="resource-details">
-                      <summary>
-                        Timetable checks for recommended courses
-                      </summary>
-                      {courseChecks.map((x) => (
-                        <div className="check-result" key={x.id}>
-                          <strong>{x.name}</strong>
-                          {x.eligibility && <details><summary>{x.eligibility.status === 'eligible' ? 'Eligibility checked' : x.eligibility.status === 'ineligible' ? 'Not eligible' : 'Eligibility needs checking'}</summary><ul>{x.eligibility.reasons.map(reason=><li key={reason}>{reason}</li>)}</ul></details>}
-                          <p>{x.recommendationReason} {x.kind === 'course' ? `${x.category || 'Course'} · ${x.credits} credits · ${(x.credits || 0)*40} total SLT hours` : x.cost === 'free' ? 'Free learning' : x.cost === 'audit' ? 'Audit access may be available · check provider pricing' : 'Check provider pricing'}</p>
-                          {warnings(x.conflicts)}
-                        </div>
-                      ))}
-                      {!courseChecks.length && (
-                        <p>No recommendations to check yet.</p>
-                      )}
-                    </details>
+                    {hasCheckedSchedules && (
+                      <details className="resource-details">
+                        <summary>
+                          Timetable checks for recommended courses
+                        </summary>
+                        {courseChecks.map((x) => (
+                          <div className="check-result" key={x.id}>
+                            <strong>{x.name}</strong>
+                            {x.eligibility && <details><summary>{x.eligibility.status === 'eligible' ? 'Eligibility checked' : x.eligibility.status === 'ineligible' ? 'Not eligible' : 'Eligibility needs checking'}</summary><ul>{x.eligibility.reasons.map(reason=><li key={reason}>{reason}</li>)}</ul></details>}
+                            <p>{x.recommendationReason} {x.kind === 'course' ? `${x.category || 'Course'} · ${x.credits} credits · ${(x.credits || 0)*40} total SLT hours` : x.cost === 'free' ? 'Free learning' : x.cost === 'audit' ? 'Audit access may be available · check provider pricing' : 'Check provider pricing'}</p>
+                            {warnings(x.conflicts)}
+                          </div>
+                        ))}
+                        {!courseChecks.length && (
+                          <p>No recommendations to check yet.</p>
+                        )}
+                      </details>
+                    )}
                     <div className="overview-card-footer">
                       <button
                         type="button"
@@ -4362,7 +4355,7 @@ export default function App() {
                                         Prerequisites still to complete: {x.unmet.join(", ")}
                                       </p>
                                     )}
-                                    {!!x.conflicts?.length && (
+                                    {x.conflicts?.some(isComparedCheck) && (
                                       <div className="rec-master-schedule">
                                         {warnings(x.conflicts)}
                                       </div>

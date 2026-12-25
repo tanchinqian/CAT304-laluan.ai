@@ -297,7 +297,7 @@ async function checkChecklist({ page, nav, session, webUrl, base }) {
   await expect(page.locator('.planning-cell.selected')).toHaveCount(0);
   await expect(editor).toHaveCount(0);
   const checks = page.getByRole('region', { name: 'Timetable conflict checks' });
-  await expect(checks.getByText('Add your current semester classes', { exact: false })).toBeVisible();
+  await expect(checks).toHaveCount(0);
   await expect(page.getByText('Checklist semester filters suggestions only.', { exact: false })).toHaveCount(0);
   const years=page.getByRole('group',{name:'Current year of study'});
   const checklist=page.getByRole('region',{name:'Current year of study checklist'});
@@ -381,7 +381,8 @@ async function checkRecommendationSemester({ page, nav, session, webUrl, base })
   await page.goto(webUrl, {waitUntil:'domcontentloaded'});
   await nav('Recommendations');
   const card = page.locator('article').filter({has:page.getByRole('checkbox',{name:/CIC432/})});
-  await expect(card).toContainText(/2026\/27-1.*Timetable not checked/);
+  await expect(page.locator('.page-meta')).toContainText('2026/27-1');
+  await expect(card).not.toContainText('Timetable not checked');
   await nav('Academic Profile');
   const second = page.getByRole('group', {name:'Current semester of study'}).getByRole('button',{name:'Semester 2'});
   await second.focus();
@@ -439,7 +440,7 @@ async function checkRecommendationSemester({ page, nav, session, webUrl, base })
   await expect(page.getByLabel('Semester', {exact:true})).toHaveValue('2026/27-1');
   await nav('Recommendations');
   await expect(page.locator('.page-meta')).toContainText('2026/27-2');
-  await expect(card).toContainText(/2026\/27-2.*Timetable not checked/);
+  await expect(card).not.toContainText('Timetable not checked');
   assert.deepEqual((await store.read(identity)).timetable, expectedTimetable);
 }
 

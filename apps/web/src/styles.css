@@ -2201,6 +2201,10 @@ blockquote {
   gap: 20px;
 }
 
+.timetable-split:has(> :only-child) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .timetable-schedule-panel,
 .timetable-checks-panel {
   min-width: 0;
