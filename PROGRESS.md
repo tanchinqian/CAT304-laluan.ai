@@ -29,6 +29,8 @@ Large monitors scale the whole app: 1.15 from 1800x850 and 1.35 from 2400x1200.
 An earlier attempt stretched the last card instead and was removed because pages
 looked empty. Timetable drag selection, the session editor position and the quiz
 retry height account for the scale. Checked at 1365, 1920 and 2560px wide.
+The Recommendations list now leaves 14px for its thin scrollbar so it no longer
+covers the cards; not yet viewed with an overlay scrollbar.
 
 ## Person D — Overview completed-course split & overall UI polish (Tasks 6 & 10)
 

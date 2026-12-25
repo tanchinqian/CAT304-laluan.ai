@@ -6788,8 +6788,10 @@ blockquote {
   max-height: clamp(420px, calc(100dvh / var(--ui-scale, 1) - 290px), 660px);
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding-right: 6px;
+  /* Wider than the thin scrollbar, so an overlay scrollbar never covers a card. */
+  padding-right: 14px;
   scrollbar-gutter: stable;
+  scrollbar-width: thin;
   scrollbar-color: rgba(24, 24, 27, 0.22) transparent;
 }
 
