@@ -1121,6 +1121,10 @@ export default function App() {
   ).length;
   const goal =
     state?.weeklyGoal?.weekStart === thisWeek ? state.weeklyGoal : null;
+  const hasCheckedSchedules = (state?.recommendations || []).some((x) =>
+    x.conflicts?.some((c) => c.status !== "Timetable not checked"),
+  );
+  const scheduleFilter = hasCheckedSchedules ? resourceSchedule : "all";
   const recommendations = (state?.recommendations || []).filter(
     (x) =>
       `${x.id} ${x.name} ${x.provider || ""}`
@@ -1128,10 +1132,10 @@ export default function App() {
         .includes(resourceSearch.toLowerCase()) &&
       (resourceType === "all" || x.kind === resourceType) &&
       (!resourceSkill || x.addressed?.includes(resourceSkill)) &&
-      (resourceSchedule === "all" ||
-        (resourceSchedule === "conflict"
+      (scheduleFilter === "all" ||
+        (scheduleFilter === "conflict"
           ? x.conflicts?.some((c) => c.overlaps.length)
-          : resourceSchedule === "unchecked"
+          : scheduleFilter === "unchecked"
             ? x.kind === "course" &&
             x.conflicts?.some((c) => c.status === "Timetable not checked")
             : x.kind === "course" &&
@@ -4078,18 +4082,20 @@ export default function App() {
                       ))}
                     </select>
                   </label>
-                  <label>
-                    Timetable
-                    <select
-                      value={resourceSchedule}
-                      onChange={(e) => setResourceSchedule(e.target.value)}
-                    >
-                      <option value="all">All statuses</option>
-                      <option value="clear">No conflict detected</option>
-                      <option value="conflict">Has a conflict</option>
-                      <option value="unchecked">Not checked</option>
-                    </select>
-                  </label>
+                  {hasCheckedSchedules && (
+                    <label>
+                      Timetable
+                      <select
+                        value={resourceSchedule}
+                        onChange={(e) => setResourceSchedule(e.target.value)}
+                      >
+                        <option value="all">All statuses</option>
+                        <option value="clear">No conflict detected</option>
+                        <option value="conflict">Has a conflict</option>
+                        <option value="unchecked">Not checked</option>
+                      </select>
+                    </label>
+                  )}
                 </section>
                 {!a && (
                   <section className="panel empty-state state-card state-card--empty">
@@ -4120,14 +4126,14 @@ export default function App() {
                       {resourceSearch ||
                       resourceType !== "all" ||
                       resourceSkill ||
-                      resourceSchedule !== "all"
+                      scheduleFilter !== "all"
                         ? "Try clearing one of your filters to see all eligible recommendations."
                         : "There are no additional eligible recommendations for your current skill gaps."}
                     </p>
                     {(resourceSearch ||
                       resourceType !== "all" ||
                       resourceSkill ||
-                      resourceSchedule !== "all") && (
+                      scheduleFilter !== "all") && (
                       <button
                         className="button button-secondary"
                         onClick={() => {

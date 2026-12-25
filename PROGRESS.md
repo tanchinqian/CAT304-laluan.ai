@@ -13,7 +13,9 @@ PostgreSQL and Gemini were not used.
 The Unconfirmed results box now appears only when its count is above zero.
 The saved course outcomes panel now lists the current analysis's automatic
 career-skill matches in place of the always-empty stored mappings. Its Prerequisites box is hidden
-for courses whose prerequisites are not transcribed.
+for courses whose prerequisites are not transcribed. The Recommendations Timetable
+filter now appears only when at least one recommended course has class times to
+compare; the current catalogue has none.
 
 ## Person D — Overview completed-course split & overall UI polish (Tasks 6 & 10)
 
