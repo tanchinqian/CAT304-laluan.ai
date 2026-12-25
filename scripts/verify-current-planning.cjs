@@ -78,6 +78,18 @@ async function checkCoverage({ page, nav, session, webUrl }) {
   ]);
   assert.equal(saveResponse.status(), 200, await saveResponse.text());
   assert.deepEqual(Object.keys((await store.read(identity)).activities), ['MS-GIT-INTRO']);
+  // Reset clears saved ticks too, but nothing changes until the student saves.
+  const git = page.getByRole('checkbox',{name:/Introduction to Git/});
+  const reset = page.getByRole('button',{name:'Reset selection'});
+  await page.getByRole('checkbox',{name:/Explore fundamental relational data concepts/}).check();
+  await reset.press('Enter');
+  await expect(git).not.toBeChecked();
+  await expect(page.getByRole('tab',{name:/^Selected 0/})).toBeVisible();
+  await expect(reset).toBeDisabled();
+  assert.deepEqual(Object.keys((await store.read(identity)).activities), ['MS-GIT-INTRO']);
+  await page.getByRole('button',{name:'Undo',exact:true}).press('Enter');
+  await expect(git).toBeChecked();
+  await page.getByRole('checkbox',{name:/Explore fundamental relational data concepts/}).uncheck();
   await nav('Learning Plan');
   await expect(page.getByRole('heading',{name:'Learning activities'})).toBeVisible();
   await page.getByRole('region', { name: 'External learning' }).getByRole('button', { name: 'List', exact: true }).click();
@@ -99,6 +111,10 @@ async function checkCoverage({ page, nav, session, webUrl }) {
   await nav('Learning Plan');
   await nav('Recommendations');
   await expect(page.getByRole('checkbox',{name:/Introduction to Git/})).toHaveCount(0);
+  await expect(preview.locator('.is-addressed')).toHaveText(/Version control/);
+  // Courses in progress stay when the selection is reset.
+  await page.getByRole('checkbox',{name:/Explore fundamental relational data concepts/}).check();
+  await reset.click();
   await expect(preview.locator('.is-addressed')).toHaveText(/Version control/);
   const ongoing = await store.read(identity);
   assert.equal(ongoing.analysis.score, initial.analysis.score);

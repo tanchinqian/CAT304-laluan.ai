@@ -1,5 +1,16 @@
 # Project progress
 
+## Recommendations: Reset selection clears every choice
+
+Tan Chin Qian / `claude/compact-coursework`. Reset selection used to undo only
+unsaved ticks. It now clears saved and unsaved choices, offers Undo, and changes
+nothing in the Learning Plan until Save selected activities. Completed and
+in-progress activities are kept. Only `App.tsx` and one browser script changed; no
+API, contract or storage changes. Checks: `npm test` 76 passed, 1 skipped; web
+build passed; `verify-current-planning.cjs` 15/15 at 1365px and 390px, now covering
+reset, undo and in-progress activities (mocked NLP). Firebase, PostgreSQL and
+Gemini were not used.
+
 ## Overview history: course cards with filters
 
 Tan Chin Qian / `claude/compact-coursework`. The completed-course table in History

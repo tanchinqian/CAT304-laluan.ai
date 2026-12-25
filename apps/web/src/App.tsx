@@ -397,7 +397,7 @@ export default function App() {
   const [busy, setBusy] = useState(false);
   const [pendingLabel, setPendingLabel] = useState("Loading your workspace…");
   const [message, setMessage] = useState("");
-  const [toastAction, setToastAction] = useState<{ label: string; run: () => void } | null>(null);
+  const [toastAction, setToastAction] = useState<{ label: string; run: () => void; undo?: boolean } | null>(null);
   const [failed, setFailed] = useState(false);
   const [toastPaused, setToastPaused] = useState(false);
   const [selected, setSelected] = useState<string[]>([]);
@@ -1102,6 +1102,23 @@ export default function App() {
     !!state &&
     JSON.stringify(profileInputs(profile)) !==
       JSON.stringify(profileInputs(normaliseProfile(state.profile, catalog)));
+  // Work already started or finished is not a selection to clear.
+  const clearableSelection = selected.filter(id =>
+    !["In Progress", "Completed"].includes(state?.activities[id] || ""));
+  function clearSelection() {
+    const previous = selected;
+    const removesSaved = clearableSelection.some(id => state && Object.hasOwn(state.activities, id));
+    setSelected(selected.filter(id => !clearableSelection.includes(id)));
+    setFailed(false);
+    setMessage(removesSaved
+      ? "Selection cleared. Save to remove these from your Learning Plan."
+      : "Selection cleared.");
+    setToastAction({ label: "Undo", undo: true, run: () => {
+      setSelected(previous);
+      setMessage("");
+      setToastAction(null);
+    } });
+  }
   const timetableDirty =
     !!state &&
     canonicalTimetable(sessions, state.semester) !==
@@ -4129,8 +4146,8 @@ export default function App() {
                           <button
                             type="button"
                             className="button button-quiet"
-                            disabled={busy || !selectionsDirty}
-                            onClick={() => setSelected(Object.keys(state.activities))}
+                            disabled={busy || !clearableSelection.length}
+                            onClick={clearSelection}
                           >
                             Reset selection
                           </button>
@@ -4769,7 +4786,7 @@ export default function App() {
                 className="button button-quiet"
                 onClick={toastAction.run}
               >
-                {toastAction.label} <Icon name="arrow" />
+                {toastAction.label}{!toastAction.undo && <> <Icon name="arrow" /></>}
               </button>
             )}
             {/* Reloading drops unsaved edits, so offer it only when the message asks for it. */}
