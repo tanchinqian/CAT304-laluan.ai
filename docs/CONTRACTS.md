@@ -4,7 +4,7 @@
 
 The default catalogue includes ten labelled `synthetic: true` courses. They have project-authored outcomes, demo credits and prerequisite links. They do not enter official programme requirements. `creditLedger.demoEarned` and `demoPlanned` report their credits separately. Saved demo activities may contribute to NLP-based skill coverage. See [the demo catalogue guide](../data/synthetic/README.md).
 
-Workspace responses may include `planGeneration: {provider: "gemini", model: string, generatedAt: ISO-8601 timestamp}` for a validated Gemini plan. Local previews and cleared plans have no generation metadata. A failed generation retains the previous plan and its metadata.
+Workspace responses may include `planGeneration: {provider: "gemini", model: string, generatedAt: ISO-8601 timestamp}` for a validated Gemini plan. Local previews and cleared plans have no generation metadata. A failed generation retains the previous plan and its metadata. Saved eligible activities that Gemini leaves out are appended after its rows with a locally written explanation, then the whole plan is validated.
 
 ## Saved plan skill coverage
 

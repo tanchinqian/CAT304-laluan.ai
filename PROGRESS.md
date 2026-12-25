@@ -45,7 +45,9 @@ is unused by the UI. `scripts/verify-learning-planning.cjs` still drives the old
 
 The planner's total-hours input was removed and its course list follows the week's
 height. Gemini is now told only about eligible saved choices, and failed plan
-attempts log a reason. Not tried against live Gemini.
+attempts log a reason. Saved choices that Gemini omits
+are now appended to its plan (seen live by the user as repeated "omitted a selected
+eligible activity" failures). The fix is tested with a mocked response only.
 
 ## Person D — Overview completed-course split & overall UI polish (Tasks 6 & 10)
 

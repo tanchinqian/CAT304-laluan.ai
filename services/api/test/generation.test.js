@@ -141,6 +141,11 @@ test("Gemini rejects invalid IDs and preserves a previous plan, then accepts val
   assert.equal(s.planGeneration.provider, 'gemini');
   assert.equal(s.planGeneration.model, 'test-fixture-model');
   assert.ok(Number.isFinite(Date.parse(s.planGeneration.generatedAt)));
+  // A saved choice that Gemini leaves out is appended, not a reason to fail.
+  s.activities = { DEMO202: "Pending", "EXT-SQL": "Pending" };
+  await generate(s, "gemini");
+  assert.match(s.planStatus, /validated/);
+  assert.deepEqual(s.plan.map(row => [row.id, row.order]), [["DEMO202", 1], ["EXT-SQL", 2]]);
   await generate(s, 'local');
   assert.equal(s.planGeneration, undefined);
 });
