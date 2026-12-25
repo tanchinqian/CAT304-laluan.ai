@@ -4601,38 +4601,8 @@ export default function App() {
                                   {isFailedRetake && (
                                     <span className="badge badge-danger">Retake</span>
                                   )}
-                                  {(completed || status || isInProgressRecord) && (
-                                    <span
-                                      className={`badge ${completed ? "badge-success" : ""}`}
-                                    >
-                                      {completed ? "Completed" : status || "In Progress"}
-                                    </span>
-                                  )}
                                 </div>
                               </div>
-                              {isExternal && status ? (
-                                <label className="inline-label">
-                                  Status for {id}
-                                  <select
-                                    disabled={busy}
-                                    value={status}
-                                    onChange={(e) =>
-                                      void action("/api/activity", "PATCH", {
-                                        id,
-                                        status: e.target.value,
-                                      })
-                                    }
-                                  >
-                                    {[
-                                      "Pending",
-                                      "In Progress",
-                                      "Completed",
-                                    ].map((value) => (
-                                      <option key={value}>{value}</option>
-                                    ))}
-                                  </select>
-                                </label>
-                              ) : null}
                             </div>
                             <div className="plan-activity-body">
                               <p className="plan-activity-summary">

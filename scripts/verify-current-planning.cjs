@@ -101,9 +101,11 @@ async function checkCoverage({ page, nav, session, webUrl }) {
   await expect(savedCoverage.getByText('Skills not yet addressed by saved activities')).toBeVisible();
   assert.ok(await savedCoverage.evaluate(node => Boolean(node.closest('section')?.querySelector('h2')?.textContent === 'Learning activities')));
   await expect(savedCoverage.getByText('− Version control', { exact: true })).toHaveCount(0);
-  await page.getByLabel(/Status for MS-GIT-INTRO/).selectOption('In Progress');
-  await expect.poll(async () => (await store.read(identity)).activities['MS-GIT-INTRO']).toBe('In Progress');
+  // Course cards show no status menu or status badge; saved statuses still count.
+  await expect(page.getByLabel(/^Status for/)).toHaveCount(0);
+  await expect(page.locator('.plan-activity-meta').getByText(/^(Pending|In Progress)$/)).toHaveCount(0);
   await store.update(identity, (await store.read(identity)).revision, async state => {
+    state.activities['MS-GIT-INTRO'] = 'In Progress';
     state.plan = [{ id: 'MS-GIT-INTRO', order: 1, explanation: 'Fixture plan' }];
     state.planGeneration = { provider: 'gemini', model: 'fixture-model', generatedAt: '2026-12-01T12:00:00.000Z' };
   });

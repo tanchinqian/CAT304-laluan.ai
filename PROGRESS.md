@@ -1,5 +1,17 @@
 # Project progress
 
+## Learning Plan: status menu and status badge removed from course cards
+
+Tan Chin Qian / `claude/compact-coursework`. Cards under Learning activities no
+longer show the "Status for …" menu or the Pending / In Progress badge. Mark
+complete and the Completed tick remain. USM courses still become In Progress from
+Academic Profile. The API and saved statuses are unchanged. Remaining: D003 in
+`agent.md` asks for Pending, In Progress and Completed, but external courses can no
+longer be set to In Progress in the app; agree a replacement or update D003.
+Checks: `npm test` 76 passed, 1 skipped; web build passed; catalogue tests 4 passed;
+`verify-current-planning.cjs` 16/16 at 2000px, 1365px and 390px (mocked NLP).
+Firebase, PostgreSQL and Gemini were not used.
+
 ## Learning Plan: Completed column, and the class editor opens beside the class
 
 Tan Chin Qian / `claude/compact-coursework`. The bottom "Completed activities"
