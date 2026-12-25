@@ -5,9 +5,10 @@ import CompletedCoursesModal, {
 } from "./CompletedCoursesModal";
 import ConfirmDialog from "./ConfirmDialog";
 import LearningPlanTracks from "./LearningPlanTracks";
-import { CompletedActivities, type AcademicResult, type PlanningState, GRADES_DESC, encodeGradeStatus, decodeGradeStatus, durationHours, slotsOverlap } from "./LearningPlanning";
+import CompletedActivities, { type CompletedActivity } from "./CompletedActivities";
+import { type AcademicResult, type PlanningState, GRADES_DESC, encodeGradeStatus, decodeGradeStatus, durationHours, slotsOverlap } from "./LearningPlanning";
 import TimetableCourseChecklist from "./TimetableCourseChecklist";
-import TimetableGrid from "./TimetableGrid";
+import TimetableGrid, { type AnchorRect } from "./TimetableGrid";
 import LearningHistory, { type CareerRow, type CompletedRow } from "./LearningHistory";
 import CareerSwitchDialog, { type CareerSwitch } from "./CareerSwitchDialog";
 import StudyPlanner, { type PlanCourse } from "./StudyPlanner";
@@ -16,7 +17,7 @@ import CareerPicker from "./CareerPicker";
 import RelatedProfiles, { type RelatedResult } from "./RelatedProfiles";
 import { planningSemester } from "../../../shared/academic-semester.mjs";
 import { normalizeCareerTitle } from "../../../shared/career-titles.mjs";
-import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
+import { FormEvent, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   createUserWithEmailAndPassword,
   onAuthStateChanged,
@@ -417,13 +418,13 @@ export default function App() {
   const [editingSession, setEditingSession] = useState<number | null>(null);
   const [sessionError, setSessionError] = useState("");
   const [sessionPosition, setSessionPosition] = useState({left: 300, top: 160});
+  const [sessionAnchor, setSessionAnchor] = useState<AnchorRect>();
   const [timetableView, setTimetableView] = useState<"week" | "list">(() =>
     window.matchMedia("(max-width: 760px)").matches ? "list" : "week",
   );
   const [gridToolbarTarget, setGridToolbarTarget] = useState<HTMLDivElement | null>(null);
   const [resourceSkill, setResourceSkill] = useState("");
   const [planCourseKey, setPlanCourseKey] = useState("");
-  const [activityFilter, setActivityFilter] = useState("active");
   const [reviewCourseId, setReviewCourseId] = useState("");
   const [selectedComparisonName, setSelectedComparisonName] = useState("");
   const [evidenceView, setEvidenceView] = useState<"outcomes" | "matching">("outcomes");
@@ -459,6 +460,33 @@ export default function App() {
   useEffect(() => {
     if (sessionFormOpen && (tab === tabs[1] || tab === tabs[4])) sessionCourse.current?.focus({preventScroll: true});
   }, [sessionFormOpen, tab]);
+  // Open beside the clicked class without covering it or leaving the screen.
+  useLayoutEffect(() => {
+    const editor = sessionEditor.current;
+    const parent = editor?.offsetParent as HTMLElement | null;
+    if (!sessionFormOpen || !editor || !parent) return;
+    const host = parent.getBoundingClientRect();
+    // Rects are in screen pixels, so undo any app zoom before positioning.
+    const scale = host.width / parent.offsetWidth || 1;
+    const width = editor.offsetWidth, height = editor.offsetHeight, gap = 10, edge = 12;
+    const maxLeft = Math.max(edge, parent.offsetWidth - width - edge);
+    if (!sessionAnchor) {
+      setSessionPosition({ left: maxLeft, top: 140 });
+      return;
+    }
+    const left = (sessionAnchor.left - host.left) / scale, right = (sessionAnchor.right - host.left) / scale;
+    const top = (sessionAnchor.top - host.top) / scale, bottom = (sessionAnchor.bottom - host.top) / scale;
+    const screenTop = -host.top / scale + edge;
+    const screenBottom = (window.innerHeight - host.top) / scale - edge;
+    let x = right + gap, y = top;
+    if (x > maxLeft) x = left - gap - width;
+    if (x < edge) {
+      // No room on either side: use the space below, or above when below is too short.
+      x = Math.min(Math.max(edge, left), maxLeft);
+      y = bottom + gap + height > screenBottom && top - gap - height >= screenTop ? top - gap - height : bottom + gap;
+    }
+    setSessionPosition({ left: x, top: Math.max(edge, screenTop, Math.min(y, screenBottom - height)) });
+  }, [sessionFormOpen, sessionAnchor]);
   useEffect(() => {
     if (!sessionFormOpen) return;
     function dismissOutside(event: PointerEvent) {
@@ -1153,28 +1181,38 @@ export default function App() {
   const remainingPlanIds = planIds.filter(id => state?.activities[id] !== "Completed" && item(id));
   const nextId = remainingPlanIds.find(id => state?.activities[id] === "In Progress") || remainingPlanIds[0];
   const completedPlanCourses = new Set(state?.completedCourseIds || state?.profile.courses || []);
-  const trackItems = [
-    ...new Set([
-      ...planIds,
-      ...activeAcademicRecordIds,
-    ]),
-  ]
-    .filter(id => {
-      const complete = completedPlanCourses.has(id) || state?.activities[id] === "Completed";
-      return activityFilter === "all" || complete === (activityFilter === "completed");
-    })
+  const isPlanItemComplete = (id: string) =>
+    completedPlanCourses.has(id) || state?.activities[id] === "Completed";
+  const planItems = [...new Set([...planIds, ...activeAcademicRecordIds])]
     .flatMap(id => {
       const course = catalog?.courses.find(entry => entry.id === id);
       if (course) return [{ ...course, kind: "course" }];
       const resource = catalog?.resources.find(entry => entry.id === id);
       return resource ? [{ ...resource, kind: "external" }] : [];
     });
+  const trackItems = planItems.filter(x => !isPlanItemComplete(x.id));
   const courseCategories: Record<string, string> = {
     core: "Core courses",
     specialisation: "Specialisation courses",
     "field-elective": "Field electives",
   };
   const planMatches = a?.careerId === role?.id ? state?.nlpMappings?.courses : undefined;
+  const completedActivities = planItems.filter(x => isPlanItemComplete(x.id))
+    .map((x): CompletedActivity => {
+      const date = state?.activityCompletedAt?.[x.id];
+      const matched = role?.source ? (planMatches?.[x.id] || []).map(match => match.skillId) : x.skills;
+      return {
+        id: x.id,
+        name: x.name,
+        detail: x.kind === "course" ? x.id : x.provider || "External course",
+        date: date && dateLabel(date),
+        skills: a ? [...new Set(matched)].filter(id => role?.skills.includes(id)).map(skill) : [],
+        external: x.kind === "external",
+        removable: !!state?.activities[x.id] && (x.kind === "external" || !completedPlanCourses.has(x.id)),
+        url: x.url,
+      };
+    })
+    .sort((x, y) => (state?.activityCompletedAt?.[y.id] || "").localeCompare(state?.activityCompletedAt?.[x.id] || ""));
   const selectedRecommendationCount = selected.filter((id) =>
     state?.recommendations.some((x) => x.id === id),
   ).length;
@@ -1256,18 +1294,8 @@ export default function App() {
     setSessionError("");
     sessionAdd.current?.focus({ preventScroll: true });
   }
-  function openSession(index: number | null = null, anchor?: {x: number; y: number}) {
-    const element = document.querySelector<HTMLElement>(".session-host");
-    const host = element?.getBoundingClientRect();
-    // Rects are in screen pixels, so undo any app zoom before positioning.
-    const scale = host && element ? host.width / element.offsetWidth || 1 : 1;
-    const hostWidth = host?.width ? host.width / scale : window.innerWidth;
-    const rawLeft = anchor && host ? (anchor.x - host.left) / scale + 10 : Math.max(12, hostWidth - 372);
-    const rawTop = anchor && host ? (anchor.y - host.top) / scale : 140;
-    setSessionPosition({
-      left: Math.max(12, Math.min(rawLeft, Math.max(12, hostWidth - 372))),
-      top: Math.max(12, rawTop),
-    });
+  function openSession(index: number | null = null, anchor?: AnchorRect) {
+    setSessionAnchor(anchor);
     setEditingSession(index);
     const nextEntry = index !== null ? { ...sessions[index] }
       : tab === tabs[4] && planCourseKey ? { ...blankSession(), course: planCourseKey, group: "Self-study" }
@@ -1608,7 +1636,7 @@ export default function App() {
             sessions={scheduleSessions}
             toolbarTarget={gridToolbarTarget}
             courseColors={courseColors}
-            onEdit={index => openSession(index === null ? null : sessions.indexOf(scheduleSessions[index]))}
+            onEdit={(index, anchor) => openSession(sessions.indexOf(scheduleSessions[index]), anchor)}
             onSelect={(range, anchor) => {
               openSession(null, anchor);
               setEntry(current => ({ ...current, ...range }));
@@ -1639,7 +1667,7 @@ export default function App() {
                     type="button"
                     className="button button-quiet"
                     aria-label={`Edit session ${i + 1}`}
-                    onClick={() => openSession(sessionIndex)}
+                    onClick={event => openSession(sessionIndex, event.currentTarget.getBoundingClientRect())}
                   >
                     Edit
                   </button>
@@ -4495,17 +4523,6 @@ export default function App() {
                     <BackgroundSketch variant="roadmap" placement="top-right" />
                     <div className="panel-heading">
                       <h2>Learning activities</h2>
-                      <label className="inline-label">
-                        Show
-                        <select
-                          value={activityFilter}
-                          onChange={(e) => setActivityFilter(e.target.value)}
-                        >
-                          <option value="active">Active</option>
-                          <option value="all">All activities</option>
-                          <option value="completed">Completed</option>
-                        </select>
-                      </label>
                     </div>
                     {a && !!state.unaddressedPlanSkills?.length && (
                       <div className="plan-skill-coverage" role="region" aria-label="Saved plan skill coverage">
@@ -4744,19 +4761,29 @@ export default function App() {
                           </article>
                         );
                       }}
+                      completedColumn={
+                        <CompletedActivities
+                          rows={completedActivities}
+                          total={planItems.length}
+                          careerName={role?.name || "your career"}
+                          busy={busy}
+                          onUndo={id => action("/api/activity", "PATCH", { id, status: "Pending" })}
+                          onRemove={row => setConfirmation({
+                            title: `Remove ${row.name}?`,
+                            message: row.external
+                              ? "It leaves your plan and its skills stop counting towards your career. Overview history keeps a record of it."
+                              : "It leaves your saved activities. Your course result in Academic Profile stays the same.",
+                            confirmLabel: "Remove",
+                            run: () => void action("/api/activities", "PUT", {
+                              ids: Object.keys(state.activities).filter(id => id !== row.id),
+                            }),
+                          })}
+                          onReviewResult={() => setTab(tabs[1])}
+                        />
+                      }
                     />
                   </section>
                 )}
-                <CompletedActivities
-                  key={state.profile.programme}
-                  data={state}
-                  courses={[...catalog.courses, ...catalog.resources]}
-                  activityCompletedAt={state.activityCompletedAt || {}}
-                  activities={state.activities}
-                  busy={busy}
-                  save={action}
-                  read={request}
-                />
               </>
             )}
           </div>

@@ -202,78 +202,50 @@ async function checkSavedOutcomes({ page, nav, session, webUrl }) {
   await expect(page.getByRole('region', { name: 'Course outcomes for CCA101' })).toBeVisible();
 }
 
-async function checkPractice({ page, nav, session, webUrl, base }) {
-  await page.goto(webUrl,{waitUntil:'domcontentloaded'});
+async function checkCompletedColumn({ page, nav, session, webUrl }) {
+  const activities = async () => (await store.read('dev:' + session)).activities;
+  await page.goto(webUrl, { waitUntil: 'domcontentloaded' });
   await nav('Learning Plan');
-  const finished=page.getByRole('region',{name:'Completed activities'}); await expect(finished).toBeVisible(); await expect(finished.getByText('Programming Fundamentals',{exact:true})).toHaveCount(0); await expect(finished.getByText('Database Fundamentals',{exact:true})).toHaveCount(0); const quick=finished.getByRole('button',{name:/Quick practice for Introduction to Git/});
-  await quick.focus(); await quick.press('Enter');
-  await expect(page.locator('.practice-question')).toBeFocused();
-  await page.getByRole('button',{name:'Close',exact:true}).press('Enter');
-  await expect(page.locator('.practice-question')).toHaveCount(0);
-  await expect(quick).toBeFocused();
-  if ((await store.read('dev:'+session)).quizAttempts?.length) throw Error('Closing submitted an attempt');
-  let release, intercepted=false;
-  await page.route('**/api/quiz/MS-GIT-INTRO', async route=>{
-    intercepted=true;
-    await new Promise(resolve=>{release=resolve;});
-    await route.fulfill({status:200,json:{activityId:'MS-GIT-INTRO',version:'stale',question:'Stale response',options:['A','B']}});
-  });
-  await quick.press('Enter');
-  await expect.poll(()=>intercepted && typeof release).toBe('function');
-  await page.getByRole('button',{name:'Cancel',exact:true}).press('Enter');
-  await expect(quick).toBeFocused();
-  release();
-  await page.unroute('**/api/quiz/MS-GIT-INTRO');
-  await expect(page.locator('.practice-question')).toHaveCount(0);
-  await page.route('**/api/quiz', route=>route.fulfill({status:500,json:{error:'Fixture practice save failed'}}));
-  await quick.press('Enter');
-  await page.getByRole('radio').nth(1).check();
-  await page.getByRole('button',{name:'Check answer'}).click();
-  await expect(page.getByRole('button',{name:'Close',exact:true})).toBeEnabled();
-  await expect(page.getByText('Fixture practice save failed',{exact:true}).first()).toBeVisible();
-  await page.getByRole('button',{name:'Close',exact:true}).click();
-  await expect(quick).toBeFocused();
-  await page.unroute('**/api/quiz');
-  if ((await store.read('dev:'+session)).quizAttempts?.length) throw Error('Failed save recorded an attempt');
-  let releaseSave;
-  await page.route('**/api/quiz', async route=>{
-    await new Promise(resolve=>{releaseSave=resolve;});
-    await route.fulfill({status:500,json:{error:'Delayed fixture save failed'}});
-  });
-  await quick.press('Enter');
-  await page.getByRole('radio').nth(1).check();
-  await page.getByRole('button',{name:'Check answer'}).click();
-  await expect.poll(()=>typeof releaseSave).toBe('function');
-  await page.getByRole('button',{name:'Close',exact:true}).click();
-  await expect(page.locator('.practice-question')).toHaveCount(0);
-  releaseSave();
-  await expect(quick).toBeFocused();
-  await page.unroute('**/api/quiz');
-  if ((await store.read('dev:'+session)).quizAttempts?.length) throw Error('Closed failed save recorded an attempt');
-  await quick.press('Enter');
-  await expect(page.locator('.practice-question')).toBeFocused();
-  await page.getByRole('radio').nth(1).check();
-  await page.getByRole('button',{name:'Check answer'}).click();
-  const result=page.locator('.practice-feedback');
-  await expect(result).toBeFocused();
-  {
-    const retry=page.getByRole('button',{name:'Try again'});
-    await retry.scrollIntoViewIfNeeded();
-    const before=await page.evaluate(()=>window.scrollY);
-    await retry.click();
-    await expect(result).toHaveCount(0);
-    if (Math.abs(await page.evaluate(()=>window.scrollY)-before)>2) throw Error('Retry moved the page');
-    await page.getByRole('radio').first().check();
-    await page.getByRole('button',{name:'Check answer'}).click();
-    await expect(result).toBeFocused();
+  await expect(page.getByText(/practice/i)).toHaveCount(0);
+  const completed = page.getByRole('region', { name: 'Completed activities' });
+  const external = page.getByRole('region', { name: 'External learning', exact: true });
+  const git = completed.getByRole('listitem').filter({ hasText: 'Introduction to Git' });
+  await expect(git).toContainText('Microsoft Learn · Completed');
+  await expect(completed.getByText('Database Fundamentals', { exact: true })).toHaveCount(0);
+  if (page.viewportSize().width >= 1500) {
+    const [a, b] = [await external.boundingBox(), await completed.boundingBox()];
+    assert.ok(a.x + a.width <= b.x || b.x + b.width <= a.x, 'Completed is not beside External learning');
   }
-  await expect(page.getByRole('link',{name:/Review learning material/})).toBeVisible();
-  await page.getByRole('button',{name:'Done',exact:true}).click();
-  await expect(quick).toBeFocused();
-  const state=await store.read('dev:'+session);
-  if(state.quizAttempts.map(a=>a.correct).join(',')!=='false,true' || state.activities.CCA202!=='Pending') throw Error('Attempt or saved selection missing');
-  await page.reload(); await nav('Learning Plan');
-  await expect(page.getByText(/Latest practice:/)).toBeVisible();
+  // A failed save keeps the course ticked.
+  const tick = git.getByRole('checkbox', { name: 'Introduction to Git' });
+  await page.route('**/api/activity', route => route.fulfill({ status: 500, json: { error: 'Fixture undo failed' } }));
+  await tick.press('Space');
+  await expect(page.getByText('Fixture undo failed', { exact: true })).toBeVisible();
+  await expect(tick).toBeChecked();
+  assert.equal((await activities())['MS-GIT-INTRO'], 'Completed');
+  await page.unroute('**/api/activity');
+  // Unticking moves the course back to External learning, where it can be completed again.
+  await tick.press('Space');
+  await expect(git).toHaveCount(0);
+  await expect(completed).toBeFocused();
+  assert.equal((await activities())['MS-GIT-INTRO'], 'Pending');
+  assert.equal((await activities()).CCA202, 'Pending');
+  await external.getByRole('button', { name: 'List', exact: true }).click();
+  await external.getByRole('button', { name: 'Mark complete', exact: true }).click();
+  await expect(git).toBeVisible();
+  // Removing asks first.
+  const remove = git.getByRole('button', { name: 'Remove Introduction to Git from plan' });
+  await remove.click();
+  const dialog = page.getByRole('dialog', { name: 'Remove Introduction to Git?' });
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  assert.equal((await activities())['MS-GIT-INTRO'], 'Completed');
+  await remove.click();
+  await dialog.getByRole('button', { name: 'Remove', exact: true }).click();
+  await expect(git).toHaveCount(0);
+  assert.equal((await activities())['MS-GIT-INTRO'], undefined);
+  await page.reload();
+  await nav('Learning Plan');
+  await expect(git).toHaveCount(0);
 }
 
 async function checkChecklist({ page, nav, session, webUrl, base }) {
@@ -632,6 +604,42 @@ async function checkRequiredCore({ page, nav, session, webUrl }) {
     ?.find(r => r.courseId === 'SYN-WEB201')?.grade, 'A');
 }
 
+// Clicking a class opens its editor right beside it, on screen, in both axis layouts.
+async function checkEditorPlacement({ page, nav, session, webUrl }) {
+  const identity = 'dev:' + session;
+  await store.update(identity, (await store.read(identity)).revision, async state => {
+    const slot = (course, day, start, end) => ({ course, group: '', day, start, end, semester: state.semester });
+    state.timetable = [
+      slot('CCA201', 'Monday', '08:00', '08:50'), slot('CCA202', 'Wednesday', '11:00', '12:50'),
+      slot('CCA203', 'Sunday', '17:00', '18:50'), slot('CKS223', 'Thursday', '09:00', '17:50'),
+    ];
+  });
+  await page.goto(webUrl, { waitUntil: 'domcontentloaded' });
+  await nav('Academic Profile');
+  await page.getByRole('button', { name: 'Week', exact: true }).click();
+  const editor = page.getByRole('dialog', { name: 'Session editor' });
+  for (const layout of ['days across', 'time across']) {
+    if (layout === 'time across') await page.getByRole('button', { name: 'Swap axes' }).click();
+    for (const course of ['CCA201', 'CCA202', 'CCA203', 'CKS223']) {
+      const event = page.locator('.planning-event').filter({ hasText: course });
+      await event.scrollIntoViewIfNeeded();
+      await event.click();
+      await expect(editor.getByRole('combobox', { name: 'Course', exact: true })).toHaveValue(course);
+      const [target, popup, view] = [await event.boundingBox(), await editor.boundingBox(), page.viewportSize()];
+      const label = `${course} with ${layout}`;
+      assert.ok(popup.y >= 0 && popup.y + popup.height <= view.height + 1, `${label}: editor leaves the screen`);
+      // Phones show the editor as a sheet at the bottom.
+      if (view.width > 760) {
+        const x = Math.max(popup.x - target.x - target.width, target.x - popup.x - popup.width, 0);
+        const y = Math.max(popup.y - target.y - target.height, target.y - popup.y - popup.height, 0);
+        assert.ok(Math.hypot(x, y) <= 40, `${label}: editor is ${Math.round(Math.hypot(x, y))}px away`);
+        if (course !== 'CKS223') assert.ok(x + y > 0, `${label}: editor covers the class`);
+      }
+      await editor.getByRole('button', { name: 'Close session editor' }).click();
+    }
+  }
+}
+
 async function checkStudyCapacity({ page, nav, session, webUrl }) {
   const identity = 'dev:' + session;
   await store.update(identity, (await store.read(identity)).revision, async state => {
@@ -928,10 +936,11 @@ async function main() {
         ['coverage pills and saved selections', checkCoverage],
         ['saved outcomes for completed and ongoing courses', checkSavedOutcomes],
         ['study capacity and course hours', checkStudyCapacity],
+        ['timetable editor opens beside the class', checkEditorPlacement],
         ['Learning Plan filters and saves sessions for its active semester', checkPlannerSemester],
         ['course and career history', checkCareerHistory],
         ['core prerequisite eligibility', checkPreparation],
-        ['quiz close, retry and persistence', checkPractice],
+        ['completed column: untick, complete again, remove', checkCompletedColumn],
         ['current-year timetable checklist', checkChecklist],
         ['profile checklist covers eight terms and preserves classes', checkChecklistTerms],
         ['recommendations follow profile semester without moving saved classes', checkRecommendationSemester],

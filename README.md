@@ -104,9 +104,8 @@ study availability. Confirm your timetable includes current commitments. Where a
 provider duration is unknown, enter estimated hours. The roadmap remains a draft
 when rules, offerings, workload or capacity are incomplete. A schedule-checked
 external plan shows weekly study allocations; this does not confirm enrolment.
-Completed activities retain reversible status controls. Three approved optional
-practice checks are available after completing the corresponding Microsoft modules;
-these never award credits or certify competence.
+In Learning activities, the Completed column lists finished courses with their
+dates and matched skills. Untick a course to undo its completion.
 
 Additional checks (run from root):
 
@@ -131,4 +130,4 @@ saved classes. Study-plan placements are advisory.
 
 ## Browser regression checks
 
-GitHub Actions runs the current planning and practice browser checks on Windows, macOS and Linux. To run them locally, install Playwright Chromium with `npx playwright install chromium` (use `--with-deps` on Linux if system dependencies are missing), then run `node scripts/verify-current-planning.cjs`. The script starts isolated local services and uses disposable workspaces.
+GitHub Actions runs the current planning browser checks on Windows, macOS and Linux. To run them locally, install Playwright Chromium with `npx playwright install chromium` (use `--with-deps` on Linux if system dependencies are missing), then run `node scripts/verify-current-planning.cjs`. The script starts isolated local services and uses disposable workspaces.

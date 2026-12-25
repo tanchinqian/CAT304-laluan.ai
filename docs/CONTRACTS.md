@@ -178,6 +178,7 @@ returns a question without its answer; `POST /api/quiz` accepts revision, id and
 answer index, only after completion. Bounded attempts store source/question version,
 answer, correctness and timestamp independently of credit or coverage. No pass or
 professional competence is awarded. Questions without reviewed content stay unavailable.
+The web app no longer offers these checks; the routes and saved attempts remain.
 
 Additional planning fields: `timetableConfirmed` is a student declaration that
 saved commitments are complete; it is never an institutional verification. A

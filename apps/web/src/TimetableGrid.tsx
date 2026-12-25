@@ -2,6 +2,8 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 
 type Session = { day: string; start: string; end: string; course: string };
+/** Screen position of the clicked class or time, used to open the editor beside it. */
+export type AnchorRect = { left: number; right: number; top: number; bottom: number };
 type Range = { day: string; anchor: number; end: number };
 const days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 const START_HOUR = 8;
@@ -27,8 +29,8 @@ export default function TimetableGrid({ sessions, courseColors, onSelect, onEdit
   sessions: Session[];
   courseColors?: Record<string, string>;
   toolbarTarget: HTMLElement | null;
-  onSelect: (range: {day: string; start: string; end: string}, anchor?: {x: number; y: number}) => void;
-  onEdit: (index: number, anchor?: {x: number; y: number}) => void;
+  onSelect: (range: {day: string; start: string; end: string}, anchor?: AnchorRect) => void;
+  onEdit: (index: number, anchor?: AnchorRect) => void;
 }) {
   const [selection, setSelection] = useState<Range | null>(null);
   const [error, setError] = useState("");
@@ -54,9 +56,11 @@ export default function TimetableGrid({ sessions, courseColors, onSelect, onEdit
   const committed = useRef<Range | null>(null);
   const grid = useRef<HTMLDivElement>(null);
   const anchorFor = (range: Range) => {
-    const cell = grid.current?.querySelector<HTMLElement>(`[data-day="${range.day}"][data-hour="${Math.min(range.anchor, range.end)}"]`);
-    const rect = cell?.getBoundingClientRect();
-    return rect ? {x: rect.right, y: rect.top} : undefined;
+    const cellRect = (hour: number) => grid.current
+      ?.querySelector<HTMLElement>(`[data-day="${range.day}"][data-hour="${hour}"]`)?.getBoundingClientRect();
+    const first = cellRect(Math.min(range.anchor, range.end));
+    const last = cellRect(Math.max(range.anchor, range.end));
+    return first && last && { left: first.left, top: first.top, right: last.right, bottom: last.bottom };
   };
   const current = useRef({ sessions, onSelect });
   current.current = { sessions, onSelect };
@@ -212,10 +216,7 @@ export default function TimetableGrid({ sessions, courseColors, onSelect, onEdit
                 style={swapped
                   ? {left: `${(start - START_HOUR * 60) / totalMinutes * 100}%`, width: `${(end - start) / totalMinutes * 100}%`, top: day * 65, height: 65}
                   : {left: `${day * 100 / days.length}%`, width: `${100 / days.length}%`, top: (start - START_HOUR * 60) / 60 * 65, height: Math.max(25, (end - start) / 60 * 65)}}
-                onClick={event => {
-                  const rect = event.currentTarget.getBoundingClientRect();
-                  onEdit(index, {x: rect.right, y: rect.top});
-                }}>
+                onClick={event => onEdit(index, event.currentTarget.getBoundingClientRect())}>
                 <strong>{session.course}</strong><span>{session.start}–{session.end}</span>
               </button>;
             })}

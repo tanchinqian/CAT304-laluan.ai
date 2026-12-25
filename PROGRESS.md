@@ -1,5 +1,22 @@
 # Project progress
 
+## Learning Plan: Completed column, and the class editor opens beside the class
+
+Tan Chin Qian / `claude/compact-coursework`. The bottom "Completed activities"
+section with quick practice is gone. Learning activities now has a Completed column
+beside External learning: progress, completion date and the career skills each
+course adds. Untick a course to undo completion; Open course, Remove (asks first)
+and, for USM courses, Change result are also there. It replaces the Show filter.
+Clicking a class in either timetable opens the editor beside it, within the screen.
+Effects on teammates: the quiz API, `quizzes.json` and saved attempts are unchanged,
+but no page uses them now. `scripts/quiz-drafts.cjs` (entry below) and its tests were
+removed because nothing would show the questions; they remain in commit 8a0c675.
+Checks: `npm test` 76 passed, 1 skipped; web build passed; catalogue tests 4 passed;
+`verify-current-planning.cjs` 16/16 at 2000px, 1365px and 390px (mocked NLP),
+covering untick, failed save, complete again, remove and editor placement.
+Firebase, PostgreSQL and Gemini were not used. Remaining: agree with the team
+whether to retire the unused quiz API.
+
 ## Gemini drafts practice questions, a person approves them
 
 Tan Chin Qian / `claude/compact-coursework`. New `scripts/quiz-drafts.cjs`: `draft`

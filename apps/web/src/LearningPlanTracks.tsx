@@ -10,10 +10,11 @@ type Props = {
   skillName: (id: string) => string;
   renderActivity: (id: string) => ReactNode;
   completeExternal: (id: string) => void;
+  completedColumn: ReactNode;
 };
 
 export default function LearningPlanTracks({
-  university, external, missingSkills, analysed, skillName, renderActivity, completeExternal,
+  university, external, missingSkills, analysed, skillName, renderActivity, completeExternal, completedColumn,
 }: Props) {
   const [search, setSearch] = useState("");
   const [showTree, setShowTree] = useState(true);
@@ -72,7 +73,7 @@ export default function LearningPlanTracks({
   );
 
   return (
-    <div className="learning-plan-tracks">
+    <div className={`learning-plan-tracks${university.length ? "" : " no-usm"}`}>
       <section className="learning-plan-track track-card track-card--usm" aria-label="USM courses and electives">
         <div className="learning-plan-track-heading">
           <div className="track-heading-copy">
@@ -80,7 +81,7 @@ export default function LearningPlanTracks({
           </div>
           <span className="badge">{university.length} {university.length === 1 ? "course" : "courses"}</span>
         </div>
-        {!university.length && <p className="muted track-empty-note">No USM courses in this view.</p>}
+        {!university.length && <p className="muted track-empty-note">No active USM courses.</p>}
         {!!university.length && (
           <div className="track-scroll" role="region" aria-label="USM course list" tabIndex={0}>
             {orderedCategories.map(([category, items]) => (
@@ -117,7 +118,7 @@ export default function LearningPlanTracks({
             <input type="search" value={search} onChange={event => setSearch(event.target.value)} />
           </label>
         )}
-        {!visible.length && <p className="muted track-empty-note">{external.length ? "No resources match your search." : "No external resources in this view."}</p>}
+        {!visible.length && <p className="muted track-empty-note">{external.length ? "No resources match your search." : "No active external courses."}</p>}
         {showTree && !!diagram.length && (
           <>
             <LearningTreeDiagram branches={diagram} selection={selection}
@@ -153,6 +154,7 @@ export default function LearningPlanTracks({
           </div>
         )}
       </section>
+      {completedColumn}
     </div>
   );
 }
