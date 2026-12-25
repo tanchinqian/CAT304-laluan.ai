@@ -741,7 +741,15 @@ async function checkCareerHistory({ page, session, webUrl }) {
     const history = page.getByRole('region', { name: 'History' });
     await expect(history).toContainText('Programming Fundamentals');
     await expect(history).toContainText('Year 1');
-    await expect(history.getByRole('row', { name: /Retired course/ })).toContainText('No longer in your courses');
+    const course = name => history.getByRole('listitem').filter({ hasText: name });
+    await expect(course('Retired course')).toContainText('No longer in your courses');
+    const filters = history.getByRole('group', { name: 'Filter completed courses' });
+    await filters.getByRole('button', { name: 'Year 1 1', exact: true }).press('Enter');
+    await expect(course('Retired course')).toHaveCount(0);
+    await expect(course('Programming Fundamentals')).toBeVisible();
+    await filters.getByRole('button', { name: 'All 2', exact: true }).press('Enter');
+    await expect(course('Retired course')).toBeVisible();
+    await expect(history.getByRole('button', { name: 'Open Skill-Gap Analysis' })).toBeVisible();
     await history.getByRole('button', { name: /Career goals \(2\)/ }).press('Enter');
     await expect(history).toContainText('29% → 43%');
     await history.getByText('View saved plan (1)').click();
@@ -756,7 +764,9 @@ async function checkCareerHistory({ page, session, webUrl }) {
       state.snapshots.push({ date: '2026-12-14T04:00:00.000Z', careerId: 'data', score: 29, covered: 2, reason: 'Activity completion updated' });
     });
     await page.reload();
-    await expect(history.getByRole('row', { name: /Programming Fundamentals/ })).toContainText('Yes · ');
+    await expect(course('Programming Fundamentals')).toContainText(D.catalog.skills.find(row => row.id === role.skills[0]).name);
+    await history.getByRole('button', { name: 'Counts towards Data analyst 1', exact: true }).press('Enter');
+    await expect(course('Retired course')).toHaveCount(0);
     await expect(page.getByText(`${role.skills.length - 1} left to learn`, { exact: true })).toBeVisible();
     if (process.env.OVERVIEW_SHOTS) await page.screenshot({ path: `${process.env.OVERVIEW_SHOTS}-courses-${page.viewportSize().width}.png`, fullPage: true });
     await history.getByRole('button', { name: /Career goals/ }).click();

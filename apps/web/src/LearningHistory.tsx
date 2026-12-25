@@ -3,8 +3,10 @@ import { useState } from "react";
 export type CompletedRow = {
   id: string;
   name: string;
-  detail: string;
-  when: string;
+  /** Heading the course is listed under, such as "Year 2" or "External courses". */
+  group: string;
+  code?: string;
+  date?: string;
   skills: string[];
   removed?: boolean;
 };
@@ -17,19 +19,24 @@ export type CareerRow = {
   saved: { id: string; name: string; status: string }[];
 };
 
-const RECENT = 5;
-
-export default function LearningHistory({ courses, careers, careerName, analysed, busy, onSwitch }: {
+export default function LearningHistory({ courses, careers, careerName, analysed, busy, onAnalyse, onSwitch }: {
   courses: CompletedRow[];
   careers: CareerRow[];
   careerName: string;
   analysed: boolean;
   busy: boolean;
+  onAnalyse: () => void;
   onSwitch: (careerId: string) => void;
 }) {
   const [view, setView] = useState<"courses" | "careers">("courses");
-  const [showAll, setShowAll] = useState(false);
-  const shown = showAll ? courses : courses.slice(0, RECENT);
+  const [group, setGroup] = useState("");
+  const [matchedOnly, setMatchedOnly] = useState(false);
+  const groups = [...new Set(courses.map(row => row.group))];
+  // A saved change can empty the chosen group; show everything again then.
+  const activeGroup = groups.includes(group) ? group : "";
+  const matched = courses.filter(row => row.skills.length);
+  const onlyMatched = matchedOnly && matched.length > 0;
+  const shown = (onlyMatched ? matched : courses).filter(row => !activeGroup || row.group === activeGroup);
   return (
     <section className="panel learning-history" aria-labelledby="learning-history-heading">
       <div className="learning-history-head">
@@ -41,28 +48,47 @@ export default function LearningHistory({ courses, careers, careerName, analysed
       </div>
       {view === "courses" ? (
         !courses.length ? <p className="muted">Courses you complete will be listed here, even if you change career.</p> : <>
-          <table>
-            <thead><tr><th scope="col">Course</th><th scope="col">Completed</th><th scope="col">Counts towards {careerName}?</th></tr></thead>
-            <tbody>
-              {shown.map(row => (
-                <tr key={row.id}>
-                  <td><strong>{row.name}</strong><small>{row.detail}</small></td>
-                  <td>{row.when}</td>
-                  <td>
-                    {row.removed ? <span className="muted">No longer in your courses</span>
-                      : !analysed ? <span className="muted">Run Skill-Gap Analysis to check</span>
-                        : row.skills.length ? <span className="history-yes">Yes · {row.skills.join(", ")}</span>
-                          : <span className="muted">No matching skills</span>}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          {courses.length > RECENT && (
-            <button type="button" className="button button-quiet" aria-expanded={showAll} onClick={() => setShowAll(!showAll)}>
-              {showAll ? "Show fewer" : `Show all ${courses.length}`}
-            </button>
-          )}
+          <div className="history-filters">
+            {groups.length > 1 && (
+              <div role="group" aria-label="Filter completed courses">
+                {["", ...groups].map(name => (
+                  <button type="button" key={name} aria-pressed={activeGroup === name} onClick={() => setGroup(name)}>
+                    {name || "All"} <span>{name ? courses.filter(row => row.group === name).length : courses.length}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+            {!analysed ? (
+              <p>
+                See which courses count towards {careerName}.{" "}
+                <button type="button" className="button button-quiet" onClick={onAnalyse}>Open Skill-Gap Analysis</button>
+              </p>
+            ) : matched.length ? (
+              <button type="button" className="history-match-filter" aria-pressed={onlyMatched} onClick={() => setMatchedOnly(!onlyMatched)}>
+                Counts towards {careerName} <span>{matched.length}</span>
+              </button>
+            ) : <p>No completed course matches a {careerName} skill yet.</p>}
+          </div>
+          <div className="history-groups" role="region" aria-label="Completed courses" tabIndex={0}>
+            {!shown.length && <p className="muted">No course in {activeGroup} counts towards {careerName}.</p>}
+            {groups.filter(name => shown.some(row => row.group === name)).map(name => (
+              <section className="history-group" key={name} aria-label={name}>
+                <h3>{name}</h3>
+                <ul>
+                  {shown.filter(row => row.group === name).map(row => (
+                    <li key={row.id} className={row.skills.length ? "is-matched" : undefined}>
+                      <strong>{row.name}</strong>
+                      {(row.code || row.date) && <small>{[row.code, row.date].filter(Boolean).join(" · ")}</small>}
+                      {row.removed && <small>No longer in your courses</small>}
+                      {row.skills.length > 0 && (
+                        <span className="history-skills">{row.skills.map(name => <span key={name}>{name}</span>)}</span>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ))}
+          </div>
         </>
       ) : !careers.length ? <p className="muted">Careers you analyse will be listed here.</p> : (
         <ul className="career-history">

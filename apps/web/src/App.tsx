@@ -1674,14 +1674,22 @@ export default function App() {
       ...completedIds.map(id => ({ id, date: state.activityCompletedAt?.[id], year: state.profile.courseYears?.[id], removed: false })),
       ...removed.map(row => ({ id: row.id, date: row.completedAt, year: undefined, removed: true })),
     ].sort((x, y) => (y.date || "").localeCompare(x.date || "") || (y.year || "").localeCompare(x.year || "") || x.id.localeCompare(y.id))
-      .map((row): CompletedRow => ({
-        id: row.id,
-        name: item(row.id)?.name || recorded.get(row.id)?.name || row.id,
-        detail: catalog.courses.some(course => course.id === row.id) || recorded.get(row.id)?.kind === "course" ? `USM · ${row.id}` : "External",
-        when: row.date ? fullDate(row.date) : row.year ? `Year ${row.year}` : "Date not recorded",
-        skills: counted(row.id),
-        removed: row.removed,
-      }));
+      .map((row): CompletedRow => {
+        const usm = catalog.courses.some(course => course.id === row.id) || recorded.get(row.id)?.kind === "course";
+        return {
+          id: row.id,
+          name: item(row.id)?.name || recorded.get(row.id)?.name || row.id,
+          group: !usm ? "External courses" : row.year ? `Year ${row.year}` : "Year not recorded",
+          code: usm ? row.id : undefined,
+          date: fullDate(row.date) || undefined,
+          skills: row.removed ? [] : counted(row.id),
+          removed: row.removed,
+        };
+      })
+      // Newest year first, then courses without a year, then external courses.
+      .sort((x, y) => Number(x.group.startsWith("External")) - Number(y.group.startsWith("External")) ||
+        Number(x.group === "Year not recorded") - Number(y.group === "Year not recorded") ||
+        y.group.localeCompare(x.group));
     const seriesIds = [...new Set([
       ...(effectiveCareerId ? [effectiveCareerId] : []),
       ...[...(state.careerHistory || [])].reverse().map(row => row.careerId),
@@ -1708,6 +1716,7 @@ export default function App() {
         careerName={role?.name || "your career"}
         analysed={!!state.analysis}
         busy={busy}
+        onAnalyse={() => setTab(tabs[2])}
         onSwitch={id => {
           if (profileDirty) {
             setFailed(true);

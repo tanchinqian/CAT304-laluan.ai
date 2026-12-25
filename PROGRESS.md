@@ -1,5 +1,18 @@
 # Project progress
 
+## Overview history: course cards with filters
+
+Tan Chin Qian / `claude/compact-coursework`. The completed-course table in History
+is now cards grouped by year, with external courses in their own group. Students
+can filter by group and, after an analysis, by courses that count towards the
+current career; those cards are green and name the matched skills. Before an
+analysis one link replaces the message repeated on every row. Changed
+`LearningHistory.tsx`, `App.tsx`, `styles.css` and one browser script; no API,
+contract or storage changes. Checks: `npm test` 76 passed, 1 skipped; web build
+passed; catalogue tests 4 passed; `verify-current-planning.cjs` 15/15 at 1365px
+and 390px, now covering the filters (mocked NLP). Also viewed with the real NLP
+service. Firebase, PostgreSQL and Gemini were not used.
+
 ## Skill-Gap Analysis: tabs first, one course evidence panel
 
 Tan Chin Qian / `claude/compact-coursework`. The All / Missing / Covered tabs now
