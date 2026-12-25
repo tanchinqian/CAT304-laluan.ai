@@ -1,5 +1,15 @@
 # Project progress
 
+## Academic Profile two-column layout restored
+
+Tan Chin Qian / `claude/compact-coursework` (from `codex/macos-selection-ci`
+at `02d77cc`). Restore the earlier layout: Degree & goal on the left, completed
+coursework on the right, semesters stacked. Only `App.tsx` and `styles.css`
+changed; no API or storage changes. Node 22.24.0 (project pins 24.23.0):
+69 tests passed, one skipped; web build and browser planning checks at 1365px
+and 390px passed with mocked NLP and disposable files. Live Firebase,
+PostgreSQL and Gemini were not used.
+
 ## Person D — Overview completed-course split & overall UI polish (Tasks 6 & 10)
 
 Chong Han Zheng / `fix/overview-and-ui` (branched from `codex/macos-selection-ci`

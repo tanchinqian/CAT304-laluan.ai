@@ -5623,7 +5623,7 @@ blockquote {
 /* === Stitch Prototype Structural Upgrades & ui-redesign features === */
 .profile-workspace {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
+  grid-template-columns: minmax(320px, 0.9fr) minmax(0, 1.35fr);
   gap: 20px;
   align-items: start;
 }
@@ -5634,20 +5634,8 @@ blockquote {
   gap: 18px;
 }
 
-.profile-form-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-  gap: 16px 24px;
-  align-items: start;
-}
-
-.profile-form-stack label,
-.profile-form-grid label {
+.profile-form-stack label {
   margin-bottom: 0;
-}
-
-.profile-career-field {
-  min-width: 0;
 }
 
 .semester-pills {
@@ -7186,29 +7174,6 @@ blockquote {
 
   .coursework-credits-strip dd {
     font-size: 20px;
-  }
-}
-
-.coursework-semesters-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px 20px;
-  align-items: start;
-}
-
-.coursework-semesters-grid:has(> :only-child) {
-  grid-template-columns: minmax(0, 1fr);
-}
-
-.coursework-semesters-grid>.coursework-semester-group+.coursework-semester-group {
-  margin-top: 0;
-}
-
-@media (max-width: 960px) {
-
-  .profile-form-grid,
-  .coursework-semesters-grid {
-    grid-template-columns: minmax(0, 1fr);
   }
 }
 

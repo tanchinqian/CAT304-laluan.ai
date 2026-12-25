@@ -2705,11 +2705,11 @@ export default function App() {
                   </div>
                 )}
                 <div className="profile-workspace">
-                  <section className="panel profile-degree-panel">
+                  <section className="panel">
                     <div className="panel-heading">
                       <h2>Degree &amp; goal</h2>
                     </div>
-                    <div className="profile-form-grid">
+                    <div className="profile-form-stack">
                       <label>
                         Programme
                         {catalog.programmes?.length ? (
@@ -2756,7 +2756,37 @@ export default function App() {
                           />
                         )}
                       </label>
-                      <div className="profile-career-field">
+                      <div className="year-pills-group" role="group" aria-label="Current year of study">
+                        <span className="year-pills-label">Current year of study</span>
+                        <div className="year-pills">
+                          {["1", "2", "3", "4"].map((y) => (
+                            <button
+                              key={y}
+                              type="button"
+                              aria-pressed={profile.year === y}
+                              className={profile.year === y ? "year-pill active" : "year-pill"}
+                              onClick={() => setProfile({ ...profile, year: y, currentSemester: profile.currentSemester ?? "1" })}
+                            >
+                              Year {y}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                      <div className="year-pills-group" role="group" aria-label="Current semester of study">
+                        <span className="year-pills-label">Current semester of study</span>
+                        <div className="year-pills">
+                          {(["1", "2"] as const).map(term => (
+                            <button key={term} type="button"
+                              disabled={!profile.year}
+                              aria-pressed={profile.currentSemester === term}
+                              className={profile.currentSemester === term ? "year-pill active" : "year-pill"}
+                              onClick={() => setProfile({ ...profile, currentSemester: term })}>
+                              Semester {term}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                      <div>
 <CareerPicker
                       careers={catalog.careers}
                       value={profile.careerTitle || ""}
@@ -2855,36 +2885,6 @@ export default function App() {
                               when its required skills are added to the catalogue.
                             </p>
                           )}
-                      </div>
-                      <div className="year-pills-group" role="group" aria-label="Current year of study">
-                        <span className="year-pills-label">Current year of study</span>
-                        <div className="year-pills">
-                          {["1", "2", "3", "4"].map((y) => (
-                            <button
-                              key={y}
-                              type="button"
-                              aria-pressed={profile.year === y}
-                              className={profile.year === y ? "year-pill active" : "year-pill"}
-                              onClick={() => setProfile({ ...profile, year: y, currentSemester: profile.currentSemester ?? "1" })}
-                            >
-                              Year {y}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                      <div className="year-pills-group" role="group" aria-label="Current semester of study">
-                        <span className="year-pills-label">Current semester of study</span>
-                        <div className="year-pills semester-pills">
-                          {(["1", "2"] as const).map(term => (
-                            <button key={term} type="button"
-                              disabled={!profile.year}
-                              aria-pressed={profile.currentSemester === term}
-                              className={profile.currentSemester === term ? "year-pill active" : "year-pill"}
-                              onClick={() => setProfile({ ...profile, currentSemester: term })}>
-                              Semester {term}
-                            </button>
-                          ))}
-                        </div>
                       </div>
                     </div>
                   </section>
@@ -3156,7 +3156,6 @@ export default function App() {
                                   {ids.length === 1 ? "course" : "courses"}
                                 </span>
                               </div>
-                              <div className="coursework-semesters-grid">
                               {["1", "2", ""].map(term => {
                                 const termIds = ids.filter(id => semesterOf(id, year) === term);
                                 if (!termIds.length) return null;
@@ -3398,7 +3397,6 @@ export default function App() {
                                 </div>
                                 );
                               })}
-                              </div>
                             </section>
                           );
                         });
