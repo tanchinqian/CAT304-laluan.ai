@@ -3339,6 +3339,8 @@ export default function App() {
                                   });
                                   const isMissingGrade =
                                     gradeValidationAttempted && missingPreviousGradeIds.has(id);
+                                  const isFailedGrade =
+                                    effectiveRecord?.result === "failed" || effectiveRecord?.grade === "F";
                                   return (
                                     <div className={`coursework-item-wrap${isFailedCompulsory ? " is-failed" : ""}${isMissingGrade ? " is-missing-grade" : ""}`} key={id}>
                                       <div className="coursework-item">
@@ -3347,17 +3349,16 @@ export default function App() {
                                           <span className="coursework-item-name">
                                             {courseObj?.name || "Course unavailable"}
                                           </span>
-                                          {isFailedCompulsory && (
+                                          {isFailedCompulsory ? (
                                             <RetakeBadge category={courseCategory} />
-                                          )}
+                                          ) : isFailedGrade ? (
+                                            <span className="retake-badge">Retake required</span>
+                                          ) : null}
                                           {isMissingGrade && (
                                             <span className="coursework-missing-note">Grade required</span>
                                           )}
                                           {isInProgress && (
                                             <span className="match-tag">In progress</span>
-                                          )}
-                                          {!editingCoursework && effectiveRecord?.result === "unknown" && effectiveRecord.grade && (
-                                            <span className="coursework-status-note">Unconfirmed</span>
                                           )}
                                         </div>
                                         <div className="coursework-item-actions">
@@ -3369,9 +3370,6 @@ export default function App() {
                                                 invalid={isMissingGrade}
                                                 onChange={updateCourseRecord}
                                               />
-                                              {effectiveRecord?.result === "unknown" && effectiveRecord.grade && (
-                                                <span className="muted">Unconfirmed result</span>
-                                              )}
                                               <button
                                                 type="button"
                                                 className="icon-button"
@@ -3416,7 +3414,7 @@ export default function App() {
                                                         : effectiveRecord?.result === "in-progress"
                                                           ? " is-progress"
                                                           : effectiveRecord?.grade
-                                                            ? " is-unconfirmed"
+                                                            ? " is-grade"
                                                             : ""
                                                 }`}
                                               >

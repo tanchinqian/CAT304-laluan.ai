@@ -397,6 +397,17 @@ async function checkChecklistTerms({ page, nav, session, webUrl }) {
         }
         if (programme.id === 'US6481003' && year === '3' && term === '1') {
           await expect(page.getByLabel('Grade or status for CIC331')).toHaveValue('in-progress');
+          const cicRow = page.locator('.coursework-item-wrap').filter({ hasText: 'CIC331' });
+          for (const lowGrade of ['C-', 'D+', 'D', 'D-']) {
+            await page.getByLabel('Grade or status for CIC331').selectOption('grade:' + lowGrade);
+            await expect(cicRow.getByText(/Unconfirmed/i)).toHaveCount(0);
+            await expect(cicRow.getByText(/Retake required/i)).toHaveCount(0);
+          }
+          await page.getByRole('button', { name: 'Done', exact: true }).first().click();
+          await expect(cicRow.locator('.coursework-pill', { hasText: /^D-$/ })).toBeVisible();
+          await expect(cicRow.getByText(/Unconfirmed/i)).toHaveCount(0);
+          await expect(cicRow.getByText(/Retake required/i)).toHaveCount(0);
+          await page.getByRole('button', { name: 'Edit', exact: true }).first().click();
           const retakes = page.getByRole('region', { name: 'Failed compulsory courses requiring retake' });
           for (const code of ['CIC331', 'CKC311']) {
             await page.getByLabel('Grade or status for ' + code).selectOption('grade:F');
