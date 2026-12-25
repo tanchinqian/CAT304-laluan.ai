@@ -1,5 +1,20 @@
 # Project progress
 
+## Gemini drafts practice questions, a person approves them
+
+Tan Chin Qian / `claude/compact-coursework`. New `scripts/quiz-drafts.cjs`: `draft`
+asks Gemini for one question per external course (ten demo courses by default) and
+`review` lets a named person approve or reject each one. Only approved questions
+reach `quizzes.json`. The "No reviewed practice questions yet." text is hidden for
+courses without a question. The existing rule that unreviewed questions stay
+unavailable is unchanged; records gain an optional `draftedBy` field. No API,
+schema or dependency change. Steps are in `data/external/README.md`.
+Checks: `npm test` 82 passed (6 new), 1 skipped; web build passed; catalogue tests 4
+passed; `verify-current-planning.cjs` 15/15 at 1365px and 390px (mocked NLP). Both
+commands were run in a separate copy with a stand-in for Gemini. Live Gemini,
+Firebase and PostgreSQL were not used.
+Remaining: run `draft` with a real key, review the questions, commit `quizzes.json`.
+
 ## Recommendations: Reset selection clears every choice
 
 Tan Chin Qian / `claude/compact-coursework`. Reset selection used to undo only

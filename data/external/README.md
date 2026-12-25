@@ -32,6 +32,24 @@ One question per supported activity is an initial formative check, not a compete
 assessment. Provider version/ID remains attached to each attempt. New questions
 must be reviewed before `reviewStatus` is changed to approved.
 
+### Adding practice questions
+
+Gemini can draft questions; a person decides which ones students see. Set
+`GEMINI_API_KEY` and `GEMINI_MODEL` in `.env`, then run from the repository root:
+
+```powershell
+node scripts/quiz-drafts.cjs draft
+node scripts/quiz-drafts.cjs review --reviewer "Your name"
+```
+
+`draft` covers ten demo courses. Add course IDs to choose others, for example
+`draft KAGGLE-PANDAS`. Gemini receives only the course record in `catalogue.json`,
+not the provider's lessons, so check each answer against the linked source. Drafts
+wait in the ignored `.local-data` folder. Approving one adds it to `quizzes.json`
+with the reviewer, date and `draftedBy` model; restart the app to show it. Reject a
+question and run `draft` again for a new one. Courses without an approved question
+show no practice button.
+
 ## Expansion checked 9 December 2026
 
 Six additional Microsoft Learn modules use new IDs; the five existing entries and

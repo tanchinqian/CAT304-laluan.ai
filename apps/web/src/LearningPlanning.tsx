@@ -187,7 +187,7 @@ export function CompletedActivities({ data, courses, activityCompletedAt, activi
         return <div className="knowledge-check" key={id}>
           <div className="practice-course"><strong>{name}</strong><small>{id} · Completed</small></div>
           {last&&<span className={`practice-outcome ${last.correct?'is-correct':'is-incorrect'}`}>Latest practice: {last.correct?'Correct':'Review recommended'}</span>}
-          {activities[id] === 'Completed' && data.quizAvailable?.includes(id)? <button ref={button=>{practiceButtons.current[id]=button;}} className="button button-secondary" disabled={busy||openingQuiz} aria-label={`Quick practice for ${name}`} onClick={() => void openQuiz(id)}>Quick practice</button>:<p>No reviewed practice questions yet.</p>}
+          {activities[id] === 'Completed' && data.quizAvailable?.includes(id) && <button ref={button=>{practiceButtons.current[id]=button;}} className="button button-secondary" disabled={busy||openingQuiz} aria-label={`Quick practice for ${name}`} onClick={() => void openQuiz(id)}>Quick practice</button>}
         </div>;
       })}
       {openingQuiz&&!quiz&&<div className="state-banner state-banner--loading" role="status"><span>Opening practice…</span> <button type="button" className="button button-secondary" onClick={closeQuiz}>Cancel</button></div>}
