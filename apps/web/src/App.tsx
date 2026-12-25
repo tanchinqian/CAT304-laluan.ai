@@ -4603,6 +4603,29 @@ export default function App() {
                                   )}
                                 </div>
                               </div>
+                              {isExternal && status ? (
+                                <label className="inline-label">
+                                  Status for {id}
+                                  <select
+                                    disabled={busy}
+                                    value={status}
+                                    onChange={(e) =>
+                                      void action("/api/activity", "PATCH", {
+                                        id,
+                                        status: e.target.value,
+                                      })
+                                    }
+                                  >
+                                    {[
+                                      "Pending",
+                                      "In Progress",
+                                      "Completed",
+                                    ].map((value) => (
+                                      <option key={value}>{value}</option>
+                                    ))}
+                                  </select>
+                                </label>
+                              ) : null}
                             </div>
                             <div className="plan-activity-body">
                               <p className="plan-activity-summary">
