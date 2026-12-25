@@ -76,32 +76,34 @@ export default function LearningPlanTracks({
         <div className="learning-plan-track-heading">
           <div className="track-heading-copy">
             <h3>USM courses and electives</h3>
-            <span className="badge">USM Curriculum</span>
           </div>
           <span className="badge">{university.length} {university.length === 1 ? "course" : "courses"}</span>
         </div>
         {!university.length && <p className="muted track-empty-note">No USM courses in this view.</p>}
-        {orderedCategories.map(([category, items]) => (
-          <section
-            className="learning-plan-course-group"
-            data-category={category.toLowerCase().replace(/\s+/g, "-")}
-            key={category}
-          >
-            <div className="track-group-heading">
-              <h4>{category}</h4>
-              <span className="badge">{items.length}</span>
-            </div>
-            <div className="track-activity-list">
-              {items.map(item => renderActivity(item.id))}
-            </div>
-          </section>
-        ))}
+        {!!university.length && (
+          <div className="track-scroll" role="region" aria-label="USM course list" tabIndex={0}>
+            {orderedCategories.map(([category, items]) => (
+              <section
+                className="learning-plan-course-group"
+                data-category={category.toLowerCase().replace(/\s+/g, "-")}
+                key={category}
+              >
+                <div className="track-group-heading">
+                  <h4>{category}</h4>
+                  <span className="badge">{items.length}</span>
+                </div>
+                <div className="track-activity-list">
+                  {items.map(item => renderActivity(item.id))}
+                </div>
+              </section>
+            ))}
+          </div>
+        )}
       </section>
       <section className="learning-plan-track track-card track-card--external" aria-label="External learning">
         <div className="learning-plan-track-heading">
           <div className="track-heading-copy">
             <h3>External learning</h3>
-            <span className="badge">External Platforms</span>
           </div>
           <div className="segmented" role="group" aria-label="External learning view">
             <button type="button" aria-pressed={!showTree} onClick={() => setShowTree(false)}>List</button>
@@ -145,7 +147,7 @@ export default function LearningPlanTracks({
           </>
         )}
         {!showTree && (
-          <div className="track-activity-list">
+          <div className="track-activity-list track-scroll" role="region" aria-label="External course list" tabIndex={0}>
             {visible.map(item => renderActivity(item.id))}
           </div>
         )}

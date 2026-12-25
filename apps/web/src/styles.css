@@ -5248,6 +5248,25 @@ blockquote {
   gap: 12px;
 }
 
+/* Long course lists scroll inside their card. */
+.track-scroll {
+  max-height: clamp(420px, calc(100dvh / var(--ui-scale, 1) - 220px), 720px);
+  overflow-y: auto;
+  padding-right: 6px;
+}
+
+.track-activity-list.track-scroll>* {
+  flex-shrink: 0;
+}
+
+.track-scroll {
+  margin-top: 12px;
+}
+
+.track-scroll>.learning-plan-course-group:first-child {
+  margin-top: 0;
+}
+
 .track-card {
   padding: 20px;
   border: 1px solid var(--line);

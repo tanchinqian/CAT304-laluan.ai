@@ -4540,25 +4540,17 @@ export default function App() {
                         </select>
                       </label>
                     </div>
-                    <p className="panel-note">
-                      Completion is self-reported. Only accepted skill mappings
-                      contribute to readiness.
-                    </p>
-                    {a && state.unaddressedPlanSkills != null && (
+                    {a && !!state.unaddressedPlanSkills?.length && (
                       <div className="plan-skill-coverage" role="region" aria-label="Saved plan skill coverage">
-                        {state.unaddressedPlanSkills.length ? (
-                          <>
-                            <p className="panel-note">Skills not yet addressed by saved activities</p>
-                            <ul className="rec-coverage-pills">
-                              {state.unaddressedPlanSkills.map(id => (
-                                <li key={id} className="rec-coverage-pill is-unaddressed">− {skill(id)}</li>
-                              ))}
-                            </ul>
-                            <button type="button" className="button button-quiet" onClick={() => setTab(tabs[3])}>
-                              Browse recommendations <Icon name="arrow" />
-                            </button>
-                          </>
-                        ) : <p className="panel-note">All current skill gaps have saved learning planned.</p>}
+                        <p className="panel-note">Skills not yet addressed by saved activities</p>
+                        <ul className="rec-coverage-pills">
+                          {state.unaddressedPlanSkills.map(id => (
+                            <li key={id} className="rec-coverage-pill is-unaddressed">− {skill(id)}</li>
+                          ))}
+                        </ul>
+                        <button type="button" className="button button-quiet" onClick={() => setTab(tabs[3])}>
+                          Browse recommendations <Icon name="arrow" />
+                        </button>
                       </div>
                     )}
                     <LearningPlanTracks

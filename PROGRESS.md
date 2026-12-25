@@ -34,6 +34,8 @@ standard properties.
 The Recommendations filter bar (search, Skill gap, Timetable) was removed; tabs and
 the coverage skill pills do the filtering. `scripts/validate-browser.cjs` still
 expects the old search box.
+Learning Plan course lists now scroll inside their cards; two explanatory notes and
+the two track source badges were removed.
 
 ## Person D — Overview completed-course split & overall UI polish (Tasks 6 & 10)
 
