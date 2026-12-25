@@ -25,9 +25,10 @@ variety. Saved choices stay and count towards the two; university courses are no
 limited. A response-shape change for teammates: `recommendations` lists fewer
 external items.
 
-On screens wider than 760px the last card now stretches to the bottom of the
-window, leaving a 24px margin. Measured at 1365, 1920, 2560 and 2880px wide with
-an empty profile.
+Large monitors scale the whole app: 1.15 from 1800x850 and 1.35 from 2400x1200.
+An earlier attempt stretched the last card instead and was removed because pages
+looked empty. Timetable drag selection, the session editor position and the quiz
+retry height account for the scale. Checked at 1365, 1920 and 2560px wide.
 
 ## Person D — Overview completed-course split & overall UI polish (Tasks 6 & 10)
 

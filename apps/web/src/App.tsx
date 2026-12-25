@@ -1256,10 +1256,13 @@ export default function App() {
     sessionAdd.current?.focus({ preventScroll: true });
   }
   function openSession(index: number | null = null, anchor?: {x: number; y: number}) {
-    const host = document.getElementById("semester-timetable")?.getBoundingClientRect();
-    const hostWidth = host?.width || window.innerWidth;
-    const rawLeft = anchor && host ? anchor.x - host.left + 10 : Math.max(12, hostWidth - 372);
-    const rawTop = anchor && host ? anchor.y - host.top : 140;
+    const element = document.getElementById("semester-timetable");
+    const host = element?.getBoundingClientRect();
+    // Rects are in screen pixels, so undo any app zoom before positioning.
+    const scale = host && element ? host.width / element.offsetWidth || 1 : 1;
+    const hostWidth = host?.width ? host.width / scale : window.innerWidth;
+    const rawLeft = anchor && host ? (anchor.x - host.left) / scale + 10 : Math.max(12, hostWidth - 372);
+    const rawTop = anchor && host ? (anchor.y - host.top) / scale : 140;
     setSessionPosition({
       left: Math.max(12, Math.min(rawLeft, Math.max(12, hostWidth - 372))),
       top: Math.max(12, rawTop),

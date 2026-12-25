@@ -155,7 +155,7 @@ input {
   position: fixed;
   inset: 0 auto 0 0;
   width: 248px;
-  height: 100dvh;
+  height: calc(100dvh / var(--ui-scale, 1));
   padding: 24px 12px 16px;
   background: var(--deep);
   color: #ffffff;
@@ -2830,7 +2830,7 @@ blockquote {
   position: absolute;
   z-index: 60;
   width: 360px;
-  max-height: calc(100dvh - 24px);
+  max-height: calc(100dvh / var(--ui-scale, 1) - 24px);
   overflow-y: auto;
   margin: 0;
   padding: 20px;
@@ -3366,7 +3366,7 @@ blockquote {
 
 .login-screen .page {
   position: relative;
-  min-height: 100dvh;
+  min-height: calc(100dvh / var(--ui-scale, 1));
   padding-block: 24px;
   display: flex;
   align-items: center;
@@ -3475,7 +3475,7 @@ select {
     inset: 0 auto auto 0;
     width: 100%;
     height: auto;
-    max-height: 100dvh;
+    max-height: calc(100dvh / var(--ui-scale, 1));
     padding: 12px 16px;
   }
 
@@ -3804,7 +3804,7 @@ select {
   }
 
   .login-screen .page {
-    min-height: calc(100dvh - 64px);
+    min-height: calc(100dvh / var(--ui-scale, 1) - 64px);
     padding-block: 16px;
   }
 
@@ -4423,7 +4423,7 @@ form>.academic-records-grid {
 
 .confirmation-dialog {
   width: min(480px, calc(100vw - 32px));
-  max-height: calc(100dvh - 32px);
+  max-height: calc(100dvh / var(--ui-scale, 1) - 32px);
   margin: auto;
   color: var(--ink);
   background: var(--surface);
@@ -6785,7 +6785,7 @@ blockquote {
   flex-direction: column;
   gap: 10px;
   min-width: 0;
-  max-height: clamp(420px, calc(100dvh - 290px), 660px);
+  max-height: clamp(420px, calc(100dvh / var(--ui-scale, 1) - 290px), 660px);
   overflow-y: auto;
   overscroll-behavior: contain;
   padding-right: 6px;
@@ -6888,7 +6888,7 @@ blockquote {
   flex-direction: column;
   gap: 16px;
   min-width: 0;
-  max-height: clamp(420px, calc(100dvh - 290px), 660px);
+  max-height: clamp(420px, calc(100dvh / var(--ui-scale, 1) - 290px), 660px);
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-gutter: stable;
@@ -7690,30 +7690,17 @@ blockquote {
   }
 }
 
-/* Wide layouts: the last card fills the window, so no blank strip is left below it. */
-@media (min-width: 761px) {
-  .app-shell:not(.login-screen) .page {
-    display: flex;
-    flex-direction: column;
-    min-height: 100dvh;
-    padding-bottom: 24px;
+/* Large monitors: enlarge the whole app. Viewport heights above divide by
+   --ui-scale because zoom would otherwise enlarge them too. */
+@media (min-width: 1800px) and (min-height: 850px) {
+  .app-shell:not(.login-screen) {
+    --ui-scale: 1.15;
+    zoom: var(--ui-scale);
   }
+}
 
-  .app-shell:not(.login-screen) .page>.content {
-    flex: 1 0 auto;
-  }
-
-  .app-shell:not(.login-screen) .page>.content>:last-child {
-    flex: 1 0 auto;
-  }
-
-  /* An empty-state card takes the spare height instead of a collapsed card below it. */
-  .app-shell:not(.login-screen) .page>.content>.empty-state {
-    flex: 1 0 auto;
-    justify-content: center;
-  }
-
-  .app-shell:not(.login-screen) .page>.content>.empty-state~:last-child {
-    flex-grow: 0;
+@media (min-width: 2400px) and (min-height: 1200px) {
+  .app-shell:not(.login-screen) {
+    --ui-scale: 1.35;
   }
 }

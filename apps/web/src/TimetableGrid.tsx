@@ -144,12 +144,17 @@ export default function TimetableGrid({ sessions, courseColors, onSelect, onEdit
           onPointerMove={event => {
             const rect = grid.current?.getBoundingClientRect();
             if (!drag.current || !rect) return;
+            // Screen pixels per layout pixel; above 1 when the app is zoomed.
+            const scale = rect.width / grid.current!.offsetWidth || 1;
+            const x = (event.clientX - rect.left) / scale;
+            const y = (event.clientY - rect.top) / scale;
+            const width = rect.width / scale;
             const dayIndex = swapped
-              ? Math.floor((event.clientY - rect.top - 42) / 65)
-              : Math.floor((event.clientX - rect.left - 66) / ((rect.width - 66) / 5));
+              ? Math.floor((y - 42) / 65)
+              : Math.floor((x - 66) / ((width - 66) / 5));
             const hour = swapped
-              ? Math.floor((event.clientX - rect.left - 100) / ((rect.width - 100) / slotCount)) + START_HOUR
-              : Math.floor((event.clientY - rect.top - 42) / 65) + START_HOUR;
+              ? Math.floor((x - 100) / ((width - 100) / slotCount)) + START_HOUR
+              : Math.floor((y - 42) / 65) + START_HOUR;
             if (days[dayIndex] !== drag.current.day || hour < START_HOUR || hour >= effectiveEndHour) return;
             const next = { ...drag.current, end: hour };
             drag.current = next;

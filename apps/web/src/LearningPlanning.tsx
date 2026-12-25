@@ -446,7 +446,7 @@ export function CompletedActivities({ data, courses, activityCompletedAt, activi
       }
       const nextQuiz = await read('/api/quiz/' + encodeURIComponent(id)) as typeof quiz;
       if(session!==practiceSession.current)return;
-      if (retry) setRetryHeight(questionRef.current?.getBoundingClientRect().height);
+      if (retry) setRetryHeight(questionRef.current?.offsetHeight);
       setAnswer(-1);
       setSubmitted(false);
       setQuiz(nextQuiz);
