@@ -1,5 +1,24 @@
 # Project progress
 
+## PR 18 merged into the redesign branch
+
+Tan Chin Qian / `claude/compact-coursework`. Brings in the eight later commits of
+`codex/macos-selection-ci` (up to `250ecfa`). Nine files conflicted. The redesigned
+pages and semester-aware checks were kept; PR 18's shared timetable and course rules,
+grade menu, lookups, identity reset, save lock and Reset timetable were applied to them.
+
+- **Different from PR 18:** Reset timetable clears only the semester on screen,
+  because this branch keeps classes for several semesters. PR 18 clears all of them.
+- The same lock covers the Learning Plan study planner while a reset is saving.
+- Effect on teammates: `services/api/src/course-selection.js` is now
+  `shared/course-selection.mjs`; use `shared/timetable.mjs` for overlap checks.
+
+Checks: `npm test` 80 passed, 1 skipped; web build passed; catalogue tests 4 passed;
+`verify-current-planning.cjs` 18/18 at 2000px, 1365px and 390px (mocked NLP). Its
+reset check was adapted to the redesigned pages. Page images before and after the
+merge match, except the added Reset button on Academic Profile. Firebase, PostgreSQL
+and Gemini were not used.
+
 ## Learning Plan: equal columns in Learning activities
 
 Tan Chin Qian / `claude/compact-coursework`. USM courses, External learning and
@@ -191,6 +210,180 @@ workspace" offered for messages that did not need it.
 timetable to it, and Year 2 Semester 2 to Year 3 Semester 1 starts the next academic year.
 Classes keep the semester they were saved for; CONTRACTS.md is updated. No migration.
 Affects anyone reading the top-level `semester`. PostgreSQL, Firebase and Gemini not run.
+
+## Reset timetable
+
+Current requester (Lau) / `codex/macos-selection-ci`. Completed: added a
+secondary destructive "Reset timetable" button beside "Save timetable" in the
+Semester timetable section (`apps/web/src/App.tsx`,
+`apps/web/src/ConfirmDialog.tsx`, `apps/web/src/TimetableGrid.tsx`,
+`apps/web/src/TimetableCoursePicker.tsx`, `apps/web/src/styles.css`), reusing
+the existing `PUT /api/timetable` endpoint with `{ semester: state.semester,
+timetable: [] }` and existing revision/auth/persistence checks. Clicking Reset
+opens the accessible confirmation dialog ("Reset timetable?", default focus on
+Cancel, Escape closes without changes, destructive red confirm button). Button
+is disabled when both saved and draft timetables are empty or while a mutation
+is in flight. While a timetable reset is pending, timetable editing controls
+(Add class, Edit/Remove class, Session editor inputs/buttons/course picker,
+grid selection/editing, Semester input, Save timetable, and repeated Reset
+triggers) are disabled and guarded so concurrent edits cannot be overwritten,
+while unrelated app functionality remains unblocked. Mutation locking uses an
+identity-epoch-scoped request token (`activeAction` with `epoch` and `token`);
+both Firebase `onAuthStateChanged` and dev-session `storage` identity changes
+call the same `resetIdentityState()` helper to invalidate the mutation lock,
+dismiss pending confirmation dialogs, clear `timetableResetting`, close and
+reset the session editor, clear pending class inputs/colour/drafts, and reset
+grid selection/drag state before loading the next workspace. `TimetableGrid`
+preserves the active grid selection across opening the reset dialog, Escape,
+Cancel, and failed resets, clearing selection/drag/error state only after a
+successful reset response. Added unit/HTTP regression tests in
+`services/api/test/timetable.test.js` and browser regression coverage
+(`checkTimetableReset`, including cross-account pending-editor isolation) in
+`scripts/verify-current-planning.cjs`, which now explicitly disables
+`VITE_FIREBASE_*` in its process env and Vite `define` overrides so the
+disposable fixture stays independent of a developer's local `.env`. No new API
+endpoints, database schema changes, shared-contract changes, `.env` edits, or
+dependencies.
+
+Verified after resolving merge conflicts on `c3c2c57` using Node `22.12.0`
+(only Node `22.12.0` is installed in this machine's PATH; pinned
+`.node-version` `24.23.0` was not available on this host):
+- `npm.cmd run build:web`: **passed** (`tsc --noEmit && vite build`, 0 errors).
+- `npm.cmd test`: **72 passed, 1 skipped, 1 failed** (all 5 combined tests in
+  `services/api/test/timetable.test.js` passed; 1 optional HTTP integration
+  test skipped with `API_TEST_URL` unset; `services/api/test/plan-preview.test.js`
+  failed only because Node 22.12.0 does not enable TypeScript type-stripping by
+  default, and passed 1/1 separately with `node --experimental-strip-types
+  --test services/api/test/plan-preview.test.js`).
+- `.\.venv\Scripts\python.exe -m unittest discover -s services/nlp -p test_catalogue.py`:
+  **4 passed, 0 failed**.
+- `BROWSER_CHANNEL=chrome node scripts/verify-current-planning.cjs`: **30/30
+  passed** across `1365px` and `390px` with the developer `.env` present
+  untouched (including `timetable colours, conflicts and saved classes`,
+  `timetable reset confirmation, locking and identity safety` with
+  cross-account pending-editor isolation, all existing planning/timetable
+  checks, zero page errors, and zero horizontal overflow) using mocked NLP and
+  disposable `.local-data` files. No live Firebase, Firebase Emulator,
+  PostgreSQL, or Gemini services were exercised.
+- `git diff --check` & `git diff --cached --check`: **passed**.
+
+Remaining limitations / teammate effects: real Firebase `onAuthStateChanged`
+was not exercised live (both auth paths share `resetIdentityState()`, tested
+via the disposable dev-session fixture); re-run `npm.cmd test` on Node
+`24.23.0` and verify against live Firebase, PostgreSQL, NLP, and Gemini during
+final demo integration; coordinate `App.tsx`, `TimetableGrid.tsx`,
+`ConfirmDialog.tsx`, `styles.css`, and `scripts/verify-current-planning.cjs`
+when merging.
+
+## PR 18 integration of timetable and course refactors
+
+Lau / `codex/pr18-integrate`. Integrated a270f14 with 02d77cc.
+Kept Elson's recommendation detail panel with the shared RetakeBadge,
+the deduplicated timetable colours, activity list and footer, and one
+skill tree detail rule at Elson's position. No changes to stored student data.
+Node 24.23.0 passed 71 tests (one HTTP skip), web build passed, and four
+Python catalogue tests passed. Initial Chrome navigation timed out during
+startup. With a longer timeout and remote fonts disabled, all 14 flows
+passed at both 1365 and 390 px. Verified Add to plan and Selected stay
+in sync with the checkbox via keyboard and pointer at both widths.
+Disposable file storage and mocked NLP, no live Firebase, PostgreSQL or Gemini. No API or data contract changes.
+
+## Local integration of Elson's PR #18
+
+Lau / `remove-redundant`. Integrated 7c03fe0 into c05457b locally. Retained
+both histories and one external search rule with 6px gap and 14px/18px
+margins. Removed a trailing blank line in CompletedCoursesModal.tsx.
+Chrome verified computed spacing at 1365 and 390 px using a pending external
+course after the completed-only fixture hid search. Completed course modal,
+keyboard use, timetable edits, semester save and page layout checks passed
+at both widths. Disposable file storage and mocked NLP, without live Firebase,
+PostgreSQL or Gemini. Node 24.23.0 passed 71 tests with one HTTP integration
+skip. Web build and four Python catalogue tests passed. No remote merge.
+
+## Timetable utility cleanup
+
+Lau / `remove-redundant`. The grid, checklist and editor use shared
+timetable keys. Web and API callers use shared/timetable.mjs for overlap
+checks and retain their own semester filters. Missing days do not match.
+No storage, style or API changes. Added tests for equivalent names, adjacent
+slots, clashes, colour persistence and class editing/deletion.
+
+Chrome at 1365 and 390 px ran four isolated flows before and after 4457584
+was refactored. All eight final snapshots matched, including the checklist
+after waiting for profile save confirmation to avoid a premature read.
+Both grid screenshots matched exactly. Conflict screenshots had 23 and 39
+different pixels respectively. Keyboard checks passed. Used disposable files,
+mocked NLP and no live Firebase, PostgreSQL or Gemini. Node 24.23.0 passed
+71 tests with one HTTP integration skip. Web build and four Python catalogue
+tests passed.
+
+## Grade selection UI reuse
+
+Lau / `remove-redundant`. App.tsx uses GradeSelect and RetakeBadge from
+LearningPlanning.tsx. No grade rule, API, schema or stylesheet changes.
+Extended verify-current-planning.cjs to re-grade failed core and specialisation
+courses and wait for profile confirmation before reading elective results.
+
+Compared with 3aac241 in Chrome at 1365 and 390 px. Five flows per width,
+including keyboard actions, matched all ten final saved snapshots and both
+grade control snapshots. Three screenshots matched exactly. The desktop
+retake view differed by up to three channel levels in 18 pixels. First
+post-change navigation timed out, then passed with a longer local timeout.
+Both initial elective captures preceded the profile write. Both matched
+after waiting for confirmation. Node 24.23.0 passed 69 tests with one HTTP
+skip. Web build and four Python catalogue tests passed. Disposable file
+storage and mocked NLP only. No live Firebase, PostgreSQL or Gemini.
+
+## Semester and course lookups
+
+Lau / `remove-redundant`. App.tsx now indexes catalogue items, study
+terms, requirements and results and groups the selected year by term once.
+The checklist uses the programme's terms. Coursework retains cross-programme
+fallbacks. API item and recommendation lookups reuse maps. Elective membership
+checks can stop at the first match. No schema or shared contract changes.
+
+Against 0ca8c1a, 171 course/programme comparisons and 1,368 term checks
+matched. Seven Chrome flows ran before and after at 1365 and 390 px, including
+keyboard use, semester switching, all 24 programme terms, grades, retakes
+and recommendations. All 14 saved snapshots matched byte for byte. Y3S1
+screenshots had unchanged dimensions with three desktop and two narrow pixels
+differing by at most two channel levels. Disposable files and mocked NLP,
+no live Firebase, PostgreSQL or Gemini. Node 24.23.0 passed 69 tests with
+one HTTP integration skip. Web build and four Python catalogue tests passed.
+
+## Course classification cleanup
+
+Lau / `remove-redundant`. Moved course selection into shared/course-selection.mjs
+for the web app, API and catalogue audit. Use the new import path in future
+scripts. Reused compulsory/retake IDs and kept current IDs as an array.
+No API, catalogue or storage changes. Compared with 0bbc5cf across 171
+programme/course pairs. All classification and history decisions matched.
+
+Before and after, Chrome passed five flows at 1365 and 390 px covering 24
+programme terms, keyboard use, retakes, elective and demo records, grade
+validation and recommendation prerequisites. All ten saved profile, academic
+record and activity snapshots matched byte for byte. Y3S1 screenshots had
+identical dimensions with three desktop and two narrow pixels differing by
+at most two channel levels. Disposable local storage and mocked NLP only,
+without live Firebase, PostgreSQL or Gemini. Node 24.23.0 passed 69 tests
+with one HTTP integration skip. Web build and four Python catalogue tests
+passed. The offline model audit itself was not run.
+
+## Duplicate stylesheet rules
+
+Lau / `remove-redundant`. Removed 86 earlier copies in apps/web/src/styles.css
+(79 exact matches and 7 with equivalent combinator spacing), keeping the
+last cascade position. No matching duplicates remain in the scan. No API,
+catalogue or component changes. Teammates should retain the later definitions.
+
+Chrome full-page before/after screenshots matched for five workspace pages
+at 390, 900 and 1365 px against 7da2abc. A first 900 px Academic Profile
+capture differed slightly. After waiting for rendering, pixels and computed
+styles matched on all five 900 px pages. Keyboard timetable and recommendation
+checks passed at 390 and 1365 px. Used disposable file storage and mocked NLP,
+without live Firebase, PostgreSQL or Gemini. Node 24.23.0 tests passed 69
+with one HTTP integration skip, web build passed and four Python catalogue
+tests passed. Other browsers and untested UI states remain unverified.
 
 ## Person D — Overview completed-course split & overall UI polish (Tasks 6 & 10)
 
