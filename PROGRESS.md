@@ -48,7 +48,7 @@ comparing the columns. Firebase, PostgreSQL and Gemini were not used.
 
 Tan Chin Qian / `claude/compact-coursework`. Cards under Learning activities no
 longer show the Pending / In Progress badge, which repeated the status menu. The
-menu was removed in 87e8145 and is restored here because D003 needs In Progress. No
+menu was removed in f5e47b7 and is restored here because D003 needs In Progress. No
 API or storage change. Checks: `npm test` 76 passed, 1 skipped; web build passed;
 catalogue tests 4 passed; `verify-current-planning.cjs` 16/16 at 2000px, 1365px and
 390px (mocked NLP). Firebase, PostgreSQL and Gemini were not used.
@@ -63,7 +63,7 @@ and, for USM courses, Change result are also there. It replaces the Show filter.
 Clicking a class in either timetable opens the editor beside it, within the screen.
 Effects on teammates: the quiz API, `quizzes.json` and saved attempts are unchanged,
 but no page uses them now. `scripts/quiz-drafts.cjs` (entry below) and its tests were
-removed because nothing would show the questions; they remain in commit 8a0c675.
+removed because nothing would show the questions; they remain in commit a714757.
 Checks: `npm test` 76 passed, 1 skipped; web build passed; catalogue tests 4 passed;
 `verify-current-planning.cjs` 16/16 at 2000px, 1365px and 390px (mocked NLP),
 covering untick, failed save, complete again, remove and editor placement.
