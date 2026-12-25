@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 
 type Session = { day: string; start: string; end: string; course: string };
 type Range = { day: string; anchor: number; end: number };
-const days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
+const days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 const START_HOUR = 8;
 const DEFAULT_END_HOUR = 19;
 const MAX_END_HOUR = 24;
@@ -151,7 +151,7 @@ export default function TimetableGrid({ sessions, courseColors, onSelect, onEdit
             const width = rect.width / scale;
             const dayIndex = swapped
               ? Math.floor((y - 42) / 65)
-              : Math.floor((x - 66) / ((width - 66) / 5));
+              : Math.floor((x - 66) / ((width - 66) / days.length));
             const hour = swapped
               ? Math.floor((x - 100) / ((width - 100) / slotCount)) + START_HOUR
               : Math.floor((y - 42) / 65) + START_HOUR;
@@ -211,7 +211,7 @@ export default function TimetableGrid({ sessions, courseColors, onSelect, onEdit
                 aria-label={`Edit session ${index + 1}`}
                 style={swapped
                   ? {left: `${(start - START_HOUR * 60) / totalMinutes * 100}%`, width: `${(end - start) / totalMinutes * 100}%`, top: day * 65, height: 65}
-                  : {left: `${day * 20}%`, width: "20%", top: (start - START_HOUR * 60) / 60 * 65, height: Math.max(25, (end - start) / 60 * 65)}}
+                  : {left: `${day * 100 / days.length}%`, width: `${100 / days.length}%`, top: (start - START_HOUR * 60) / 60 * 65, height: Math.max(25, (end - start) / 60 * 65)}}
                 onClick={event => {
                   const rect = event.currentTarget.getBoundingClientRect();
                   onEdit(index, {x: rect.right, y: rect.top});

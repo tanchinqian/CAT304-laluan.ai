@@ -37,6 +37,12 @@ expects the old search box.
 Learning Plan course lists now scroll inside their cards; two explanatory notes and
 the two track source badges were removed.
 
+The "Roadmap & study capacity" panel is replaced by "Plan your study week", which
+shares the semester timetable's grid, editor and saved sessions (no schema change).
+The grid now has Saturday and Sunday. Saved `planning.blocks`, weeks and other
+credits are kept but no longer editable or shown, so the server roadmap allocation
+is unused by the UI. `scripts/verify-learning-planning.cjs` still drives the old panel.
+
 ## Person D — Overview completed-course split & overall UI polish (Tasks 6 & 10)
 
 Chong Han Zheng / `fix/overview-and-ui` (branched from `codex/macos-selection-ci`

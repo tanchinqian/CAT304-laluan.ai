@@ -613,67 +613,61 @@ async function checkStudyCapacity({ page, nav, session, webUrl }) {
     await nav('Learning Plan');
   }
   await openPlan();
-  const hours = page.getByRole('region', { name: 'Course hours' });
-  const availability = page.getByRole('region', { name: 'Study availability' });
-  const estimate = hours.getByRole('spinbutton', { name: /Explore fundamental relational data concepts/ });
-  const override = hours.getByRole('spinbutton', { name: /Approaches to software development/ });
-  await expect(availability).toContainText('Add a weekly study block');
-  const credits = availability.getByLabel('Other registered credits');
-  const warning = page.locator('.planning-totals .credit-warning');
-  await credits.fill('28');
-  await expect(warning).toContainText('Laluan.ai’s suggested semester limit of 27 credits by 1 credit.');
-  await credits.fill('27');
-  await expect(warning).toBeHidden();
-  await credits.fill('29');
-  await expect(warning).toContainText('Laluan.ai’s suggested semester limit of 27 credits by 2 credits.');
-  await credits.fill('30');
-  await expect(warning).toContainText('Laluan.ai’s suggested semester limit of 27 credits by 3 credits.');
-  await expect(page.locator('.learning-planning .planning-totals')).toContainText('1 activity needs an estimate');
-  await expect(estimate).toBeVisible();
-  await expect(override).toBeHidden();
-  const defaults = hours.getByText('Adjust default hours (1)', { exact: true });
-  await defaults.focus();
-  await defaults.press('Enter');
-  await expect(override).toBeVisible();
-  await override.fill('8');
-  await estimate.fill('4');
-  await availability.getByRole('button', { name: 'Add study block' }).click();
-  const save = page.getByRole('button', { name: 'Save study settings' });
-  await availability.getByLabel('End 1', { exact: true }).fill('18:00');
-  await expect(availability.getByRole('alert')).toContainText('End time must be later');
-  await expect(save).toBeDisabled();
-  await availability.getByLabel('End 1', { exact: true }).fill('21:00');
-  await expect(page.locator('.learning-planning .planning-totals')).toContainText('28.0 h');
-  await expect(page.locator('.learning-planning .planning-totals')).toContainText('12.0 h');
-  await expect(save).toBeEnabled();
-  const [response] = await Promise.all([
+  const planner = page.getByRole('region', { name: 'Plan your study week' });
+  const item = id => [...D.catalog.resources].find(r => r.id === id);
+  const course = planner.locator('.study-planner-course').filter({ hasText: item('MS-RELATIONAL-CONCEPTS').name });
+  await course.click();
+  await expect(course).toHaveAttribute('aria-pressed', 'true');
+  const hours = planner.getByRole('spinbutton', { name: /How many hours/ });
+  await hours.fill('4');
+  let [response] = await Promise.all([
     page.waitForResponse(r => new URL(r.url()).pathname === '/api/planning' && r.request().method() === 'PUT'),
-    save.click(),
+    planner.getByRole('button', { name: 'Save hours' }).click(),
+  ]);
+  assert.equal(response.status(), 200, await response.text());
+  // Narrow screens open in the list view.
+  await planner.getByRole('button', { name: 'Week', exact: true }).click();
+  // Dragging on a weekend adds study time for the picked course.
+  const from = planner.locator('.planning-cell[data-day="Saturday"][data-hour="9"]');
+  const to = planner.locator('.planning-cell[data-day="Saturday"][data-hour="10"]');
+  await from.scrollIntoViewIfNeeded();
+  await to.scrollIntoViewIfNeeded();
+  const start = await from.boundingBox(), end = await to.boundingBox();
+  await page.mouse.move(start.x + start.width / 2, start.y + start.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(end.x + end.width / 2, end.y + end.height / 2, { steps: 5 });
+  await page.mouse.up();
+  const editor = page.getByRole('dialog', { name: 'Session editor' });
+  await expect(editor.getByRole('combobox', { name: 'Course', exact: true })).toHaveValue(item('MS-RELATIONAL-CONCEPTS').name);
+  await editor.getByRole('button', { name: 'Add to timetable', exact: true }).click();
+  await expect(planner.getByText('Unsaved timetable changes', { exact: true })).toBeVisible();
+  await expect(course).toContainText('1.8 h');
+  await expect(planner).toContainText('3 weeks at this pace');
+  [response] = await Promise.all([
+    page.waitForResponse(r => new URL(r.url()).pathname === '/api/timetable' && r.request().method() === 'PUT'),
+    planner.getByRole('button', { name: 'Save timetable' }).click(),
   ]);
   assert.equal(response.status(), 200, await response.text());
   await openPlan();
-  await expect(estimate).toHaveValue('4');
-  await expect(warning).toContainText('Laluan.ai’s suggested semester limit of 27 credits by 3 credits.');
-  await expect(availability.getByLabel('End 1', { exact: true })).toHaveValue('21:00');
-  await hours.getByText('Adjust default hours (1)', { exact: true }).click();
-  await expect(override).toHaveValue('8');
+  await expect(course).toContainText('1.8 h');
+  await course.click();
+  await expect(hours).toHaveValue('4');
+  const saved = (await store.read(identity)).timetable.filter(row => row.day === 'Saturday');
+  assert.deepEqual(saved.map(row => [row.group, row.start, row.end]), [['Self-study', '09:00', '10:50']]);
+  await nav('Academic Profile');
+  await expect(page.getByRole('button', { name: 'Edit session 1' })).toBeVisible();
+  await nav('Learning Plan');
   await store.update(identity, (await store.read(identity)).revision, async state => {
     const programme = D.catalog.programmes.find(p => p.id === state.profile.programme);
     state.academicRecords = programme.requirements
       .filter(r => r.credits === 3 && !state.profile.courses.includes(r.courseId))
       .slice(0, 10).map(r => ({ courseId: r.courseId, result: 'in-progress', semester: null, grade: null }));
-    state.planning.otherCredits = null;
   });
   await openPlan();
-  await expect(credits).toHaveValue('');
-  await expect(page.locator('.planning-totals')).toContainText('At least 30');
-  await expect(warning).toContainText('27 credits by 3 credits.');
-  await credits.fill('2');
-  await expect(warning).toContainText('27 credits by 5 credits.');
-  await credits.fill('');
+  await expect(planner).toContainText('semester limit of 27 credits by 3.');
   if (process.env.LAYOUT_SCREENSHOTS) {
     await fs.mkdir(process.env.LAYOUT_SCREENSHOTS, { recursive: true });
-    await page.getByRole('region', { name: 'Roadmap & study capacity' }).screenshot({
+    await page.getByRole('region', { name: 'Plan your study week' }).screenshot({
       path: path.join(process.env.LAYOUT_SCREENSHOTS, 'study-capacity-' + await page.evaluate(() => innerWidth) + '.png'),
     });
   }

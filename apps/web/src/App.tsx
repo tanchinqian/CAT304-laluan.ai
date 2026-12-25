@@ -5,9 +5,10 @@ import CompletedCoursesModal, {
 } from "./CompletedCoursesModal";
 import ConfirmDialog from "./ConfirmDialog";
 import LearningPlanTracks from "./LearningPlanTracks";
-import LearningPlanning, { CompletedActivities, type AcademicResult, type PlanningState, GRADES_DESC, encodeGradeStatus, decodeGradeStatus, durationHours, slotsOverlap } from "./LearningPlanning";
+import { CompletedActivities, type AcademicResult, type PlanningState, GRADES_DESC, encodeGradeStatus, decodeGradeStatus, durationHours, slotsOverlap } from "./LearningPlanning";
 import TimetableCourseChecklist from "./TimetableCourseChecklist";
 import TimetableGrid from "./TimetableGrid";
+import StudyPlanner, { type PlanCourse } from "./StudyPlanner";
 import TimetableCoursePicker from "./TimetableCoursePicker";
 import CareerPicker from "./CareerPicker";
 import RelatedProfiles, { type RelatedResult } from "./RelatedProfiles";
@@ -421,6 +422,7 @@ export default function App() {
   );
   const [gridToolbarTarget, setGridToolbarTarget] = useState<HTMLDivElement | null>(null);
   const [resourceSkill, setResourceSkill] = useState("");
+  const [planCourseKey, setPlanCourseKey] = useState("");
   const [activityFilter, setActivityFilter] = useState("active");
   const [goalTarget, setGoalTarget] = useState(2);
   const [reviewCourseId, setReviewCourseId] = useState("");
@@ -456,7 +458,7 @@ export default function App() {
     setCompletedModalTab(null);
   }, [tab]);
   useEffect(() => {
-    if (sessionFormOpen && tab === tabs[1]) sessionCourse.current?.focus({preventScroll: true});
+    if (sessionFormOpen && (tab === tabs[1] || tab === tabs[4])) sessionCourse.current?.focus({preventScroll: true});
   }, [sessionFormOpen, tab]);
   useEffect(() => {
     if (!sessionFormOpen) return;
@@ -1239,7 +1241,7 @@ export default function App() {
     sessionAdd.current?.focus({ preventScroll: true });
   }
   function openSession(index: number | null = null, anchor?: {x: number; y: number}) {
-    const element = document.getElementById("semester-timetable");
+    const element = document.querySelector<HTMLElement>(".session-host");
     const host = element?.getBoundingClientRect();
     // Rects are in screen pixels, so undo any app zoom before positioning.
     const scale = host && element ? host.width / element.offsetWidth || 1 : 1;
@@ -1251,7 +1253,9 @@ export default function App() {
       top: Math.max(12, rawTop),
     });
     setEditingSession(index);
-    const nextEntry = index === null ? blankSession() : { ...sessions[index] };
+    const nextEntry = index !== null ? { ...sessions[index] }
+      : tab === tabs[4] && planCourseKey ? { ...blankSession(), course: planCourseKey, group: "Self-study" }
+      : blankSession();
     setEntry(nextEntry);
     setEntryColor(courseColors[courseColorKey(nextEntry.course)] || "purple");
     setSessionError("");
@@ -1348,9 +1352,310 @@ export default function App() {
   const entryClassOverlaps = entry.start && entry.end && entry.end > entry.start
     ? sessions.filter((s, idx) => idx !== editingSession && slotsOverlap(s, entry))
     : [];
-  const entryStudyOverlaps = entry.start && entry.end && entry.end > entry.start
-    ? (state?.planning?.blocks || []).filter((b) => slotsOverlap(b, entry))
-    : [];
+  function renderSessionEditor() {
+    if (!state || !catalog || !sessionFormOpen) return null;
+    const planning = tab === tabs[4];
+    return (
+      <section ref={sessionEditor} className="panel session-editor session-popover" role="dialog" aria-label="Session editor"
+        style={sessionPosition}
+        onKeyDown={event => { if (event.key === "Escape") closeSession(); }}>
+        <div className="panel-heading">
+          <h2>
+            {editingSession === null ? (planning ? "Add study time" : "Add a class") : planning ? "Edit time" : "Edit class"}
+          </h2>
+          <div className="strip-actions">
+            {entryDuration > 0 && (
+              <span className="code-chip">{entryDuration.toFixed(1)} h / wk</span>
+            )}
+            <button
+              type="button"
+              className="icon-button"
+              aria-label="Close session editor"
+              onClick={closeSession}
+            >
+              <Icon name="close" />
+            </button>
+          </div>
+        </div>
+        <form className="session-form" onSubmit={saveSession}>
+          <TimetableCoursePicker
+            inputRef={sessionCourse}
+            value={entry.course}
+            onChange={(nextCourse) => {
+              setEntry({ ...entry, course: nextCourse });
+              const existing = courseColors[courseColorKey(nextCourse)];
+              if (existing) setEntryColor(existing);
+            }}
+            choices={(() => {
+                const seen = new Set<string>();
+                const choices: { value: string; label: string }[] = [];
+                const addChoice = (value: string, label: string) => {
+                  const key = value.toLowerCase();
+                  if (seen.has(key)) return;
+                  seen.add(key);
+                  choices.push({ value, label });
+                };
+                for (const c of timetableYearCourses) {
+                  addChoice(c.id, `Y${profile.year}S${activeSemesterTerm}${c.synthetic ? " demo" : ""} · ${c.name}`);
+                }
+                for (const c of unspecifiedCourses) {
+                  addChoice(c.id, `Semester unspecified · ${c.name}`);
+                }
+                const chosenIds = new Set([
+                  ...Object.keys(state.activities).filter(id => state.activities[id] !== "Completed"),
+                  ...((!state.planCareerId || state.planCareerId === effectiveCareerId)
+                    ? state.plan.map(row => row.id)
+                    : []),
+                ]);
+                for (const c of catalog.courses) {
+                  if (chosenIds.has(c.id) && !state.profile.courses.includes(c.id)) {
+                    addChoice(c.id, `Chosen elective/course · ${c.name}`);
+                  }
+                }
+                for (const r of catalog.resources) {
+                  if (chosenIds.has(r.id) && state.activities[r.id] !== "Completed") {
+                    addChoice(r.name, `External · ${r.provider || r.id}`);
+                  }
+                }
+                return choices;
+            })()}
+          />
+          <label>
+            {planning ? "Type" : "Class group"}
+            <input
+              maxLength={30}
+              placeholder={planning ? "Self-study" : "e.g. L1 / T2"}
+              value={entry.group}
+              onChange={(e) => setEntry({ ...entry, group: e.target.value })}
+            />
+          </label>
+          <label>
+            Day
+            <select
+              value={entry.day}
+              onChange={(e) => setEntry({ ...entry, day: e.target.value })}
+            >
+              {weekdays.map((day) => (
+                <option key={day}>{day}</option>
+              ))}
+              {entry.day && !weekdays.includes(entry.day) && (
+                <option key={entry.day}>{entry.day}</option>
+              )}
+            </select>
+          </label>
+          <label>
+            Start
+            <input
+              type="time"
+              required
+              value={entry.start}
+              onChange={(e) => setEntry({ ...entry, start: e.target.value })}
+            />
+          </label>
+          <label>
+            End
+            <input
+              type="time"
+              required
+              aria-invalid={!!sessionError || entryClassOverlaps.length > 0}
+              aria-describedby={sessionError ? "session-error" : undefined}
+              value={entry.end}
+              onChange={(e) => setEntry({ ...entry, end: e.target.value })}
+            />
+          </label>
+          <div className="session-color-field">
+            <span className="session-color-label">Course colour</span>
+            <div
+              className="color-swatch-row"
+              role="radiogroup"
+              aria-label="Course colour"
+            >
+              {sessionColors.map((c) => (
+                <button
+                  key={c.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={entryColor === c.id}
+                  aria-label={c.label}
+                  title={c.label}
+                  className="color-swatch"
+                  style={{ backgroundColor: c.swatch }}
+                  onClick={() => setEntryColor(c.id)}
+                >
+                  {entryColor === c.id && (
+                    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M3.5 8.5 6.5 11.5 12.5 4.5" />
+                    </svg>
+                  )}
+                </button>
+              ))}
+            </div>
+          </div>
+          {entryClassOverlaps.length > 0 && (
+            <p className="field-error" role="alert">
+              Overlaps existing class: {entryClassOverlaps.map((s) => `${s.course} (${s.start}–${s.end})`).join(", ")}.
+            </p>
+          )}
+          {sessionError && (
+            <p id="session-error" className="field-error" role="alert">
+              {sessionError}
+            </p>
+          )}
+          <div className="actions">
+            <button className="button button-primary" disabled={entryClassOverlaps.length > 0}>
+              {editingSession === null ? "Add to timetable" : "Update class"}
+            </button>
+            {editingSession !== null && (
+              <button
+                type="button"
+                className="button button-quiet button-danger"
+                onClick={() => {
+                  setSessions(sessions.filter((_, idx) => idx !== editingSession));
+                  closeSession();
+                }}
+              >
+                Delete
+              </button>
+            )}
+            <button type="button" className="button button-quiet" onClick={closeSession}>
+              Cancel
+            </button>
+          </div>
+        </form>
+        <p className="panel-note">
+          {planning ? "Save the timetable to keep this time." : "Enter lectures, tutorials and labs separately. Save the timetable to sync with Recommendations and Learning Plan."}
+        </p>
+      </section>
+    );
+  }
+  function renderSchedulePanel() {
+    const planning = tab === tabs[4];
+    return (
+      <section className="panel sketch-host timetable-schedule-panel">
+        <BackgroundSketch
+          variant="skilltree"
+          placement="top-right"
+        />
+        <div className="panel-heading">
+          <h2>{planning ? "Your week" : "Weekly schedule"}</h2>
+          <span className="badge">
+            {sessions.length} {sessions.length === 1 ? "session" : "sessions"} · {totalClassHours.toFixed(1)} h / wk
+          </span>
+        </div>
+        <div className="timetable-toolbar">
+          <div className="timetable-semester-controls">
+            <label className="inline-label">
+              Semester
+              <input value={semester} maxLength={30} onChange={(e) => setSemester(e.target.value)} />
+            </label>
+            {timetableView === "week" && <div ref={setGridToolbarTarget} className="timetable-grid-toolbar-target" />}
+          </div>
+          <div className="actions">
+            <div className="segmented" role="group" aria-label="Timetable view">
+              <button type="button" aria-pressed={timetableView === "week"} onClick={() => setTimetableView("week")}>Week</button>
+              <button type="button" aria-pressed={timetableView === "list"} onClick={() => setTimetableView("list")}>List</button>
+            </div>
+            <button type="button" className="button button-secondary" ref={sessionAdd} onClick={() => sessionFormOpen ? closeSession() : openSession()}>
+              <Icon name="plus" /> {planning ? "Add time" : "Add class"}
+            </button>
+          </div>
+        </div>
+        {timetableView === "week" ? (
+          <TimetableGrid
+            sessions={sessions}
+            toolbarTarget={gridToolbarTarget}
+            courseColors={courseColors}
+            onEdit={openSession}
+            onSelect={(range, anchor) => {
+              openSession(null, anchor);
+              setEntry(current => ({ ...current, ...range }));
+            }}
+          />
+        ) : !sessions.length ? (
+          <p>Select Week to plan your first class on the grid, or click Add class above.</p>
+        ) : (
+          <ul className="session-list">
+            {sessions.map((s, i) => (
+              <li key={i}>
+                <div
+                  className="session-day"
+                  data-color={courseColors[courseColorKey(s.course)] || "purple"}
+                >
+                  <strong>{s.day.slice(0, 3)}</strong>
+                  <span>{s.start}</span>
+                </div>
+                <div className="session-description">
+                  <strong>{s.course}</strong>
+                  <span>
+                    Group {s.group || "—"} · {s.start}–{s.end} ({durationHours(s.start, s.end).toFixed(1)} h)
+                  </span>
+                </div>
+                <div className="session-actions">
+                  <button
+                    type="button"
+                    className="button button-quiet"
+                    aria-label={`Edit session ${i + 1}`}
+                    onClick={() => openSession(i)}
+                  >
+                    Edit
+                  </button>
+                  <button
+                    type="button"
+                    className="button button-quiet"
+                    aria-label={`Remove session ${i + 1}`}
+                    onClick={() => setSessions(sessions.filter((_, j) => j !== i))}
+                  >
+                    Remove
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    );
+  }
+  function renderStudyPlanner() {
+    if (!state || !catalog) return null;
+    const planned = Object.keys(state.activities).filter(id => state.activities[id] !== "Completed");
+    const courses: PlanCourse[] = [...catalog.courses, ...catalog.resources]
+      .filter(item => planned.includes(item.id) && !state.profile.courses.includes(item.id))
+      .map(item => {
+        const external = !catalog.courses.some(course => course.id === item.id);
+        const key = external ? item.name : item.id;
+        return {
+          id: item.id, key, name: item.name, external, credits: item.credits, durationHours: item.durationHours,
+          hoursThisWeek: sessions.filter(row => courseColorKey(row.course) === courseColorKey(key))
+            .reduce((sum, row) => sum + durationHours(row.start, row.end), 0),
+        };
+      });
+    const study = state.planning || { weeks: 14, otherCredits: null, blocks: [], estimates: {}, readyExternal: [] };
+    const ledger = state.creditLedger;
+    const credits = ledger ? ledger.planned + (study.otherCredits ?? 0) : 0;
+    const limit = ledger?.creditWarningThreshold;
+    return (
+      <StudyPlanner
+        courses={courses}
+        selectedKey={planCourseKey}
+        onSelect={setPlanCourseKey}
+        weeks={study.weeks}
+        estimates={study.estimates}
+        onSaveEstimate={(id, hours) => {
+          const estimates = { ...study.estimates };
+          if (hours === null) delete estimates[id];
+          else estimates[id] = hours;
+          void action("/api/planning", "PUT", { planning: { ...study, estimates } });
+        }}
+        busy={busy}
+        creditWarning={limit && credits > limit
+          ? `Your planned workload exceeds Laluan.ai’s suggested semester limit of ${limit} credits by ${credits - limit}.`
+          : null}
+        dirty={timetableDirty}
+        onSave={() => void action("/api/timetable", "PUT", { semester, timetable: sessions })}
+        schedule={<>{renderSessionEditor()}{renderSchedulePanel()}</>}
+      />
+    );
+  }
   function renderTimetableSection() {
     const timetableChecks = courseChecks.map(course =>
       state?.timetableCourses?.find(item => item.id === course.id) ?? course
@@ -1362,7 +1667,7 @@ export default function App() {
     return (
       <section
         id="semester-timetable"
-        className="embedded-timetable timetable-section"
+        className="embedded-timetable timetable-section session-host"
         aria-labelledby="semester-timetable-heading"
       >
         <div className="embedded-section-head">
@@ -1381,183 +1686,7 @@ export default function App() {
             </button>
           </div>
         </div>
-        {sessionFormOpen && (
-          <section ref={sessionEditor} className="panel session-editor session-popover" role="dialog" aria-label="Session editor"
-            style={sessionPosition}
-            onKeyDown={event => { if (event.key === "Escape") closeSession(); }}>
-            <div className="panel-heading">
-              <h2>
-                {editingSession === null ? "Add a class" : "Edit class"}
-              </h2>
-              <div className="strip-actions">
-                {entryDuration > 0 && (
-                  <span className="code-chip">{entryDuration.toFixed(1)} h / wk</span>
-                )}
-                <button
-                  type="button"
-                  className="icon-button"
-                  aria-label="Close session editor"
-                  onClick={closeSession}
-                >
-                  <Icon name="close" />
-                </button>
-              </div>
-            </div>
-            <form className="session-form" onSubmit={saveSession}>
-              <TimetableCoursePicker
-                inputRef={sessionCourse}
-                value={entry.course}
-                onChange={(nextCourse) => {
-                  setEntry({ ...entry, course: nextCourse });
-                  const existing = courseColors[courseColorKey(nextCourse)];
-                  if (existing) setEntryColor(existing);
-                }}
-                choices={(() => {
-                    const seen = new Set<string>();
-                    const choices: { value: string; label: string }[] = [];
-                    const addChoice = (value: string, label: string) => {
-                      const key = value.toLowerCase();
-                      if (seen.has(key)) return;
-                      seen.add(key);
-                      choices.push({ value, label });
-                    };
-                    for (const c of timetableYearCourses) {
-                      addChoice(c.id, `Y${profile.year}S${activeSemesterTerm}${c.synthetic ? " demo" : ""} · ${c.name}`);
-                    }
-                    for (const c of unspecifiedCourses) {
-                      addChoice(c.id, `Semester unspecified · ${c.name}`);
-                    }
-                    const chosenIds = new Set([
-                      ...Object.keys(state.activities).filter(id => state.activities[id] !== "Completed"),
-                      ...((!state.planCareerId || state.planCareerId === effectiveCareerId)
-                        ? state.plan.map(row => row.id)
-                        : []),
-                    ]);
-                    for (const c of catalog.courses) {
-                      if (chosenIds.has(c.id) && !state.profile.courses.includes(c.id)) {
-                        addChoice(c.id, `Chosen elective/course · ${c.name}`);
-                      }
-                    }
-                    for (const r of catalog.resources) {
-                      if (chosenIds.has(r.id) && state.activities[r.id] !== "Completed") {
-                        addChoice(r.name, `External · ${r.provider || r.id}`);
-                      }
-                    }
-                    return choices;
-                })()}
-              />
-              <label>
-                Class group
-                <input
-                  maxLength={30}
-                  placeholder="e.g. L1 / T2"
-                  value={entry.group}
-                  onChange={(e) => setEntry({ ...entry, group: e.target.value })}
-                />
-              </label>
-              <label>
-                Day
-                <select
-                  value={entry.day}
-                  onChange={(e) => setEntry({ ...entry, day: e.target.value })}
-                >
-                  {weekdays.map((day) => (
-                    <option key={day}>{day}</option>
-                  ))}
-                  {entry.day && !weekdays.includes(entry.day) && (
-                    <option key={entry.day}>{entry.day}</option>
-                  )}
-                </select>
-              </label>
-              <label>
-                Start
-                <input
-                  type="time"
-                  required
-                  value={entry.start}
-                  onChange={(e) => setEntry({ ...entry, start: e.target.value })}
-                />
-              </label>
-              <label>
-                End
-                <input
-                  type="time"
-                  required
-                  aria-invalid={!!sessionError || entryClassOverlaps.length > 0}
-                  aria-describedby={sessionError ? "session-error" : undefined}
-                  value={entry.end}
-                  onChange={(e) => setEntry({ ...entry, end: e.target.value })}
-                />
-              </label>
-              <div className="session-color-field">
-                <span className="session-color-label">Course colour</span>
-                <div
-                  className="color-swatch-row"
-                  role="radiogroup"
-                  aria-label="Course colour"
-                >
-                  {sessionColors.map((c) => (
-                    <button
-                      key={c.id}
-                      type="button"
-                      role="radio"
-                      aria-checked={entryColor === c.id}
-                      aria-label={c.label}
-                      title={c.label}
-                      className="color-swatch"
-                      style={{ backgroundColor: c.swatch }}
-                      onClick={() => setEntryColor(c.id)}
-                    >
-                      {entryColor === c.id && (
-                        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                          <path d="M3.5 8.5 6.5 11.5 12.5 4.5" />
-                        </svg>
-                      )}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              {entryClassOverlaps.length > 0 && (
-                <p className="field-error" role="alert">
-                  Overlaps existing class: {entryClassOverlaps.map((s) => `${s.course} (${s.start}–${s.end})`).join(", ")}.
-                </p>
-              )}
-              {entryStudyOverlaps.length > 0 && (
-                <p className="inline-warning" role="status">
-                  Clashes with saved study block on {entry.day} ({entryStudyOverlaps.map((b) => `${b.start}–${b.end}`).join(", ")}). Update study availability after saving.
-                </p>
-              )}
-              {sessionError && (
-                <p id="session-error" className="field-error" role="alert">
-                  {sessionError}
-                </p>
-              )}
-              <div className="actions">
-                <button className="button button-primary" disabled={entryClassOverlaps.length > 0}>
-                  {editingSession === null ? "Add to timetable" : "Update class"}
-                </button>
-                {editingSession !== null && (
-                  <button
-                    type="button"
-                    className="button button-quiet button-danger"
-                    onClick={() => {
-                      setSessions(sessions.filter((_, idx) => idx !== editingSession));
-                      closeSession();
-                    }}
-                  >
-                    Delete
-                  </button>
-                )}
-                <button type="button" className="button button-quiet" onClick={closeSession}>
-                  Cancel
-                </button>
-              </div>
-            </form>
-            <p className="panel-note">
-              Enter lectures, tutorials and labs separately. Save the timetable to sync with Recommendations and Learning Plan.
-            </p>
-          </section>
-        )}
+        {renderSessionEditor()}
         <div className="timetable-layout">
           <TimetableCourseChecklist
             unspecified={unspecifiedCourses}
@@ -1570,88 +1699,7 @@ export default function App() {
             semester={semester}
           />
           <div className="timetable-split">
-            <section className="panel sketch-host timetable-schedule-panel">
-              <BackgroundSketch
-                variant="skilltree"
-                placement="top-right"
-              />
-              <div className="panel-heading">
-                <h2>Weekly schedule</h2>
-                <span className="badge">
-                  {sessions.length} {sessions.length === 1 ? "session" : "sessions"} · {totalClassHours.toFixed(1)} h / wk
-                </span>
-              </div>
-              <div className="timetable-toolbar">
-                <div className="timetable-semester-controls">
-                  <label className="inline-label">
-                    Semester
-                    <input value={semester} maxLength={30} onChange={(e) => setSemester(e.target.value)} />
-                  </label>
-                  {timetableView === "week" && <div ref={setGridToolbarTarget} className="timetable-grid-toolbar-target" />}
-                </div>
-                <div className="actions">
-                  <div className="segmented" role="group" aria-label="Timetable view">
-                    <button type="button" aria-pressed={timetableView === "week"} onClick={() => setTimetableView("week")}>Week</button>
-                    <button type="button" aria-pressed={timetableView === "list"} onClick={() => setTimetableView("list")}>List</button>
-                  </div>
-                  <button type="button" className="button button-secondary" ref={sessionAdd} onClick={() => sessionFormOpen ? closeSession() : openSession()}>
-                    <Icon name="plus" /> Add class
-                  </button>
-                </div>
-              </div>
-              {timetableView === "week" ? (
-                <TimetableGrid
-                  sessions={sessions}
-                  toolbarTarget={gridToolbarTarget}
-                  courseColors={courseColors}
-                  onEdit={openSession}
-                  onSelect={(range, anchor) => {
-                    openSession(null, anchor);
-                    setEntry({ ...blankSession(), ...range });
-                  }}
-                />
-              ) : !sessions.length ? (
-                <p>Select Week to plan your first class on the grid, or click Add class above.</p>
-              ) : (
-                <ul className="session-list">
-                  {sessions.map((s, i) => (
-                    <li key={i}>
-                      <div
-                        className="session-day"
-                        data-color={courseColors[courseColorKey(s.course)] || "purple"}
-                      >
-                        <strong>{s.day.slice(0, 3)}</strong>
-                        <span>{s.start}</span>
-                      </div>
-                      <div className="session-description">
-                        <strong>{s.course}</strong>
-                        <span>
-                          Group {s.group || "—"} · {s.start}–{s.end} ({durationHours(s.start, s.end).toFixed(1)} h)
-                        </span>
-                      </div>
-                      <div className="session-actions">
-                        <button
-                          type="button"
-                          className="button button-quiet"
-                          aria-label={`Edit session ${i + 1}`}
-                          onClick={() => openSession(i)}
-                        >
-                          Edit
-                        </button>
-                        <button
-                          type="button"
-                          className="button button-quiet"
-                          aria-label={`Remove session ${i + 1}`}
-                          onClick={() => setSessions(sessions.filter((_, j) => j !== i))}
-                        >
-                          Remove
-                        </button>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </section>
+            {renderSchedulePanel()}
             {timetableChecks.length > 0 && (
               <section
                 className={`panel sketch-host timetable-checks-panel${timetableConflicts.length ? " has-conflicts" : ""}`}
@@ -4473,7 +4521,7 @@ export default function App() {
                     </button>
                   </div>
                 </section>
-                <LearningPlanning key={`planning-${state.profile.programme}`} section="plan" onDirtyChange={reportLearningDirty} data={state} courses={[...catalog.courses,...catalog.resources]} completed={state.profile.courses} activities={state.activities} timetable={state.timetable.map(row => ({ ...row, semester: row.semester || state.semester }))} semester={activePlanningSemester} busy={busy} save={action}/>
+                {renderStudyPlanner()}
                 {state.planCareerId &&
                   state.planCareerId !== effectiveCareerId && (
                     <section className="panel context-note">

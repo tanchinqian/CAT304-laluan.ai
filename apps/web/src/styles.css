@@ -2446,7 +2446,7 @@ blockquote {
 .planning-grid {
   position: relative;
   display: grid;
-  grid-template-columns: 66px repeat(5, minmax(0, 1fr));
+  grid-template-columns: 66px repeat(7, minmax(0, 1fr));
   grid-template-rows: 42px repeat(var(--slot-count, 11), 65px);
   min-width: 0;
   width: 100%;
@@ -2800,13 +2800,13 @@ blockquote {
 
 .planning-grid.axes-swapped {
   grid-template-columns: 100px repeat(var(--slot-count, 11), minmax(80px, 1fr));
-  grid-template-rows: 42px repeat(5, 65px);
+  grid-template-rows: 42px repeat(7, 65px);
   min-width: calc(100px + var(--slot-count, 11) * 80px);
 }
 
 .axes-swapped .planning-events {
   left: 100px;
-  height: 325px;
+  height: 455px;
 }
 
 .axes-swapped .planning-time {
@@ -7685,6 +7685,109 @@ blockquote {
       opacity: 1;
       transform: translateY(0);
     }
+  }
+}
+
+/* Study planner: course list beside the shared weekly grid. */
+.study-planner {
+  position: relative;
+}
+
+.study-planner-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.study-planner-head h2,
+.study-planner-head p,
+.study-planner-courses h3 {
+  margin: 0;
+}
+
+.study-planner-total {
+  color: var(--deep);
+}
+
+.study-planner-body {
+  display: grid;
+  grid-template-columns: minmax(220px, 290px) minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+
+.study-planner-courses {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.study-planner-courses ul {
+  list-style: none;
+  margin: 0;
+  padding: 0 6px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 520px;
+  overflow-y: auto;
+}
+
+.study-planner-course {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  text-align: start;
+  font: inherit;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.study-planner-course[aria-pressed="true"] {
+  border-color: var(--purple);
+  background: var(--purple-soft);
+}
+
+.study-planner-course small {
+  display: block;
+  color: var(--muted);
+}
+
+.study-planner-course em {
+  font-style: normal;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.study-planner-guide {
+  border: 1px dashed var(--control-border);
+  border-radius: 10px;
+  padding: 12px;
+}
+
+.study-planner-guide p {
+  margin: 0;
+}
+
+.study-planner-guide form {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+@media (max-width: 1020px) {
+  .study-planner-body {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
