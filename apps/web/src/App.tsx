@@ -1652,6 +1652,7 @@ export default function App() {
     setCareerSwitch({
       from: role?.name || target,
       to,
+      scored: !!nextId,
       completed: completedCount,
       score,
       unstarted: unfinished.filter(([, status]) => status === "Pending").length,

@@ -765,6 +765,7 @@ async function checkCareerHistory({ page, session, webUrl }) {
     const before = (await store.read(identity)).revision;
     await open();
     await expect(dialog).toContainText('1 course you have not started');
+    await expect(dialog).toContainText(/Your Data analyst score \(\d+%\) and its progress chart/);
     await expect(dialog).toContainText('Introduction to Git');
     if (process.env.OVERVIEW_SHOTS) await page.screenshot({ path: `${process.env.OVERVIEW_SHOTS}-switch-${page.viewportSize().width}.png` });
     await dialog.getByRole('button', { name: 'Cancel' }).click();
