@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Icon } from "./Icon";
 import LearningTreeDiagram, { type TreeSelection } from "./LearningTreeDiagram";
 
 type StudyItem = { id: string; name: string; provider?: string; skills: string[]; completed?: boolean };
@@ -81,7 +82,7 @@ export default function LearningPlanTracks({
           </div>
           <span className="badge">{university.length} {university.length === 1 ? "course" : "courses"}</span>
         </div>
-        {!university.length && <p className="muted track-empty-note">No active USM courses.</p>}
+        {!university.length && <div className="muted track-empty-note"><Icon name="profile" />No active USM courses.</div>}
         {!!university.length && (
           <div className="track-scroll" role="region" aria-label="USM course list" tabIndex={0}>
             {orderedCategories.map(([category, items]) => (
@@ -118,9 +119,9 @@ export default function LearningPlanTracks({
             <input type="search" value={search} onChange={event => setSearch(event.target.value)} />
           </label>
         )}
-        {!visible.length && <p className="muted track-empty-note">{external.length ? "No resources match your search." : "No active external courses."}</p>}
+        {!visible.length && <div className="muted track-empty-note"><Icon name={external.length ? "search" : "recommendations"} />{external.length ? "No resources match your search." : "No active external courses."}</div>}
         {showTree && !!diagram.length && (
-          <>
+          <div className="track-tree">
             <LearningTreeDiagram branches={diagram} selection={selection}
               onSelect={setSelection} onComplete={completeExternal} />
             {overview && (
@@ -146,9 +147,9 @@ export default function LearningPlanTracks({
                 {renderActivity(selectedCourse.id)}
               </div>
             )}
-          </>
+          </div>
         )}
-        {!showTree && (
+        {!showTree && !!visible.length && (
           <div className="track-activity-list track-scroll" role="region" aria-label="External course list" tabIndex={0}>
             {visible.map(item => renderActivity(item.id))}
           </div>

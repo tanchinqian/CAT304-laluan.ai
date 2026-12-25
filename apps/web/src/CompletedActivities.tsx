@@ -1,4 +1,5 @@
 import { useRef } from "react";
+import { Icon } from "./Icon";
 
 export type CompletedActivity = {
   id: string;
@@ -36,7 +37,7 @@ export default function CompletedActivities({ rows, total, careerName, busy, onU
         <span style={{ transform: `scaleX(${total ? rows.length / total : 0})` }} />
       </div>
       {!rows.length ? (
-        <p className="muted track-empty-note">Courses you mark complete appear here with the skills they add.</p>
+        <div className="muted track-empty-note"><Icon name="check" />Courses you complete appear here.</div>
       ) : (
         <ul className="completed-list track-scroll" tabIndex={0} aria-label="Completed list">
           {rows.map(row => (

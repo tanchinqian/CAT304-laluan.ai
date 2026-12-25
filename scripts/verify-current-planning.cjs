@@ -214,9 +214,12 @@ async function checkCompletedColumn({ page, nav, session, webUrl }) {
   const git = completed.getByRole('listitem').filter({ hasText: 'Introduction to Git' });
   await expect(git).toContainText('Microsoft Learn · Completed');
   await expect(completed.getByText('Database Fundamentals', { exact: true })).toHaveCount(0);
-  if (page.viewportSize().width >= 1500) {
-    const [a, b] = [await external.boundingBox(), await completed.boundingBox()];
+  if (page.viewportSize().width >= 1600) {
+    const [a, b, usm] = [await external.boundingBox(), await completed.boundingBox(),
+      await page.getByRole('region', { name: 'USM courses and electives' }).boundingBox()];
     assert.ok(a.x + a.width <= b.x || b.x + b.width <= a.x, 'Completed is not beside External learning');
+    for (const box of [b, usm]) for (const side of ['y', 'width', 'height'])
+      assert.ok(Math.abs(box[side] - a[side]) <= 1, `Learning activity columns differ in ${side}`);
   }
   // A failed save keeps the course ticked.
   const tick = git.getByRole('checkbox', { name: 'Introduction to Git' });

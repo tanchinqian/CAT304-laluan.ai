@@ -1,5 +1,16 @@
 # Project progress
 
+## Learning Plan: equal columns in Learning activities
+
+Tan Chin Qian / `claude/compact-coursework`. USM courses, External learning and
+Completed now have the same width, height and header layout on wide screens (from
+1600px). Long lists and selected course details scroll inside their own card, and
+empty messages fill their card. Laptops keep two columns that end level; phones
+stack. Styles and markup only; no API or storage change. Checks: `npm test` 76
+passed, 1 skipped; web build passed; catalogue tests 4 passed;
+`verify-current-planning.cjs` 16/16 at 2000px, 1365px and 390px (mocked NLP), now
+comparing the columns. Firebase, PostgreSQL and Gemini were not used.
+
 ## Learning Plan: status badge removed from course cards
 
 Tan Chin Qian / `claude/compact-coursework`. Cards under Learning activities no
