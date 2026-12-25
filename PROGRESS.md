@@ -1,5 +1,31 @@
 # Project progress
 
+## Coursework grade badge cleanup
+
+Current requester (Lau) / `claude/compact-coursework`. UI-only update in
+`apps/web/src/App.tsx` and `apps/web/src/styles.css`: removed the `"Unconfirmed"`
+and `"Unconfirmed result"` text badges for grades `C-`, `D+`, `D`, and `D-` while
+retaining the light yellow grade pill styling (`--warning-bg` / `--warning-border`
+/ `--warning-ink`), ensured only grade `F` displays a red `"Retake required"`
+badge (compulsory courses keep `Core · Retake required` / `Specialisation ·
+Retake required`, elective `F` displays `Retake required`), and preserved
+`"In progress"` and `"Not recorded"` statuses. Credit calculations, prerequisite
+eligibility, recommendation logic, and backend grading rules are unchanged.
+Extended `scripts/verify-current-planning.cjs` (`checkChecklistTerms`) to assert
+`C-`, `D+`, `D`, and `D-` show no `"Unconfirmed"` or `"Retake required"` badges
+in both edit and read-only views.
+
+Verified on Node `22.12.0` (pinned `24.23.0` not installed on this host):
+- `npm.cmd run build:web`: **passed** (`tsc --noEmit && vite build`, 0 errors).
+- `npm.cmd test`: **79 passed, 1 skipped, 1 failed** (including
+  `academic-grades.test.js` passing; 1 optional HTTP skip; `plan-preview.test.js`
+  requires Node 24's default type-stripping).
+- `BROWSER_CHANNEL=chrome node scripts/verify-current-planning.cjs`: **36/36
+  passed** across `1365px` and `390px` (0 page errors, 0 horizontal overflow)
+  using mocked NLP and disposable `.local-data` files without live Firebase,
+  PostgreSQL, or Gemini.
+- `git diff --check`: **passed**.
+
 ## Timetable holds only the current semester
 
 Tan Chin Qian / `claude/compact-coursework`. A workspace keeps one timetable. Saving a
