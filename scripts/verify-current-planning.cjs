@@ -307,9 +307,62 @@ async function checkChecklist({ page, nav, session, webUrl, base }) {
   await page.getByRole('group', { name: 'Current semester of study' })
     .getByRole('button', { name: 'Semester 1' }).click();
   await page.getByRole('button',{name:'Save profile',exact:true}).click();
+  await expect(page.getByText('Academic profile saved.')).toBeVisible();
   await expect(checklist.getByText(/Year 1 ·/)).toBeVisible();
   await expect(checklist.getByText('CCA102',{exact:true})).toBeVisible();
   await expect(checklist.getByText('CCA101',{exact:true})).toBeVisible();
+}
+
+async function checkTimetableSlots({ page, nav, session, webUrl }) {
+  await seedPriorCoreResults(session);
+  await page.goto(webUrl);
+  await nav('Academic Profile');
+  const button = name => page.getByRole('button', { name, exact: true });
+  const editor = page.getByRole('dialog', { name: 'Session editor' });
+  const events = page.locator('.planning-event');
+  const checklist = page.getByRole('region', { name: 'Current year of study checklist' });
+  const add = button('Add to timetable');
+  const start = editor.getByLabel('Start', { exact: true });
+  const end = editor.getByLabel('End', { exact: true });
+  async function openClass(course, from, to) {
+    await button('Add class').click();
+    const picker = editor.getByRole('combobox', { name: 'Course', exact: true });
+    await picker.fill(course);
+    await picker.press('Tab');
+    await editor.getByRole('combobox', { name: 'Day' }).selectOption('Monday');
+    await start.fill(from);
+    await end.fill(to);
+  }
+  await button('Week').click();
+  await openClass('  cca201  ', '09:00', '11:00');
+  await editor.getByRole('radio', { name: 'Blue' }).click();
+  await add.click();
+  await expect(events).toHaveAttribute('data-color', 'blue');
+  await expect(checklist).toContainText('1 / 4 scheduled');
+  await openClass('CCA202', '10:00', '12:00');
+  await expect(add).toBeDisabled();
+  await expect(editor).toContainText('Overlaps existing class');
+  await start.fill('11:00');
+  await expect(add).toBeEnabled();
+  await add.click();
+  await expect(events).toHaveCount(2);
+  await events.filter({ hasText: 'CCA202' }).click();
+  await editor.getByRole('combobox', { name: 'Day' }).selectOption('Tuesday');
+  await start.fill('09:00');
+  await button('Update class').click();
+  await expect(checklist).toContainText('2 / 4 scheduled');
+  await button('Save timetable').press('Enter');
+  const read = () => store.read('dev:' + session);
+  await expect.poll(async () => (await read()).timetable.length).toBe(2);
+  await page.reload();
+  await nav('Academic Profile');
+  await button('Week').click();
+  await expect(events.filter({ hasText: 'cca201' })).toHaveAttribute('data-color', 'blue');
+  await events.filter({ hasText: 'CCA202' }).click();
+  await button('Delete').click();
+  await expect(checklist).toContainText('1 / 4 scheduled');
+  await button('Save timetable').press('Enter');
+  await expect.poll(async () => (await read()).timetable.length).toBe(1);
 }
 
 async function checkChecklistTerms({ page, nav, session, webUrl }) {
@@ -348,6 +401,22 @@ async function checkChecklistTerms({ page, nav, session, webUrl }) {
         }
         if (programme.id === 'US6481003' && year === '3' && term === '1') {
           await expect(page.getByLabel('Grade or status for CIC331')).toHaveValue('in-progress');
+          const retakes = page.getByRole('region', { name: 'Failed compulsory courses requiring retake' });
+          for (const code of ['CIC331', 'CKC311']) {
+            await page.getByLabel('Grade or status for ' + code).selectOption('grade:F');
+          }
+          await expect(retakes.getByText('Core · Retake required', { exact: true })).toBeVisible();
+          await expect(retakes.getByText('Specialisation · Retake required', { exact: true })).toBeVisible();
+          for (const code of ['CIC331', 'CKC311']) {
+            const dropdown = retakes.getByLabel('Grade or status for ' + code);
+            await expect(dropdown).toHaveValue('grade:F');
+            await expect(dropdown).toHaveAttribute('aria-invalid', 'true');
+            await dropdown.selectOption('grade:B');
+            const restored = page.getByLabel('Grade or status for ' + code);
+            await expect(restored).toHaveValue('grade:B');
+            await restored.selectOption('in-progress');
+          }
+          await expect(retakes).toHaveCount(0);
           await page.getByText('+ Add course', {exact:true}).click();
           await expect(page.getByRole('checkbox', {name:/CIC331/})).toHaveCount(0);
           await page.getByRole('button', {name:'Done', exact:true}).last().click();
@@ -538,6 +607,8 @@ async function checkElectiveResults({ page, nav, session, webUrl }) {
   await expect(current).toHaveValue('grade:B');
   await save.focus();
   await save.press('Enter');
+  // The grade can be written before the profile's course year is saved.
+  await expect(page.getByText('Academic profile saved.')).toBeVisible();
   await expect.poll(async () => (await read()).academicRecords.find(r => r.courseId === 'CIC331')?.grade).toBe('B');
   await expect.poll(async () => D.completedCourses(await read()).length).toBe(before + 1);
   assert.ok((await read()).profile.courses.includes('CIC331'));
@@ -781,6 +852,7 @@ async function main() {
         ['core prerequisite eligibility', checkPreparation],
         ['quiz close, retry and persistence', checkPractice],
         ['current-year timetable checklist', checkChecklist],
+        ['timetable colours, conflicts and saved classes', checkTimetableSlots],
         ['profile checklist covers eight terms and preserves classes', checkChecklistTerms],
         ['recommendations follow profile semester without moving saved classes', checkRecommendationSemester],
         ['default synthetic courses and saved work', checkSynthetic],

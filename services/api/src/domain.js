@@ -10,7 +10,8 @@ const catalog = JSON.parse(
 );
 const P = require('./learning-planning');
 const { rankRecommendations } = require('./recommendation-ranking');
-const { electiveOrigins, selectableElective, allowedHistory } = require('./course-selection');
+const { electiveOrigins, selectableElective, allowedHistory } = require('../../../shared/course-selection.mjs');
+const { slotsOverlap } = require('../../../shared/timetable.mjs');
 // Keep fixtures addressable for saved history; never reinterpret their completion.
 if (!process.env.CATALOGUE_PATH) {
   require('./academic-rules').applyReviewedRules(catalog, require('../../../data/usm/2026-27/reviewed-rules.json'));
@@ -57,7 +58,8 @@ const items = [
   ...catalog.courses.map((x) => ({ ...x, kind: "course" })),
   ...catalog.resources.map((x) => ({ ...x, kind: "external" })),
 ];
-const itemById = (id) => items.find((x) => x.id === id);
+const itemsById = new Map(items.map(item => [item.id, item]));
+const itemById = (id) => itemsById.get(id);
 const unique = (xs) => [...new Set(xs)];
 const careerIdFor = profile => profile.careerId || profile.comparisonCareerId || "";
 const days = [
@@ -227,11 +229,7 @@ function conflicts(item, state, semester = state.semester) {
     const overlaps = [];
     for (const s of o.sessions)
       for (const t of sessions)
-        if (
-          s.day === t.day &&
-          s.start < t.end &&
-          t.start < s.end
-        )
+        if (slotsOverlap(s, t))
           overlaps.push(
             `${s.day} ${s.start}–${s.end} overlaps ${t.course} (${t.group}) ${t.start}–${t.end}`,
           );
@@ -248,6 +246,8 @@ function recommendations(state, { includeInProgress = false } = {}) {
   const completed = completedLearning(state);
   const semester = planningSemester(state.semester, state.profile.currentSemester);
   const retakes = new Set(P.compulsoryRetakeIds(state, catalog));
+  const programme = catalog.programmes?.find(p => p.id === state.profile.programme);
+  const requirements = new Map(programme?.requirements.map(r => [r.courseId, r]));
   const candidates = items
     .filter((x) => !x.archived && !completed.includes(x.id) && !retakes.has(x.id))
     .filter((x) => includeInProgress || P.activityStatus(state, x.id) !== "In Progress")
@@ -271,9 +271,9 @@ function recommendations(state, { includeInProgress = false } = {}) {
         preparation: P.preparationSteps(x, state, catalog),
         matches: acceptedMatches(x, state.nlpMappings?.courses[x.id]),
         recommendationReason: x.kind === 'course' ? 'University option addressing your missing skills.' : 'External alternative for missing skills; university options may have gaps or unverified eligibility. No university credit or equivalence.',
-        category: catalog.programmes?.find(p => p.id === state.profile.programme)?.requirements.find(r => r.courseId === x.id)?.category ||
+        category: requirements.get(x.id)?.category ||
           (electiveOrigins(catalog, x.id).length ? 'field-elective' : undefined),
-        crossProgramme: x.kind === 'course' && !x.synthetic && !catalog.programmes?.find(p => p.id === state.profile.programme)?.requirements.some(r => r.courseId === x.id),
+        crossProgramme: x.kind === 'course' && !x.synthetic && !requirements.has(x.id),
       };
     });
   // Surface missing elective preparation even when it has no direct skill match.
@@ -415,10 +415,8 @@ function validateTimetable(rows, semester) {
     };
   });
   for (let i = 0; i < entries.length; i++) {
-    check(!entries.slice(0, i).some(previous =>
-      previous.day === entries[i].day &&
-      previous.start < entries[i].end && entries[i].start < previous.end
-    ), "Timetable sessions must not overlap.");
+    check(!entries.slice(0, i).some(previous => slotsOverlap(previous, entries[i])),
+      "Timetable sessions must not overlap.");
   }
   return entries;
 }

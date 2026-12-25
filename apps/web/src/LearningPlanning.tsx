@@ -1,3 +1,4 @@
+import { slotsOverlap } from '../../../shared/timetable.mjs';
 import assumptions from '../../../data/usm/2026-27/planning-assumptions.json';
 import { academicGrades, resultForGrade } from '../../../shared/academic-grades.mjs';
 import { useEffect, useRef, useState } from 'react';
@@ -39,18 +40,42 @@ export function decodeGradeStatus(value: string): { result: string; grade: strin
   return { result: 'unknown', grade: null };
 }
 
+type GradeSelectProps = {
+  courseId: string;
+  record?: AcademicResult;
+  invalid?: boolean;
+  onChange: (courseId: string, result: ReturnType<typeof decodeGradeStatus>) => void;
+};
+
+export function GradeSelect({ courseId, record, invalid, onChange }: GradeSelectProps) {
+  return (
+    <select
+      aria-label={`Grade or status for ${courseId}`}
+      aria-invalid={invalid || undefined}
+      value={encodeGradeStatus(record)}
+      onChange={e => onChange(courseId, decodeGradeStatus(e.target.value))}
+    >
+      <option value="unknown" disabled hidden>Not recorded</option>
+      <option value="in-progress">In progress</option>
+      {GRADES_DESC.map(grade => (
+        <option key={grade} value={`grade:${grade}`}>
+          {grade === 'F' ? 'F (Failed)' : grade}
+        </option>
+      ))}
+    </select>
+  );
+}
+
+export function RetakeBadge({ category }: { category?: string }) {
+  const label = category === 'core' ? 'Core' : category === 'specialisation' ? 'Specialisation' : null;
+  return <span className="retake-badge">{label ? `${label} · Retake required` : 'Retake'}</span>;
+}
+
 export function durationHours(start: string, end: string): number {
   if (!/^\d{2}:\d{2}$/.test(start) || !/^\d{2}:\d{2}$/.test(end) || end <= start) return 0;
   const s = Number(start.slice(0, 2)) * 60 + Number(start.slice(3));
   const e = Number(end.slice(0, 2)) * 60 + Number(end.slice(3));
   return Math.max(0, (e - s) / 60);
-}
-
-export function slotsOverlap(
-  a: { day: string; start: string; end: string },
-  b: { day: string; start: string; end: string },
-): boolean {
-  return Boolean(a.day && b.day && a.day === b.day && a.start < b.end && b.start < a.end);
 }
 
 type Planning = {

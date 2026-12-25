@@ -1,6 +1,7 @@
 const path = require("node:path");
 const { normalizeCareerTitle } = require("../../../shared/career-titles.mjs");
 const { planningSemester } = require("../../../shared/academic-semester.mjs");
+const { slotsOverlap } = require("../../../shared/timetable.mjs");
 require("dotenv").config({
   path: path.resolve(__dirname, "../../../.env"),
   quiet: true,
@@ -664,7 +665,9 @@ app.put('/api/planning', mutation(async (s,b) => {
   D.check(Object.keys(planning.estimates).every(id => D.itemById(id)), 'Unknown workload activity.');
   D.check(planning.readyExternal.every(id => D.itemById(id)?.kind === 'external'), 'Unknown external prerequisite confirmation.');
   const semester = planningSemester(s.semester, s.profile.currentSemester);
-  D.check(!planning.blocks.some(a => s.timetable.some(t => (t.semester || s.semester) === semester && a.day === t.day && a.start < t.end && t.start < a.end)), 'Study blocks overlap saved classes.');
+  D.check(!planning.blocks.some(a => s.timetable.some(t =>
+    (t.semester || s.semester) === semester && slotsOverlap(a, t)
+  )), 'Study blocks overlap saved classes.');
   s.planning = planning;
 }));
 const quizzes = require('../../../data/external/quizzes.json');

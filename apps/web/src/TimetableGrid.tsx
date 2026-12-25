@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
+import { normalizeCourseName, slotsOverlap } from "../../../shared/timetable.mjs";
 
 type Session = { day: string; start: string; end: string; course: string };
 type Range = { day: string; anchor: number; end: number };
@@ -62,7 +63,7 @@ export default function TimetableGrid({ sessions, courseColors, onSelect, onEdit
   current.current = { sessions, onSelect };
   const overlaps = (range: Range, entries = sessions) => {
     const span = bounds(range);
-    return entries.some(s => s.day === span.day && s.start < span.end && span.start < s.end);
+    return entries.some(s => slotsOverlap(s, span));
   };
   useEffect(() => {
     const cancel = () => { drag.current = null; setSelection(committed.current); };
@@ -166,7 +167,8 @@ export default function TimetableGrid({ sessions, courseColors, onSelect, onEdit
               </div>
               {days.map(day => {
                 const range = { day, anchor: hour, end: hour };
-                const occupied = sessions.findIndex(s => s.day === day && s.start < time(hour, "50") && time(hour) < s.end);
+                const span = bounds(range);
+                const occupied = sessions.findIndex(s => slotsOverlap(s, span));
                 const highlighted = selection?.day === day && hour >= Math.min(selection.anchor, selection.end) && hour <= Math.max(selection.anchor, selection.end);
                 return (
                   <button key={day} type="button" data-day={day} data-hour={hour}
@@ -200,7 +202,7 @@ export default function TimetableGrid({ sessions, courseColors, onSelect, onEdit
               const start = Math.max(START_HOUR * 60, toMinutes(session.start));
               const rawEnd = toMinutes(session.end);
               const end = Math.min(maxMinutes, rawEnd % 60 === 50 ? rawEnd + 10 : rawEnd);
-              const colorKey = session.course.normalize("NFKC").trim().replace(/\s+/g, " ").toLowerCase();
+              const colorKey = normalizeCourseName(session.course);
               const color = courseColors?.[colorKey] || "purple";
               return <button type="button" className="planning-event" data-color={color} key={index}
                 aria-label={`Edit session ${index + 1}`}

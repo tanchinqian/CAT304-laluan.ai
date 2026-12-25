@@ -1,5 +1,115 @@
 # Project progress
 
+## PR 18 integration of timetable and course refactors
+
+Lau / `codex/pr18-integrate`. Integrated a270f14 with 02d77cc.
+Kept Elson's recommendation detail panel with the shared RetakeBadge,
+the deduplicated timetable colours, activity list and footer, and one
+skill tree detail rule at Elson's position. No changes to stored student data.
+Node 24.23.0 passed 71 tests (one HTTP skip), web build passed, and four
+Python catalogue tests passed. Initial Chrome navigation timed out during
+startup. With a longer timeout and remote fonts disabled, all 14 flows
+passed at both 1365 and 390 px. Verified Add to plan and Selected stay
+in sync with the checkbox via keyboard and pointer at both widths.
+Disposable file storage and mocked NLP, no live Firebase, PostgreSQL or Gemini. No API or data contract changes.
+
+## Local integration of Elson's PR #18
+
+Lau / `remove-redundant`. Integrated 7c03fe0 into c05457b locally. Retained
+both histories and one external search rule with 6px gap and 14px/18px
+margins. Removed a trailing blank line in CompletedCoursesModal.tsx.
+Chrome verified computed spacing at 1365 and 390 px using a pending external
+course after the completed-only fixture hid search. Completed course modal,
+keyboard use, timetable edits, semester save and page layout checks passed
+at both widths. Disposable file storage and mocked NLP, without live Firebase,
+PostgreSQL or Gemini. Node 24.23.0 passed 71 tests with one HTTP integration
+skip. Web build and four Python catalogue tests passed. No remote merge.
+
+## Timetable utility cleanup
+
+Lau / `remove-redundant`. The grid, checklist and editor use shared
+timetable keys. Web and API callers use shared/timetable.mjs for overlap
+checks and retain their own semester filters. Missing days do not match.
+No storage, style or API changes. Added tests for equivalent names, adjacent
+slots, clashes, colour persistence and class editing/deletion.
+
+Chrome at 1365 and 390 px ran four isolated flows before and after 4457584
+was refactored. All eight final snapshots matched, including the checklist
+after waiting for profile save confirmation to avoid a premature read.
+Both grid screenshots matched exactly. Conflict screenshots had 23 and 39
+different pixels respectively. Keyboard checks passed. Used disposable files,
+mocked NLP and no live Firebase, PostgreSQL or Gemini. Node 24.23.0 passed
+71 tests with one HTTP integration skip. Web build and four Python catalogue
+tests passed.
+
+## Grade selection UI reuse
+
+Lau / `remove-redundant`. App.tsx uses GradeSelect and RetakeBadge from
+LearningPlanning.tsx. No grade rule, API, schema or stylesheet changes.
+Extended verify-current-planning.cjs to re-grade failed core and specialisation
+courses and wait for profile confirmation before reading elective results.
+
+Compared with 3aac241 in Chrome at 1365 and 390 px. Five flows per width,
+including keyboard actions, matched all ten final saved snapshots and both
+grade control snapshots. Three screenshots matched exactly. The desktop
+retake view differed by up to three channel levels in 18 pixels. First
+post-change navigation timed out, then passed with a longer local timeout.
+Both initial elective captures preceded the profile write. Both matched
+after waiting for confirmation. Node 24.23.0 passed 69 tests with one HTTP
+skip. Web build and four Python catalogue tests passed. Disposable file
+storage and mocked NLP only. No live Firebase, PostgreSQL or Gemini.
+
+## Semester and course lookups
+
+Lau / `remove-redundant`. App.tsx now indexes catalogue items, study
+terms, requirements and results and groups the selected year by term once.
+The checklist uses the programme's terms. Coursework retains cross-programme
+fallbacks. API item and recommendation lookups reuse maps. Elective membership
+checks can stop at the first match. No schema or shared contract changes.
+
+Against 0ca8c1a, 171 course/programme comparisons and 1,368 term checks
+matched. Seven Chrome flows ran before and after at 1365 and 390 px, including
+keyboard use, semester switching, all 24 programme terms, grades, retakes
+and recommendations. All 14 saved snapshots matched byte for byte. Y3S1
+screenshots had unchanged dimensions with three desktop and two narrow pixels
+differing by at most two channel levels. Disposable files and mocked NLP,
+no live Firebase, PostgreSQL or Gemini. Node 24.23.0 passed 69 tests with
+one HTTP integration skip. Web build and four Python catalogue tests passed.
+
+## Course classification cleanup
+
+Lau / `remove-redundant`. Moved course selection into shared/course-selection.mjs
+for the web app, API and catalogue audit. Use the new import path in future
+scripts. Reused compulsory/retake IDs and kept current IDs as an array.
+No API, catalogue or storage changes. Compared with 0bbc5cf across 171
+programme/course pairs. All classification and history decisions matched.
+
+Before and after, Chrome passed five flows at 1365 and 390 px covering 24
+programme terms, keyboard use, retakes, elective and demo records, grade
+validation and recommendation prerequisites. All ten saved profile, academic
+record and activity snapshots matched byte for byte. Y3S1 screenshots had
+identical dimensions with three desktop and two narrow pixels differing by
+at most two channel levels. Disposable local storage and mocked NLP only,
+without live Firebase, PostgreSQL or Gemini. Node 24.23.0 passed 69 tests
+with one HTTP integration skip. Web build and four Python catalogue tests
+passed. The offline model audit itself was not run.
+
+## Duplicate stylesheet rules
+
+Lau / `remove-redundant`. Removed 86 earlier copies in apps/web/src/styles.css
+(79 exact matches and 7 with equivalent combinator spacing), keeping the
+last cascade position. No matching duplicates remain in the scan. No API,
+catalogue or component changes. Teammates should retain the later definitions.
+
+Chrome full-page before/after screenshots matched for five workspace pages
+at 390, 900 and 1365 px against 7da2abc. A first 900 px Academic Profile
+capture differed slightly. After waiting for rendering, pixels and computed
+styles matched on all five 900 px pages. Keyboard timetable and recommendation
+checks passed at 390 and 1365 px. Used disposable file storage and mocked NLP,
+without live Firebase, PostgreSQL or Gemini. Node 24.23.0 tests passed 69
+with one HTTP integration skip, web build passed and four Python catalogue
+tests passed. Other browsers and untested UI states remain unverified.
+
 ## Person D — Overview completed-course split & overall UI polish (Tasks 6 & 10)
 
 Chong Han Zheng / `fix/overview-and-ui` (branched from `codex/macos-selection-ci`
