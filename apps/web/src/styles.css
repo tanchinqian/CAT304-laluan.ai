@@ -1620,6 +1620,10 @@ summary:hover {
   background: var(--surface);
 }
 
+.outcome-meta-cards>div:only-child {
+  grid-column: 1 / -1;
+}
+
 .outcome-list {
   list-style: none;
   padding: 0;

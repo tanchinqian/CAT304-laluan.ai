@@ -3747,17 +3747,16 @@ export default function App() {
                                     )}
                                   </dd>
                                 </div>
-                                <div>
-                                  <dt>Prerequisites</dt>
-                                  <dd>
-                                    {reviewCourse.prerequisiteStatus ===
-                                      "Not transcribed"
-                                      ? "Not verified yet"
-                                      : reviewCourse.prerequisites
+                                {reviewCourse.prerequisiteStatus !== "Not transcribed" && (
+                                  <div>
+                                    <dt>Prerequisites</dt>
+                                    <dd>
+                                      {reviewCourse.prerequisites
                                         .map((id) => item(id)?.name || id)
                                         .join(", ") || "None listed"}
-                                  </dd>
-                                </div>
+                                    </dd>
+                                  </div>
+                                )}
                               </dl>
                             </div>
                           </div>
