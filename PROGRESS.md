@@ -43,6 +43,10 @@ The grid now has Saturday and Sunday. Saved `planning.blocks`, weeks and other
 credits are kept but no longer editable or shown, so the server roadmap allocation
 is unused by the UI. `scripts/verify-learning-planning.cjs` still drives the old panel.
 
+The planner's total-hours input was removed and its course list follows the week's
+height. Gemini is now told only about eligible saved choices, and failed plan
+attempts log a reason. Not tried against live Gemini.
+
 ## Person D — Overview completed-course split & overall UI polish (Tasks 6 & 10)
 
 Chong Han Zheng / `fix/overview-and-ui` (branched from `codex/macos-selection-ci`

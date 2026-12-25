@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 
 export type PlanCourse = {
   id: string;
@@ -6,49 +6,24 @@ export type PlanCourse = {
   key: string;
   name: string;
   external: boolean;
-  credits?: number;
-  durationHours?: number | null;
   hoursThisWeek: number;
 };
 
-// USM counts 40 hours of total learning for each credit.
-const HOURS_PER_CREDIT = 40;
 const round = (hours: number) => Math.round(hours * 10) / 10;
 
 export default function StudyPlanner({
-  courses, selectedKey, onSelect, weeks, estimates, onSaveEstimate, busy, creditWarning, dirty, onSave, schedule,
+  courses, selectedKey, onSelect, busy, creditWarning, dirty, onSave, schedule,
 }: {
   courses: PlanCourse[];
   selectedKey: string;
   onSelect: (key: string) => void;
-  weeks: number;
-  estimates: Record<string, number>;
-  onSaveEstimate: (id: string, hours: number | null) => void;
   busy: boolean;
   creditWarning: string | null;
   dirty: boolean;
   onSave: () => void;
   schedule: ReactNode;
 }) {
-  const selected = courses.find(course => course.key === selectedKey);
   const planned = courses.reduce((sum, course) => sum + course.hoursThisWeek, 0);
-  const savedEstimate = selected ? estimates[selected.id] : undefined;
-  const [estimate, setEstimate] = useState("");
-  useEffect(() => setEstimate(savedEstimate == null ? "" : String(savedEstimate)), [selected?.id, savedEstimate]);
-  const value = estimate === "" ? null : Number(estimate);
-  const validEstimate = value === null || (value > 0 && value <= 2000);
-
-  function guidance(course: PlanCourse) {
-    if (!course.external && course.credits) {
-      const total = course.credits * HOURS_PER_CREDIT;
-      return `${course.credits} credits is about ${total} hours in the semester, or ${Math.round(total / weeks)} hours a week including class.`;
-    }
-    const total = course.durationHours ?? estimates[course.id];
-    if (!total) return "Add the total hours to see how long this will take.";
-    if (!course.hoursThisWeek) return `About ${total} hours in total.`;
-    const count = Math.ceil(total / course.hoursThisWeek);
-    return `About ${total} hours in total: ${count} ${count === 1 ? "week" : "weeks"} at this pace.`;
-  }
 
   return (
     <section className="panel study-planner session-host" aria-labelledby="study-planner-heading">
@@ -82,22 +57,6 @@ export default function StudyPlanner({
               </li>
             ))}
           </ul>
-          {selected && (
-            <div className="study-planner-guide">
-              <p>{guidance(selected)}</p>
-              {selected.external && selected.durationHours == null && (
-                <form onSubmit={event => { event.preventDefault(); if (validEstimate) onSaveEstimate(selected.id, value); }}>
-                  <label>
-                    How many hours will this course take? (optional)
-                    <input type="number" min="0.1" max="2000" step="0.1" value={estimate}
-                      onChange={event => setEstimate(event.target.value)} />
-                  </label>
-                  <button type="submit" className="button button-secondary"
-                    disabled={busy || !validEstimate || value === (savedEstimate ?? null)}>Save hours</button>
-                </form>
-              )}
-            </div>
-          )}
         </div>
         {schedule}
       </div>

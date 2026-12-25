@@ -224,7 +224,7 @@ async function generate(s, mode) {
   for (let attempt = 0; attempt < 2; attempt++)
     try {
       const model = process.env.GEMINI_MODEL;
-      if (!model) throw Error();
+      if (!model) throw Error("GEMINI_MODEL is not set.");
       const response = await fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
         {
@@ -248,7 +248,9 @@ async function generate(s, mode) {
                           (id) => s.activities[id] === "Completed",
                         ),
                       ),
-                      selected: Object.keys(s.activities),
+                      // Only eligible choices: naming others makes Gemini add them,
+                      // which the plan check then rejects.
+                      selected: Object.keys(s.activities).filter(id => eligible.some(item => item.id === id)),
                       eligible: options,
                     }),
                   },
@@ -281,7 +283,7 @@ async function generate(s, mode) {
           }),
         },
       );
-      if (!response.ok) throw Error();
+      if (!response.ok) throw Error("Gemini returned HTTP " + response.status + ".");
       const data = await response.json(),
         raw = data.candidates?.[0]?.content?.parts
           ?.map((x) => x.text || "")
@@ -293,8 +295,10 @@ async function generate(s, mode) {
       s.planGeneration = { provider: "gemini", model, generatedAt: new Date().toISOString() };
       s.planStatus = "Gemini plan — validated";
       return;
-    } catch {
-      /* Bounded retry; preserve the previous valid plan. */
+    } catch (error) {
+      // Bounded retry; preserve the previous valid plan. Log only our own
+      // validation messages or the error type, never provider content.
+      console.warn("Learning plan attempt failed:", error.status === 400 || error.constructor === Error ? error.message : error.name);
     }
   s.planStatus =
     "Awaiting refresh — Gemini failed or returned an invalid plan. Previous plan retained.";

@@ -618,13 +618,6 @@ async function checkStudyCapacity({ page, nav, session, webUrl }) {
   const course = planner.locator('.study-planner-course').filter({ hasText: item('MS-RELATIONAL-CONCEPTS').name });
   await course.click();
   await expect(course).toHaveAttribute('aria-pressed', 'true');
-  const hours = planner.getByRole('spinbutton', { name: /How many hours/ });
-  await hours.fill('4');
-  let [response] = await Promise.all([
-    page.waitForResponse(r => new URL(r.url()).pathname === '/api/planning' && r.request().method() === 'PUT'),
-    planner.getByRole('button', { name: 'Save hours' }).click(),
-  ]);
-  assert.equal(response.status(), 200, await response.text());
   // Narrow screens open in the list view.
   await planner.getByRole('button', { name: 'Week', exact: true }).click();
   // Dragging on a weekend adds study time for the picked course.
@@ -642,7 +635,7 @@ async function checkStudyCapacity({ page, nav, session, webUrl }) {
   await editor.getByRole('button', { name: 'Add to timetable', exact: true }).click();
   await expect(planner.getByText('Unsaved timetable changes', { exact: true })).toBeVisible();
   await expect(course).toContainText('1.8 h');
-  await expect(planner).toContainText('3 weeks at this pace');
+  await expect(planner.getByRole('spinbutton')).toHaveCount(0);
   [response] = await Promise.all([
     page.waitForResponse(r => new URL(r.url()).pathname === '/api/timetable' && r.request().method() === 'PUT'),
     planner.getByRole('button', { name: 'Save timetable' }).click(),
@@ -650,8 +643,6 @@ async function checkStudyCapacity({ page, nav, session, webUrl }) {
   assert.equal(response.status(), 200, await response.text());
   await openPlan();
   await expect(course).toContainText('1.8 h');
-  await course.click();
-  await expect(hours).toHaveValue('4');
   const saved = (await store.read(identity)).timetable.filter(row => row.day === 'Saturday');
   assert.deepEqual(saved.map(row => [row.group, row.start, row.end]), [['Self-study', '09:00', '10:50']]);
   await nav('Academic Profile');

@@ -1624,7 +1624,7 @@ export default function App() {
         const external = !catalog.courses.some(course => course.id === item.id);
         const key = external ? item.name : item.id;
         return {
-          id: item.id, key, name: item.name, external, credits: item.credits, durationHours: item.durationHours,
+          id: item.id, key, name: item.name, external,
           hoursThisWeek: sessions.filter(row => courseColorKey(row.course) === courseColorKey(key))
             .reduce((sum, row) => sum + durationHours(row.start, row.end), 0),
         };
@@ -1638,14 +1638,6 @@ export default function App() {
         courses={courses}
         selectedKey={planCourseKey}
         onSelect={setPlanCourseKey}
-        weeks={study.weeks}
-        estimates={study.estimates}
-        onSaveEstimate={(id, hours) => {
-          const estimates = { ...study.estimates };
-          if (hours === null) delete estimates[id];
-          else estimates[id] = hours;
-          void action("/api/planning", "PUT", { planning: { ...study, estimates } });
-        }}
         busy={busy}
         creditWarning={limit && credits > limit
           ? `Your planned workload exceeds Laluan.ai’s suggested semester limit of ${limit} credits by ${credits - limit}.`
