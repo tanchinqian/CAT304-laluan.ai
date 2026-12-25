@@ -3732,16 +3732,18 @@ export default function App() {
                               </p>
                               <dl className="metadata outcome-meta-cards">
                                 <div>
-                                  <dt>Accepted skill mappings</dt>
+                                  <dt>Matched career skills (automatic)</dt>
                                   <dd>
-                                    {reviewCourse.skills.length ? (
+                                    {!planMatches ? (
+                                      "Run Analysis to see matches"
+                                    ) : planMatches[reviewCourse.id]?.length ? (
                                       <div className="skill-tags">
-                                        {reviewCourse.skills.map((id) => (
-                                          <span key={id}>{skill(id)}</span>
+                                        {planMatches[reviewCourse.id].map((match) => (
+                                          <span key={match.skillId}>{skill(match.skillId)}</span>
                                         ))}
                                       </div>
                                     ) : (
-                                      "Awaiting reviewed mappings"
+                                      "No career skills matched"
                                     )}
                                   </dd>
                                 </div>

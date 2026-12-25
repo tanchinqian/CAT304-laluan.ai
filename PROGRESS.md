@@ -11,6 +11,8 @@ and 390px passed with mocked NLP and disposable files. Live Firebase,
 PostgreSQL and Gemini were not used.
 
 The Unconfirmed results box now appears only when its count is above zero.
+The saved course outcomes panel now lists the current analysis's automatic
+career-skill matches in place of the always-empty stored mappings.
 
 ## Person D — Overview completed-course split & overall UI polish (Tasks 6 & 10)
 
