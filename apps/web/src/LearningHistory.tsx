@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { BackgroundSketch } from "./BackgroundSketches";
 
 export type CompletedRow = {
   id: string;
@@ -38,7 +39,8 @@ export default function LearningHistory({ courses, careers, careerName, analysed
   const onlyMatched = matchedOnly && matched.length > 0;
   const shown = (onlyMatched ? matched : courses).filter(row => !activeGroup || row.group === activeGroup);
   return (
-    <section className="panel learning-history" aria-labelledby="learning-history-heading">
+    <section className="panel learning-history sketch-host" aria-labelledby="learning-history-heading">
+      <BackgroundSketch variant="graduation" placement="bottom-right" className="bg-sketch--soft" />
       <div className="learning-history-head">
         <h2 id="learning-history-heading">History</h2>
         <div className="segmented" role="group" aria-label="History view">

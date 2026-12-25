@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { BackgroundSketch } from "./BackgroundSketches";
 
 export type PlanCourse = {
   id: string;
@@ -27,7 +28,10 @@ export default function StudyPlanner({
   const planned = courses.reduce((sum, course) => sum + course.hoursThisWeek, 0);
 
   return (
-    <section className="panel study-planner session-host" aria-labelledby="study-planner-heading">
+    <section className="panel study-planner session-host sketch-host--clip" aria-labelledby="study-planner-heading">
+      <div className="bg-sketch-clip" aria-hidden="true">
+        <BackgroundSketch variant="deskclock" placement="bottom-left" className="bg-sketch--soft" />
+      </div>
       <div className="study-planner-head">
         <div>
           <h2 id="study-planner-heading">Plan your study week</h2>

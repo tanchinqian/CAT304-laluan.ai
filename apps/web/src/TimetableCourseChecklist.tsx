@@ -1,4 +1,5 @@
 import { normalizeCourseName } from "../../../shared/timetable.mjs";
+import { BackgroundSketch } from "./BackgroundSketches";
 
 type Course = { id: string; name: string; yearSuggested?: boolean };
 type Session = { course: string; group: string; day: string; start: string; end: string };
@@ -17,7 +18,8 @@ export default function TimetableCourseChecklist({ courses, unspecified = [], se
   const scheduled = rows.filter(row => row.count > 0).length;
   const allScheduled = rows.length > 0 && scheduled === rows.length;
   const termCode = semesterTerm ? `Y${year}S${semesterTerm}` : `Year ${year}`;
-  return <section className="panel" aria-labelledby="course-times-heading">
+  return <section className="panel sketch-host" aria-labelledby="course-times-heading">
+    <BackgroundSketch variant="notebook" placement="bottom-right" className="bg-sketch--soft" />
     <details
       key={`${programme}-${termCode}-${allScheduled}`}
       className="course-times-disclosure"

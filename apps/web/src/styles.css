@@ -3719,18 +3719,32 @@ select {
 .sketch-host {
   position: relative;
   overflow: hidden;
+  isolation: isolate;
 }
 
-.sketch-host> :not(.bg-sketch) {
+.sketch-host--clip {
   position: relative;
-  z-index: 1;
+  isolation: isolate;
+}
+
+.sketch-host--clip:focus-within {
+  z-index: 5;
+}
+
+.bg-sketch-clip {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: -1;
 }
 
 .bg-sketch {
   position: absolute;
   pointer-events: none;
   user-select: none;
-  z-index: 0;
+  z-index: -1;
   color: var(--ink);
   opacity: 0.16;
   display: block;
@@ -5050,12 +5064,25 @@ blockquote {
   flex-wrap: wrap;
 }
 
-.course-outcomes ol {
-  padding-inline-start: 24px;
+.course-outcomes .outcome-list {
+  margin: 10px 0 0;
+  padding-inline-start: 0;
 }
 
-.course-outcomes li+li {
-  margin-block-start: 10px;
+.course-outcomes .outcome-body {
+  min-width: 0;
+}
+
+.course-outcomes .outcome-body p {
+  margin: 0;
+}
+
+.course-outcomes .outcome-body .skill-tags {
+  margin-top: 6px;
+}
+
+.course-outcomes .source {
+  margin-top: 10px;
 }
 
 @media (max-width: 980px) {
@@ -5092,24 +5119,6 @@ blockquote {
   margin-top: 0;
   padding-top: var(--space-section);
   border-top: 1px solid var(--line);
-}
-
-.learning-plan-tracks .plan-activity-heading {
-  flex-wrap: wrap;
-}
-
-.course-outcomes ol {
-  padding-inline-start: 24px;
-}
-
-.course-outcomes li+li {
-  margin-block-start: 10px;
-}
-
-@media (max-width: 980px) {
-  .learning-plan-tracks {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 
 /* === Stitch Prototype Structural Upgrades & ui-redesign features === */
@@ -5520,11 +5529,26 @@ blockquote {
 .skill-board-list {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-flow: dense;
   gap: 12px;
-  align-items: stretch;
+  align-items: start;
 }
 
 .skill-board-list:has(> :only-child) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.skill-board-card:has(.skill-evidence-details[open]) {
+  grid-column: 1 / -1;
+}
+
+.skill-board-card:has(.skill-evidence-details[open]) .skill-evidence-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.skill-board-card:has(.skill-evidence-details[open]) .skill-evidence-list:has(> :only-child) {
   grid-template-columns: minmax(0, 1fr);
 }
 
@@ -5994,6 +6018,7 @@ blockquote {
 
 @media (max-width: 900px) {
   .skill-board-list,
+  .skill-board-card:has(.skill-evidence-details[open]) .skill-evidence-list,
   .matching-master-detail {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -6025,8 +6050,8 @@ blockquote {
   grid-row: 3;
 }
 
-/* Keep the summary cards at their own height while course evidence is open. */
-.analysis-layout:has(> .analysis-matching-card > details[open]) > .analysis-rail {
+/* Keep the summary cards at their own height while course or skill evidence is open. */
+.analysis-layout:has(> .analysis-matching-card > details[open], .skill-evidence-details[open]) > .analysis-rail {
   align-self: start;
 }
 

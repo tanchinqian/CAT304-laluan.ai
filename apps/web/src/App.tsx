@@ -238,7 +238,7 @@ const tabSketches: SketchVariant[] = [
   "compass",
   "notebook",
   "magnifying",
-  "compass",
+  "books",
   "roadmap",
 ];
 const weekdays = [
@@ -391,7 +391,7 @@ export default function App() {
   }
 
   const [skillFilter, setSkillFilter] = useState<"all" | "missing" | "covered">("all");
-  const [recTab, setRecTab] = useState<"all" | "courses" | "selected">("all");
+  const [recTab, setRecTab] = useState<"all" | "courses" | "external" | "selected">("all");
   const [recordsDraft, setRecordsDraft] = useState<AcademicResult[]>([]);
   const [editingCoursework, setEditingCoursework] = useState(false);
   const [gradeValidationAttempted, setGradeValidationAttempted] = useState(false);
@@ -2779,7 +2779,12 @@ export default function App() {
                     </div>
                   </div>
                 </section>
-                <section className="panel overview-next" aria-labelledby="next-step-heading">
+                <section className="panel overview-next sketch-host" aria-labelledby="next-step-heading">
+                  <BackgroundSketch
+                    variant="roadmap"
+                    placement="bottom-right"
+                    className="bg-sketch--soft"
+                  />
                   <div>
                     <h2 id="next-step-heading">Next step</h2>
                     <p>
@@ -2859,7 +2864,14 @@ export default function App() {
                   </div>
                 )}
                 <div className="profile-workspace">
-                  <section className="panel">
+                  <section className="panel sketch-host--clip">
+                    <div className="bg-sketch-clip" aria-hidden="true">
+                      <BackgroundSketch
+                        variant="graduation"
+                        placement="bottom-right"
+                        className="bg-sketch--soft"
+                      />
+                    </div>
                     <div className="panel-heading">
                       <h2>Degree &amp; goal</h2>
                     </div>
@@ -3032,7 +3044,14 @@ export default function App() {
                       </div>
                     </div>
                   </section>
-                  <section className={`panel${editingCoursework ? " coursework-panel-editing" : ""}`}>
+                  <section className={`panel sketch-host--clip${editingCoursework ? " coursework-panel-editing" : ""}`}>
+                    <div className="bg-sketch-clip" aria-hidden="true">
+                      <BackgroundSketch
+                        variant="books"
+                        placement="bottom-right"
+                        className="bg-sketch--soft"
+                      />
+                    </div>
                     <div className="panel-heading">
                       <h2>Completed coursework &amp; results</h2>
                       <div className="strip-actions">
@@ -3604,7 +3623,12 @@ export default function App() {
                     ? "Not assessed"
                     : "Below threshold";
               const courseEvidencePanel = (
-                <section className="panel analysis-matching-card">
+                <section className="panel analysis-matching-card sketch-host">
+                  <BackgroundSketch
+                    variant="books"
+                    placement="bottom-right"
+                    className="bg-sketch--soft"
+                  />
                   <details className="analysis-matching-disclosure">
                     <summary className="analysis-matching-summary">
                       <div className="analysis-matching-summary-copy">
@@ -3868,7 +3892,12 @@ export default function App() {
                             Covered <span className="underline-tab-count">{a.covered.length}</span>
                           </button>
                         </div>
-                        <section className="panel skill-list-panel skill-board-panel">
+                        <section className="panel skill-list-panel skill-board-panel sketch-host">
+                          <BackgroundSketch
+                            variant="magnifying"
+                            placement="bottom-right"
+                            className="bg-sketch--soft"
+                          />
                           <div className={`skill-board${skillFilter !== "all" ? " skill-board--single" : ""}`}>
                             {skillFilter !== "missing" && (
                               <div className="skill-board-col">
@@ -4016,7 +4045,12 @@ export default function App() {
                         </section>
                       </div>
                       <aside className="analysis-rail">
-                        <section className="panel">
+                        <section className="panel sketch-host">
+                          <BackgroundSketch
+                            variant="graduation"
+                            placement="bottom-right"
+                            className="bg-sketch--soft"
+                          />
                           <div className="rail-card-head">
                             <h2>Coverage summary</h2>
                             <span className="rail-percent">{a.score}%</span>
@@ -4067,7 +4101,12 @@ export default function App() {
                             </button>
                           </div>
                         </section>
-                        <section className="panel analysis-next-steps">
+                        <section className="panel analysis-next-steps sketch-host">
+                          <BackgroundSketch
+                            variant="compass"
+                            placement="bottom-right"
+                            className="bg-sketch--soft"
+                          />
                           <div className="rail-card-head">
                             <h2>Next steps</h2>
                           </div>
@@ -4112,7 +4151,11 @@ export default function App() {
             {tab === tabs[3] && (
               <>
                 {!a && (
-                  <section className="panel empty-state state-card state-card--empty">
+                  <section className="panel empty-state state-card state-card--empty sketch-host">
+                    <BackgroundSketch
+                      variant="compass"
+                      placement="bottom-right"
+                    />
                     <span className="state-icon-badge" aria-hidden="true">
                       <Icon name="analysis" />
                     </span>
@@ -4131,7 +4174,11 @@ export default function App() {
                   </section>
                 )}
                 {a && !recommendations.length && (
-                  <section className="panel empty-state state-card state-card--empty">
+                  <section className="panel empty-state state-card state-card--empty sketch-host">
+                    <BackgroundSketch
+                      variant="magnifying"
+                      placement="bottom-right"
+                    />
                     <span className="state-icon-badge" aria-hidden="true">
                       <Icon name="recommendations" />
                     </span>
@@ -4159,6 +4206,7 @@ export default function App() {
                 {(recommendations.length > 0 || (preview?.activityCount ?? 0) > 0) && (() => {
                   const visibleRecs = recommendations.filter((x) => {
                     if (recTab === "courses") return x.kind === "course";
+                    if (recTab === "external") return x.kind === "external";
                     if (recTab === "selected") return selected.includes(x.id);
                     return true;
                   });
@@ -4190,6 +4238,18 @@ export default function App() {
                           USM courses{" "}
                           <span className="underline-tab-count">
                             {recommendations.filter((x) => x.kind === "course").length}
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          role="tab"
+                          aria-selected={recTab === "external"}
+                          className={recTab === "external" ? "underline-tab active" : "underline-tab"}
+                          onClick={() => setRecTab("external")}
+                        >
+                          External courses{" "}
+                          <span className="underline-tab-count">
+                            {recommendations.filter((x) => x.kind === "external").length}
                           </span>
                         </button>
                         <button
@@ -4227,7 +4287,12 @@ export default function App() {
                         </div>
                       </div>
                       {preview && preview.totalGaps > 0 && (
-                        <section className="panel rec-coverage" aria-label="Selection coverage preview" aria-live="polite">
+                        <section className="panel rec-coverage sketch-host" aria-label="Selection coverage preview" aria-live="polite">
+                          <BackgroundSketch
+                            variant="skilltree"
+                            placement="bottom-right"
+                            className="bg-sketch--soft"
+                          />
                           <div className="rec-coverage-head">
                             <div>
                               <p className="panel-note rec-coverage-title">
@@ -4262,7 +4327,12 @@ export default function App() {
                           </ul>
                         </section>
                       )}
-                      <section className="panel rec-list-panel rec-master-detail-panel">
+                      <section className="panel rec-list-panel rec-master-detail-panel sketch-host">
+                        <BackgroundSketch
+                          variant="compass"
+                          placement="bottom-right"
+                          className="bg-sketch--soft"
+                        />
                         {!visibleRecs.length ? (
                           <div className="empty-state compact">
                             <p>No courses in this view yet.</p>
@@ -4691,7 +4761,7 @@ export default function App() {
                                   <summary>Course learning outcomes</summary>
                                   {!x.outcomes?.length && <p className="muted">No published outcomes in the catalogue.</p>}
                                   {!!x.outcomes?.length && (
-                                    <ol>
+                                    <ol className="outcome-list">
                                       {x.outcomes.map((outcome, index) => {
                                         const matched = role?.source
                                           ? (planMatches?.[id] || [])
@@ -4700,8 +4770,11 @@ export default function App() {
                                           : x.skills.filter(skillId => x.skillEvidence?.[skillId]?.outcomeIndices?.includes(index));
                                         return (
                                           <li key={index}>
-                                            <p>{outcome}</p>
-                                            {!!matched.length && <div className="skill-tags">{[...new Set(matched)].map(skillId => <span key={skillId}>{skill(skillId)}</span>)}</div>}
+                                            <span className="outcome-clo-tag" aria-hidden="true">CLO {index + 1}</span>
+                                            <div className="outcome-body">
+                                              <p>{outcome}</p>
+                                              {!!matched.length && <div className="skill-tags">{[...new Set(matched)].map(skillId => <span key={skillId}>{skill(skillId)}</span>)}</div>}
+                                            </div>
                                           </li>
                                         );
                                       })}
