@@ -1,5 +1,34 @@
 # Project progress
 
+## Recommendations External courses filter, panel sketches, CLO styling, and evidence layout fix
+
+Person D (Hz) / `codex/hz-pr19-updates` merged into `claude/compact-coursework`.
+Frontend-only UI updates across `apps/web/src/App.tsx`, `apps/web/src/LearningHistory.tsx`,
+`apps/web/src/StudyPlanner.tsx`, `apps/web/src/TimetableCourseChecklist.tsx`, and
+`apps/web/src/styles.css` (no API, schema, catalogue, or backend logic changes):
+
+- Added an **External courses** category tab with live count (`x.kind === "external"`)
+  to Recommendations between **USM courses** and **Selected**.
+- Added background sketches from `BackgroundSketches.tsx` across remaining workspace
+  panels (distinct header sketch per tab, Overview Next step & History, Academic Profile
+  Degree & goal, Completed coursework, and Current year checklist, Skill-Gap Analysis
+  cards & Course evidence, Recommendations empty states, Coverage preview & list panel,
+  and Learning Plan StudyPlanner). Updated `.sketch-host` and added `.sketch-host--clip` /
+  `.bg-sketch-clip` using `isolation: isolate` and `z-index: -1` so dropdowns and
+  timetable popovers never clip or get trapped under sibling cards.
+- Standardised **Course learning outcomes** in Learning Plan → USM courses and electives
+  to use `.outcome-list` and `CLO N` tags matching Skill-Gap Analysis and Recommendations,
+  and removed a duplicate `.course-outcomes` CSS block.
+- Fixed Skill-Gap Analysis **View evidence** layout stretching by switching
+  `.skill-board-list` to `align-items: start` + `grid-auto-flow: dense`, spanning open
+  evidence cards full width with a 2-column `.skill-evidence-list` grid on desktop, and
+  aligning `.analysis-rail` to `start` while skill evidence is open.
+
+Checks: `npm test` 80 passed, 1 skipped; `npm run build:web` passed; NLP catalogue tests
+4 passed; `BROWSER_CHANNEL=chrome node scripts/verify-current-planning.cjs` 18/18 passed
+at `1365px` and `390px` (36/36 total, 0 overflow; mocked NLP). Live Firebase, PostgreSQL,
+and Gemini were not used.
+
 ## Coursework grade badge cleanup
 
 Current requester (Lau) / `claude/compact-coursework`. UI-only update in
