@@ -392,6 +392,9 @@ function validateTimetable(rows, semester) {
     "Use at most 100 timetable sessions.",
   );
   const entries = rows.map((t) => {
+    const sessionSemester = t?.semester === undefined || t?.semester === null || t?.semester === ""
+      ? semester
+      : t.semester;
     check(
       t &&
         typeof t.course === "string" &&
@@ -405,17 +408,19 @@ function validateTimetable(rows, semester) {
         t.start < t.end,
       "Each session needs a course, valid day and end time later than start time.",
     );
+    check(typeof sessionSemester === "string" && /^[\w/-]{1,30}$/.test(sessionSemester), "Enter a valid semester for each session.");
     return {
       course: t.course.trim(),
       group: t.group.trim(),
       day: t.day,
       start: t.start,
       end: t.end,
-      semester,
+      semester: sessionSemester,
     };
   });
   for (let i = 0; i < entries.length; i++) {
     check(!entries.slice(0, i).some(previous =>
+      previous.semester === entries[i].semester &&
       previous.day === entries[i].day &&
       previous.start < entries[i].end && entries[i].start < previous.end
     ), "Timetable sessions must not overlap.");

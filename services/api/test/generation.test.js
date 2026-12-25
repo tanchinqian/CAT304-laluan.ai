@@ -110,8 +110,15 @@ test("Gemini rejects invalid IDs and preserves a previous plan, then accepts val
   assert.equal(attempts, 2);
   assert.deepEqual(s.plan, prior);
   assert.deepEqual(s.planGeneration, priorGeneration);
-  assert.match(s.planStatus, /Awaiting refresh/);
+  assert.match(s.planStatus, /activity that is not eligible/);
+  assert.match(s.planStatus, /Previous plan retained/);
   assert.equal(s.analysis.score, 25);
+  stub.mock.mockImplementation(async () => new Response(null, { status: 429 }));
+  await generate(s, "gemini");
+  assert.match(s.planStatus, /rate limit or quota/);
+  assert.match(s.planStatus, /Previous plan retained/);
+  assert.deepEqual(s.plan, prior);
+  assert.deepEqual(s.planGeneration, priorGeneration);
   stub.mock.mockImplementation(async () =>
     Response.json({
       candidates: [

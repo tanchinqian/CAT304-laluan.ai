@@ -1,5 +1,28 @@
 # Project progress
 
+## Learning Plan semester context and refresh errors
+
+Current requester / `claude/compact-coursework`. Fix the Learning Plan
+schedule view to follow the profile's active semester while preserving each
+saved session's semester, and give safe, actionable plan-generation failure
+reasons. Compatibility proposal: `PUT /api/timetable` already receives and
+stores optional per-session semester values, but validation currently replaces
+them with the top-level semester. Preserve supplied row semesters, use the
+top-level value for legacy rows, and permit overlapping times across different
+semesters. Existing payloads stay valid. This lets the planner show/save its
+profile term without retagging existing classes. The current requester owns
+integration. Verify semester filtering, schedule saves and error messages with
+disposable tests. Implemented session filtering and term-preserving saves;
+same-time sessions in different semesters are allowed. Gemini refresh failures
+now report specific safe causes (configuration, quota/access, model, timeout,
+network, malformed output or known validation issue) and explicitly retain the
+previous plan. Checks: `npm.cmd test` passed (72 passed, 1 skipped); `npm.cmd
+run build:web` passed; NLP catalogue unit tests passed (4). The browser fixture
+could not launch because Playwright Chromium was absent; installing it was
+blocked by unavailable DNS/network access to `cdn.playwright.dev`. Browser
+verification remains outstanding. Firebase, PostgreSQL and Gemini were not
+connected; API/browser use local fixtures and mocked NLP.
+
 ## Academic Profile two-column layout restored
 
 Tan Chin Qian / `claude/compact-coursework` (from `codex/macos-selection-ci`

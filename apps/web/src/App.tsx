@@ -786,10 +786,11 @@ export default function App() {
       const analysisUnavailable = path === "/api/analyze" && !next.analysis;
       const planNeedsRefresh = path === "/api/analyze" && next.analysis &&
         (next.planNeedsUpdate || next.planStatus.startsWith("Awaiting refresh"));
+      const planFailureMessage = next.planStatus.replace(/^Awaiting refresh\s*[—-]\s*/, "Plan refresh failed. ");
       setFailed(planFailed || analysisUnavailable);
       setMessage(
         planFailed
-          ? "Your plan could not be updated. The previous plan has been retained. Try again."
+          ? planFailureMessage
           : analysisUnavailable
             ? next.analysisStatus ||
               "Skill coverage is not available for this career yet."
@@ -1074,6 +1075,10 @@ export default function App() {
     (x) => x.kind === "course",
   );
   const activePlanningSemester = state ? planningSemester(state.semester, state.profile.currentSemester) : semester;
+  const timetableEditingSemester = tab === tabs[4] ? activePlanningSemester : semester;
+  const visibleScheduleSessions = sessions.filter(
+    row => (row.semester || state?.semester || semester) === timetableEditingSemester,
+  );
   const uncheckedCourses = courseChecks.filter((x) =>
     x.conflicts?.some((c) => c.status === "Timetable not checked"),
   );
@@ -1259,13 +1264,13 @@ export default function App() {
       setSessionError("End time must be later than start time.");
       return;
     }
-    const value = { ...entry, course: entry.course.trim(), group: entry.group.trim(), semester };
+    const value = { ...entry, course: entry.course.trim(), group: entry.group.trim(), semester: timetableEditingSemester };
     if (!value.course) {
       setSessionError("Enter a course code or name.");
       return;
     }
     if (sessions.some((session, index) =>
-      index !== editingSession && session.day === value.day &&
+      index !== editingSession && (session.semester || state?.semester || semester) === timetableEditingSemester && session.day === value.day &&
       session.start < value.end && value.start < session.end
     )) {
       setSessionError("This time overlaps an existing session. Choose a free time.");
@@ -1339,10 +1344,11 @@ export default function App() {
   const unconfirmedCount = (profile?.courses || []).filter(
     (id) => !recordsDraft.some((r) => r.courseId === id && r.result !== "unknown"),
   ).length;
-  const totalClassHours = sessions.reduce((sum, s) => sum + durationHours(s.start, s.end), 0);
+  const totalClassHours = visibleScheduleSessions.reduce((sum, s) => sum + durationHours(s.start, s.end), 0);
   const entryDuration = durationHours(entry.start, entry.end);
   const entryClassOverlaps = entry.start && entry.end && entry.end > entry.start
-    ? sessions.filter((s, idx) => idx !== editingSession && slotsOverlap(s, entry))
+    ? sessions.filter((s, idx) => idx !== editingSession &&
+        (s.semester || state?.semester || semester) === timetableEditingSemester && slotsOverlap(s, entry))
     : [];
   function renderSessionEditor() {
     if (!state || !catalog || !sessionFormOpen) return null;
@@ -1522,6 +1528,8 @@ export default function App() {
   }
   function renderSchedulePanel() {
     const planning = tab === tabs[4];
+    const scheduleSessions = visibleScheduleSessions;
+    const scheduleHours = scheduleSessions.reduce((sum, session) => sum + durationHours(session.start, session.end), 0);
     return (
       <section className="panel sketch-host timetable-schedule-panel">
         <BackgroundSketch
@@ -1531,15 +1539,19 @@ export default function App() {
         <div className="panel-heading">
           <h2>{planning ? "Your week" : "Weekly schedule"}</h2>
           <span className="badge">
-            {sessions.length} {sessions.length === 1 ? "session" : "sessions"} · {totalClassHours.toFixed(1)} h / wk
+            {scheduleSessions.length} {scheduleSessions.length === 1 ? "session" : "sessions"} · {scheduleHours.toFixed(1)} h / wk
           </span>
         </div>
         <div className="timetable-toolbar">
           <div className="timetable-semester-controls">
-            <label className="inline-label">
-              Semester
-              <input value={semester} maxLength={30} onChange={(e) => setSemester(e.target.value)} />
-            </label>
+            {planning ? (
+              <span className="inline-label">Semester <strong>{activePlanningSemester}</strong></span>
+            ) : (
+              <label className="inline-label">
+                Semester
+                <input value={semester} maxLength={30} onChange={(e) => setSemester(e.target.value)} />
+              </label>
+            )}
             {timetableView === "week" && <div ref={setGridToolbarTarget} className="timetable-grid-toolbar-target" />}
           </div>
           <div className="actions">
@@ -1554,21 +1566,22 @@ export default function App() {
         </div>
         {timetableView === "week" ? (
           <TimetableGrid
-            sessions={sessions}
+            sessions={scheduleSessions}
             toolbarTarget={gridToolbarTarget}
             courseColors={courseColors}
-            onEdit={openSession}
+            onEdit={index => openSession(index === null ? null : sessions.indexOf(scheduleSessions[index]))}
             onSelect={(range, anchor) => {
               openSession(null, anchor);
               setEntry(current => ({ ...current, ...range }));
             }}
           />
-        ) : !sessions.length ? (
-          <p>Select Week to plan your first class on the grid, or click Add class above.</p>
+        ) : !scheduleSessions.length ? (
+          <p>{planning ? "Select Week to plan your study time, or click Add time above." : "Select Week to plan your first class on the grid, or click Add class above."}</p>
         ) : (
           <ul className="session-list">
-            {sessions.map((s, i) => (
-              <li key={i}>
+            {scheduleSessions.map((s, i) => {
+              const sessionIndex = sessions.indexOf(s);
+              return <li key={sessionIndex}>
                 <div
                   className="session-day"
                   data-color={courseColors[courseColorKey(s.course)] || "purple"}
@@ -1587,7 +1600,7 @@ export default function App() {
                     type="button"
                     className="button button-quiet"
                     aria-label={`Edit session ${i + 1}`}
-                    onClick={() => openSession(i)}
+                    onClick={() => openSession(sessionIndex)}
                   >
                     Edit
                   </button>
@@ -1595,13 +1608,13 @@ export default function App() {
                     type="button"
                     className="button button-quiet"
                     aria-label={`Remove session ${i + 1}`}
-                    onClick={() => setSessions(sessions.filter((_, j) => j !== i))}
+                    onClick={() => setSessions(sessions.filter((_, j) => j !== sessionIndex))}
                   >
                     Remove
                   </button>
                 </div>
-              </li>
-            ))}
+              </li>;
+            })}
           </ul>
         )}
       </section>
@@ -1617,7 +1630,7 @@ export default function App() {
         const key = external ? item.name : item.id;
         return {
           id: item.id, key, name: item.name, external,
-          hoursThisWeek: sessions.filter(row => courseColorKey(row.course) === courseColorKey(key))
+          hoursThisWeek: visibleScheduleSessions.filter(row => courseColorKey(row.course) === courseColorKey(key))
             .reduce((sum, row) => sum + durationHours(row.start, row.end), 0),
         };
       });

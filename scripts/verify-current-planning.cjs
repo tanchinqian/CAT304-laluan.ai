@@ -663,6 +663,47 @@ async function checkStudyCapacity({ page, nav, session, webUrl }) {
   }
 }
 
+async function checkPlannerSemester({ page, nav, session, webUrl }) {
+  const identity = 'dev:' + session;
+  await store.update(identity, (await store.read(identity)).revision, async state => {
+    state.semester = '2026/27-1';
+    state.profile.currentSemester = '2';
+    state.activities = { 'MS-RELATIONAL-CONCEPTS': 'Pending' };
+    state.timetable = [
+      { course: 'CCA202', group: 'A', day: 'Monday', start: '09:00', end: '10:00', semester: '2026/27-1' },
+      { course: 'CCA201', group: 'A', day: 'Tuesday', start: '11:00', end: '12:00', semester: '2026/27-2' },
+    ];
+  });
+  await page.goto(webUrl, { waitUntil: 'domcontentloaded' });
+  await nav('Learning Plan');
+  const planner = page.getByRole('region', { name: 'Plan your study week' });
+  await expect(planner.locator('.timetable-semester-controls')).toContainText('2026/27-2');
+  await expect(planner.locator('.planning-event').filter({ hasText: 'CCA201' })).toBeVisible();
+  await expect(planner.locator('.planning-event').filter({ hasText: 'CCA202' })).toHaveCount(0);
+  await expect(planner.getByText(/1 session · 1\.0 h \/ wk/)).toBeVisible();
+
+  const plannedCourse = planner.getByRole('button', { name: /Explore fundamental relational data concepts/ });
+  await plannedCourse.click();
+  await expect(plannedCourse).toHaveAttribute('aria-pressed', 'true');
+  await planner.getByRole('button', { name: 'Add time', exact: true }).click();
+  const editor = page.getByRole('dialog', { name: 'Session editor' });
+  await editor.locator('select').last().selectOption('Monday');
+  await editor.locator('input[type="time"]').nth(0).fill('09:00');
+  await editor.locator('input[type="time"]').nth(1).fill('10:00');
+  await editor.getByRole('button', { name: 'Add to timetable', exact: true }).click();
+  const [response] = await Promise.all([
+    page.waitForResponse(r => new URL(r.url()).pathname === '/api/timetable' && r.request().method() === 'PUT'),
+    planner.getByRole('button', { name: 'Save timetable' }).click(),
+  ]);
+  assert.equal(response.status(), 200, await response.text());
+  const saved = (await store.read(identity)).timetable;
+  assert.deepEqual(saved.map(row => [row.course, row.semester]), [
+    ['CCA202', '2026/27-1'],
+    ['CCA201', '2026/27-2'],
+    ['Explore fundamental relational data concepts', '2026/27-2'],
+  ]);
+}
+
 async function checkCompletedCoursesModal({ page, webUrl }) {
   await page.goto(webUrl, { waitUntil: 'domcontentloaded' });
   const usmButton = page.getByRole('button', { name: /Completed USM courses/ });
@@ -763,6 +804,7 @@ async function main() {
         ['coverage pills and saved selections', checkCoverage],
         ['saved outcomes for completed and ongoing courses', checkSavedOutcomes],
         ['study capacity and course hours', checkStudyCapacity],
+        ['Learning Plan filters and saves sessions for its active semester', checkPlannerSemester],
         ['core prerequisite eligibility', checkPreparation],
         ['quiz close, retry and persistence', checkPractice],
         ['current-year timetable checklist', checkChecklist],

@@ -182,6 +182,7 @@ function withOmitted(draft, s, eligible) {
   return draft.concat(omitted.map((row, i) => ({ ...row, order: draft.length + i + 1 })));
 }
 async function generate(s, mode) {
+  delete s.planFailureHint;
   D.check(
     s.analysis && s.analysis.careerId === D.careerIdFor(s.profile),
     "Run analysis for a valid career first.",
@@ -209,7 +210,7 @@ async function generate(s, mode) {
   }
   if (!process.env.GEMINI_API_KEY) {
     s.planStatus =
-      "Awaiting refresh — configure Gemini or generate a local preview";
+      "Awaiting refresh — Gemini is not configured. Add GEMINI_API_KEY or use the local preview. Previous plan retained.";
     return;
   }
   const options = eligible.map(
@@ -307,9 +308,32 @@ async function generate(s, mode) {
       // Bounded retry; preserve the previous valid plan. Log only our own
       // validation messages or the error type, never provider content.
       console.warn("Learning plan attempt failed:", error.status === 400 || error.constructor === Error ? error.message : error.name);
+      if (attempt === 1) s.planFailureHint = planFailureHint(error);
     }
-  s.planStatus =
-    "Awaiting refresh — Gemini failed or returned an invalid plan. Previous plan retained.";
+  s.planStatus = `Awaiting refresh — ${s.planFailureHint || "Gemini could not create a valid plan. Check the API server logs and retry."} Previous plan retained.`;
+  delete s.planFailureHint;
+}
+function planFailureHint(error) {
+  const statusMatch = /^Gemini returned HTTP (\d{3})\.$/.exec(error?.message || "");
+  const status = error?.status || (statusMatch ? Number(statusMatch[1]) : 0);
+  const validationHints = new Map([
+    ["Plan contains an ineligible activity or unsupported skill mapping.", "Gemini returned an activity that is not eligible for your saved plan."],
+    ["Plan violates prerequisite order.", "Gemini returned activities in an invalid prerequisite order."],
+    ["The plan omitted a selected eligible activity. Review selections or regenerate.", "Gemini left out a selected activity. Review your selections and retry."],
+    ["The plan must contain 1–30 activities.", "Gemini returned an empty or oversized plan."],
+    ["Plan order or explanation is invalid.", "Gemini returned an incomplete activity explanation or invalid plan order."],
+  ]);
+  if (error?.status === 400 && validationHints.has(error.message)) return validationHints.get(error.message);
+  if (status === 429) return "Gemini rate limit or quota reached. Check your quota and retry.";
+  if (status === 401 || status === 403) return "Gemini rejected the API key or model access. Check GEMINI_API_KEY and GEMINI_MODEL.";
+  if (status === 404) return "The configured Gemini model was not found. Check GEMINI_MODEL.";
+  if (status >= 500) return `Gemini is temporarily unavailable (HTTP ${status}). Retry shortly.`;
+  if (status) return `Gemini rejected the request (HTTP ${status}). Check the model configuration and API server logs.`;
+  if (error?.message === "GEMINI_MODEL is not set.") return "GEMINI_MODEL is not configured. Set it in the API environment and retry.";
+  if (error?.name === "AbortError") return "Gemini timed out before returning a plan. Retry when the service is responding.";
+  if (error?.name === "TypeError") return "The API server could not reach Gemini. Check its network connection and retry.";
+  if (error?.name === "SyntaxError") return "Gemini returned a response that could not be read as a plan. Retry or inspect the API server logs.";
+  return "Gemini could not create a valid plan. Check the API server logs and retry.";
 }
 async function refresh(s, reason, {regeneratePlan=true,reuseMappings=false} = {}) {
   await reviewedWorkspace(s);
