@@ -10,6 +10,8 @@ changed; no API or storage changes. Node 22.24.0 (project pins 24.23.0):
 and 390px passed with mocked NLP and disposable files. Live Firebase,
 PostgreSQL and Gemini were not used.
 
+The Unconfirmed results box now appears only when its count is above zero.
+
 ## Person D — Overview completed-course split & overall UI polish (Tasks 6 & 10)
 
 Chong Han Zheng / `fix/overview-and-ui` (branched from `codex/macos-selection-ci`

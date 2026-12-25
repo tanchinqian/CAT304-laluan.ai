@@ -1350,6 +1350,9 @@ export default function App() {
       });
     }
   }
+  const unconfirmedCount = (profile?.courses || []).filter(
+    (id) => !recordsDraft.some((r) => r.courseId === id && r.result !== "unknown"),
+  ).length;
   const totalClassHours = sessions.reduce((sum, s) => sum + durationHours(s.start, s.end), 0);
   const entryDuration = durationHours(entry.start, entry.end);
   const entryClassOverlaps = entry.start && entry.end && entry.end > entry.start
@@ -2922,17 +2925,12 @@ export default function App() {
                         <dt>Planned credits</dt>
                         <dd>{state.creditLedger?.planned || 0}</dd>
                       </div>
-                      <div>
-                        <dt>Unconfirmed results</dt>
-                        <dd>
-                          {profile.courses.filter(
-                            (id) =>
-                              !recordsDraft.some(
-                                (r) => r.courseId === id && r.result !== "unknown",
-                              ),
-                          ).length}
-                        </dd>
-                      </div>
+                      {unconfirmedCount > 0 && (
+                        <div>
+                          <dt>Unconfirmed results</dt>
+                          <dd>{unconfirmedCount}</dd>
+                        </div>
+                      )}
                     </dl>
                     {!!(state.creditLedger?.demoEarned || state.creditLedger?.demoPlanned) && (
                       <p className="panel-note">Synthetic demo credits · {state.creditLedger.demoEarned || 0} passed · {state.creditLedger.demoPlanned || 0} planned. Excluded from USM credits.</p>
