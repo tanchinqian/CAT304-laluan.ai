@@ -534,18 +534,30 @@ export default function App() {
   function accept(s: Workspace, c: Catalogue | null, path = "load") {
     setState(s);
     if (path === "/api/profile/reset") { setSearch(""); setPickerYear("1"); closeSession(); setEntry(blankSession()); setCourseColors({}); try { for (const key of ["laluan-timetable-colors", "laluan-timetable-axes", "laluan-timetable-end-hour"]) localStorage.removeItem(key); } catch {} setProfileResetVersion(version => version + 1); }
-    if (path === "load" || path === "/api/profile/reset" || path === "/api/academic-records" || path === "/api/profile" || path === "/api/career/comparison" || (path === "/api/career/retrieve" && ["source_checked", "matched_catalogue"].includes(s.careerRetrievalOutcome || "")))
+    if (path === "load" || path === "/api/profile/reset" || path === "/api/academic-records" || path === "/api/profile" || path === "/api/career/comparison")
       setProfile(normaliseProfile(s.profile, c));
+    // Finding a career saves only the career. Keep other unsaved profile edits.
+    if (path === "/api/career/retrieve" && ["source_checked", "matched_catalogue"].includes(s.careerRetrievalOutcome || ""))
+      setProfile(current => ({ ...current, careerId: s.profile.careerId, careerTitle: s.profile.careerTitle,
+        comparisonCareerId: s.profile.comparisonCareerId }));
     if (path === "/api/profile" || path === "/api/profile/reset") {
       setEditingCoursework(false);
       setGradeValidationAttempted(false);
     }
-    if (
-      path === "load" ||
-      ["/api/activities", "/api/activity", "/api/plan", "/api/profile/reset"].includes(path)
-    )
-      setSelected(Object.keys(s.activities));
-    if (path === "load" || path === "/api/timetable" || path === "/api/profile/reset") {
+    // Ticks belong to one career. Otherwise apply only what the save added or
+    // removed, so ticks that are not saved yet survive other changes.
+    const careerOf = (row: Workspace) => row.profile.careerId || row.profile.comparisonCareerId || "";
+    const saved = Object.keys(s.activities);
+    if (!state || path === "load" || path === "/api/profile/reset" || careerOf(state) !== careerOf(s))
+      setSelected(saved);
+    else {
+      const before = Object.keys(state.activities);
+      setSelected(current => [...new Set([
+        ...current.filter(id => saved.includes(id) || !before.includes(id)),
+        ...saved.filter(id => !before.includes(id)),
+      ])]);
+    }
+    if (["load", "/api/timetable", "/api/profile/reset", "/api/profile"].includes(path)) {
       setSessions(s.timetable);
       setSemester(s.semester);
     }
@@ -772,7 +784,10 @@ export default function App() {
         path === "/api/plan" && next.planStatus.startsWith("Awaiting refresh");
       const analysisUnavailable = path === "/api/analyze" && !next.analysis;
       const planNeedsRefresh = path === "/api/analyze" && next.analysis &&
+        Object.keys(next.activities).length > 0 &&
         (next.planNeedsUpdate || next.planStatus.startsWith("Awaiting refresh"));
+      const droppedFromPlan = path === "/api/plan"
+        ? Object.keys(state.activities).filter(id => !Object.hasOwn(next.activities, id)).length : 0;
       const planFailureMessage = next.planStatus.replace(/^Awaiting refresh\s*[—-]\s*/, "Plan refresh failed. ");
       setFailed(planFailed || analysisUnavailable);
       setMessage(
@@ -783,10 +798,14 @@ export default function App() {
               "Skill coverage is not available for this career yet."
             : planNeedsRefresh
                 ? "Skill analysis updated. Refresh your Learning Plan to apply the latest results."
-                : labels[path]?.[1] || "Changes saved.",
+                : droppedFromPlan
+                  ? `Learning plan updated. Removed ${droppedFromPlan} ${droppedFromPlan === 1 ? "activity that no longer closes" : "activities that no longer close"} a skill gap.`
+                  : labels[path]?.[1] || "Changes saved.",
       );
       if (planNeedsRefresh) {
         setToastAction({ label: "Open Learning Plan", run: () => setTab(tabs[4]) });
+      } else if (path === "/api/analyze" && tab === tabs[2] && next.recommendations.length) {
+        setToastAction({ label: "Browse recommendations", run: () => { setMessage(""); setTab(tabs[3]); } });
       }
       if (
         !planFailed &&
@@ -809,14 +828,15 @@ export default function App() {
         !planFailed &&
         !analysisUnavailable &&
         tab === tabs[4] &&
-        (path === "/api/activities" || path === "/api/activity")
+        path === "/api/activity" &&
+        next.analysis
       ) {
         setToastAction({
-          label: "View in Academic Profile",
+          label: "View progress",
           run: () => {
             setMessage("");
             setToastAction(null);
-            setTab(tabs[1]);
+            setTab(tabs[0]);
           },
         });
       }
@@ -867,6 +887,9 @@ export default function App() {
     [...(catalog?.courses || []), ...(catalog?.resources || [])].find(
       (x) => x.id === id,
     );
+  const courseKind = (id: string) =>
+    catalog?.resources.some(row => row.id === id) ? "External course"
+      : item(id)?.synthetic ? "Demo course" : "USM course";
   const effectiveCareerId = state?.profile.careerId || state?.profile.comparisonCareerId;
   const role = catalog?.careers.find((r) => r.id === effectiveCareerId);
   const target =
@@ -893,6 +916,14 @@ export default function App() {
   );
   const [pickerYear, setPickerYear] = useState("1");
   const [pickerSemester, setPickerSemester] = useState<"all" | "1" | "2">("all");
+  // Drop a skill filter once that skill is no longer missing.
+  useEffect(() => {
+    if (resourceSkill && state?.analysis && !state.analysis.missing.includes(resourceSkill)) setResourceSkill("");
+  }, [resourceSkill, state?.analysis]);
+  // Open the coursework list on the year being studied.
+  useEffect(() => {
+    if (state?.profile.year) setPickerYear(state.profile.year);
+  }, [state?.profile.year]);
   const studyYears = ["1", "2", "3", "4"].slice(0, Number(profile.year));
   const selectedYear = studyYears.includes(pickerYear) ? pickerYear : profile.year;
   function courseCodeYear(courseId: string): number | null {
@@ -1170,7 +1201,8 @@ export default function App() {
             <div>
               <dt>Skills</dt>
               <dd>
-                {x.skills.map(skill).join(", ") || "Awaiting reviewed mappings"}
+                {(role?.source ? [...new Set((planMatches?.[x.id] || []).map(match => match.skillId))] : x.skills).map(skill).join(", ") ||
+                  (!a ? "Run Skill-Gap Analysis to see matching skills" : "No matching career skills")}
               </dd>
             </div>
             {x.kind !== "external" && <div>
@@ -1530,6 +1562,14 @@ export default function App() {
             </button>
           </div>
         </div>
+        {!planning && semester !== activePlanningSemester && (
+          <p className="panel-note" role="status">
+            You are viewing {semester || "an unnamed semester"}. Your current semester is {activePlanningSemester}.{" "}
+            <button type="button" className="button button-quiet" onClick={() => setSemester(activePlanningSemester)}>
+              Switch to {activePlanningSemester}
+            </button>
+          </p>
+        )}
         {timetableView === "week" ? (
           <TimetableGrid
             sessions={scheduleSessions}
@@ -1674,7 +1714,7 @@ export default function App() {
         const external = !catalog.courses.some(course => course.id === item.id);
         const key = external ? item.name : item.id;
         return {
-          id: item.id, key, name: item.name, external,
+          id: item.id, key, name: item.name, kind: courseKind(item.id), external,
           hoursThisWeek: visibleScheduleSessions.filter(row => courseColorKey(row.course) === courseColorKey(key))
             .reduce((sum, row) => sum + durationHours(row.start, row.end), 0),
         };
@@ -1721,7 +1761,7 @@ export default function App() {
             <button
               type="button"
               className="button button-primary"
-              disabled={busy}
+              disabled={busy || !timetableDirty}
               onClick={() => void action("/api/timetable", "PUT", { semester, timetable: sessions })}
             >
               Save timetable
@@ -2115,7 +2155,7 @@ export default function App() {
                     state.profile.programme ||
                     "Programme not selected"}
                   <span className="meta-separator">/</span>
-                  {tab === tabs[3] || tab === tabs[4] ? activePlanningSemester : state.semester}
+                  {activePlanningSemester}
                 </p>
               </div>
               <div className="header-actions">
@@ -2144,7 +2184,7 @@ export default function App() {
                 {tab === tabs[2] && (
                   <button
                     className="button button-primary"
-                    disabled={busy || !(role?.skills.length || (!effectiveCareerId && state.retrievedCareer?.reviewStatus === "approved" && state.retrievedCareer?.verificationStatus === "source-checked" && state.retrievedCareer?.skills?.length))}
+                    disabled={busy || !role?.skills.length}
                     onClick={() => void action("/api/analyze", "POST")}
                   >
                     Run Analysis <Icon name="analysis" />
@@ -2163,9 +2203,7 @@ export default function App() {
                   <button
                     className="button button-primary"
                     disabled={
-                      busy ||
-                      (!selected.length &&
-                        !Object.keys(state.activities).length)
+                      busy || !selectionsDirty
                     }
                     onClick={() =>
                       void action("/api/activities", "PUT", { ids: selected })
@@ -2212,12 +2250,21 @@ export default function App() {
                 )}
               </div>
             </header>
-            {tab === tabs[4] && planNeedsRefresh && planIds.length > 0 && (
+            {tab === tabs[4] && a && planNeedsRefresh && planIds.length > 0 && (
               <p className="inline-warning" role="status">
-                {a
-                  ? "Your plan is out of date. Select Refresh learning plan to update it."
-                  : "Run Skill-Gap Analysis, then update your learning plan."}
+                Your plan is out of date. Select Refresh learning plan to update it.
               </p>
+            )}
+            {a && selectionsDirty && (tab === tabs[0] || tab === tabs[4]) && (
+              <section className="panel context-note" role="status">
+                <Icon name="recommendations" />
+                <div>
+                  <p>You changed your course selection in Recommendations but have not saved it.</p>
+                  <button type="button" className="button button-quiet" onClick={() => setTab(tabs[3])}>
+                    Review selection <Icon name="arrow" />
+                  </button>
+                </div>
+              </section>
             )}
             {state.profile.comparisonCareerId && role && <section className="panel comparison-context">
               <dl className="metadata">
@@ -2244,8 +2291,10 @@ export default function App() {
               </section>
             )}
             {tab === tabs[0] && (() => {
+              // First-semester students have no completed courses yet.
+              const profileReady = Boolean(state.profile.programme && (state.profile.courses.length || state.profile.currentSemester));
               const setupStepsDone = [
-                Boolean(state.profile.programme && state.profile.courses.length),
+                profileReady,
                 Boolean(effectiveCareerId || state.profile.careerTitle),
                 Boolean(a),
                 Boolean(planIds.length),
@@ -2276,7 +2325,7 @@ export default function App() {
                     className="bg-sketch--soft"
                   />
                   <ol className="getting-started-steps">
-                    <li className={state.profile.programme && state.profile.courses.length ? "is-done" : ""}>
+                    <li className={profileReady ? "is-done" : ""}>
                       <span className="step-num">1</span>
                       <div>
                         <strong>Set programme, courses &amp; timetable</strong>
@@ -2365,9 +2414,10 @@ export default function App() {
                     <span>Activities in progress</span>
                     <strong>
                       {
-                        Object.values(state.activities).filter(
-                          (x) => x === "In Progress",
-                        ).length
+                        new Set([
+                          ...activeAcademicRecordIds,
+                          ...Object.keys(state.activities).filter(id => state.activities[id] === "In Progress"),
+                        ]).size
                       }
                     </strong>
                   </div>
@@ -2387,7 +2437,7 @@ export default function App() {
                       <strong
                         className={`score ${!a ? "score-unavailable" : ""}`}
                       >
-                        {a ? `${a.score}%` : "Unavailable"}
+                        {a ? `${a.score}%` : !role ? "Unavailable" : history.length ? "Needs update" : "Not analysed yet"}
                       </strong>
                       <p>
                         {a
@@ -2564,18 +2614,20 @@ export default function App() {
                   <div>
                     <h2 id="next-step-heading">Next step</h2>
                     <p>
-                      {nextId
-                        ? <>{item(nextId)!.name} <span className="muted">· {catalog.resources.some(row => row.id === nextId) ? "External course" : "USM course"} · {state.activities[nextId] || "Pending"} · {remainingPlanIds.length} left in your plan</span></>
-                        : a ? "Choose a course that covers one of your missing skills."
-                          : analysisFeedback.message}
+                      {!a
+                        ? analysisFeedback.message
+                        : nextId
+                        ? <>{item(nextId)!.name} <span className="muted">· {courseKind(nextId)} · {state.activities[nextId] || "Pending"} · {remainingPlanIds.length} left in your plan</span></>
+                        : a.missing.length ? "Choose a course that covers one of your missing skills."
+                          : "Your recorded learning covers every skill for this career."}
                     </p>
                   </div>
                   <button
                     type="button"
                     className="button button-primary"
-                    onClick={() => setTab(nextId ? tabs[4] : a ? tabs[3] : effectiveCareerId ? tabs[2] : tabs[1])}
+                    onClick={() => setTab(!a ? (analysisFeedback.run ? tabs[2] : tabs[1]) : nextId ? tabs[4] : a.missing.length ? tabs[3] : tabs[2])}
                   >
-                    {nextId ? "Open Learning Plan" : a ? "Browse recommendations" : effectiveCareerId ? "Open Skill-Gap Analysis" : "Open Academic Profile"} <Icon name="arrow" />
+                    {!a ? (analysisFeedback.run ? "Open Skill-Gap Analysis" : "Open Academic Profile") : nextId ? "Open Learning Plan" : a.missing.length ? "Browse recommendations" : "Open Skill-Gap Analysis"} <Icon name="arrow" />
                   </button>
                 </section>
                 {renderHistory()}
@@ -2853,9 +2905,9 @@ export default function App() {
                     {!!(state.creditLedger?.demoEarned || state.creditLedger?.demoPlanned) && (
                       <p className="panel-note">Synthetic demo credits · {state.creditLedger.demoEarned || 0} passed · {state.creditLedger.demoPlanned || 0} planned. Excluded from USM credits.</p>
                     )}
-                    {editingCoursework && (
+                    {(editingCoursework || Number(profile.year) > 1 || profile.courses.length > 0) && (
                       <div className="coursework-toolbar">
-                      <details
+                      {editingCoursework && <details
                         className="course-picker"
                         ref={picker}
                         onToggle={(e) => {
@@ -2948,7 +3000,7 @@ export default function App() {
                             Done
                           </button>
                         </div>
-                      </details>
+                      </details>}
                       <select
                         aria-label="Course year"
                         value={selectedYear}
@@ -3565,8 +3617,8 @@ export default function App() {
                       )}
                       <span className="muted" aria-hidden="true">·</span>
                       <span className="muted">
-                        {state.profile.courses.length}{" "}
-                        {state.profile.courses.length === 1 ? "completed course" : "completed courses"}
+                        {completedCount}{" "}
+                        {completedCount === 1 ? "completed course" : "completed courses"}
                       </span>
                       {a && (
                         <>
@@ -3940,7 +3992,7 @@ export default function App() {
                             </ol>
                           ) : (
                             <p className="rail-subtitle">
-                              All listed career skills are covered. Browse optional electives in Recommendations.
+                              All listed career skills are covered. To keep going, choose another target career.
                             </p>
                           )}
                           <button
@@ -3948,10 +4000,10 @@ export default function App() {
                             className="button button-primary analysis-rail-cta"
                             onClick={() => {
                               setResourceSkill("");
-                              setTab(tabs[3]);
+                              setTab(a.missing.length ? tabs[3] : tabs[1]);
                             }}
                           >
-                            Explore Recommendations <Icon name="arrow" />
+                            {a.missing.length ? "Explore Recommendations" : "Open Academic Profile"} <Icon name="arrow" />
                           </button>
                         </section>
                       </aside>
@@ -3992,7 +4044,9 @@ export default function App() {
                     <p>
                       {resourceSkill
                         ? "Show all skills to see every eligible recommendation."
-                        : "There are no additional eligible recommendations for your current skill gaps."}
+                        : !a.missing.length
+                          ? "Your recorded learning covers every skill for this career, so there is nothing left to recommend."
+                          : "There are no additional eligible recommendations for your current skill gaps."}
                     </p>
                     {resourceSkill && (
                       <button
@@ -4152,7 +4206,7 @@ export default function App() {
                                       </label>
                                       <span className="badge rec-master-kind">
                                         {x.kind === "course"
-                                          ? "USM course"
+                                          ? courseKind(x.id)
                                           : x.provider || "External"}
                                       </span>
                                     </div>
@@ -4166,9 +4220,10 @@ export default function App() {
                                               : "Retake"}
                                         </span>
                                       )}
-                                      {isChecked && (
+                                      {(isChecked || Object.hasOwn(state.activities, x.id)) && (
                                         <span className="added-badge">
-                                          Added to plan
+                                          {!isChecked ? "Removed when you save"
+                                            : Object.hasOwn(state.activities, x.id) ? "Added to plan" : "Selected · not saved yet"}
                                         </span>
                                       )}
                                       {!!x.supports?.length && (
@@ -4238,7 +4293,7 @@ export default function App() {
                                     </div>
                                     <p className="muted rec-detail-subline">
                                       {activeRec.kind === "course"
-                                        ? `${activeRec.category ? activeRec.category.replace("field-elective", "Field elective") : "USM course"} · ${activeRec.credits || 0} credits · ${(activeRec.credits || 0) * 40} h SLT`
+                                        ? `${activeRec.category ? activeRec.category.replace("field-elective", "Field elective") : courseKind(activeRec.id)} · ${activeRec.credits || 0} ${activeRec.synthetic ? "demo credits" : "credits"} · ${(activeRec.credits || 0) * 40} h SLT`
                                         : `${activeRec.provider || "External resource"} · ${activeRec.cost === "free" ? "Free learning" : activeRec.cost === "audit" ? "Audit access may be available" : "Check provider pricing"}`}
                                       {" · "}Addresses {activeRec.addressed?.length || 0} of {a?.missing.length || 0} missing {a?.missing.length === 1 ? "skill" : "skills"}
                                     </p>
@@ -4379,9 +4434,12 @@ export default function App() {
                       placement="bottom-right"
                     />
                     <Icon name="analysis" />
-                    <p>
-                      {analysisFeedback.message}
-                    </p>
+                    <div>
+                      <p>{analysisFeedback.message}</p>
+                      <button type="button" className="button button-quiet" onClick={() => setTab(analysisFeedback.run ? tabs[2] : tabs[1])}>
+                        {analysisFeedback.run ? "Open Skill-Gap Analysis" : analysisFeedback.label} <Icon name="arrow" />
+                      </button>
+                    </div>
                   </section>
                 )}
                 </>}
@@ -4400,13 +4458,13 @@ export default function App() {
                     </span>
                     <h2>Build your learning plan</h2>
                     <p>
-                      Tick the activities you want in Recommendations, then select Save selected activities.
+                      {a ? "Tick the activities you want in Recommendations, then select Save selected activities." : analysisFeedback.message}
                     </p>
                     <button
                       className="button button-secondary"
-                      onClick={() => setTab(a ? tabs[3] : tabs[1])}
+                      onClick={() => setTab(a ? tabs[3] : analysisFeedback.run ? tabs[2] : tabs[1])}
                     >
-                      {a ? "Browse recommendations" : "Review academic profile"}
+                      {a ? "Browse recommendations" : analysisFeedback.run ? "Open Skill-Gap Analysis" : analysisFeedback.label}
                       <Icon name="arrow" />
                     </button>
                   </section>
@@ -4453,6 +4511,7 @@ export default function App() {
                           : x.skills,
                       }))}
                       missingSkills={a?.missing || []}
+                      analysed={!!a}
                       skillName={skill}
                       completeExternal={id => void action(
                         "/api/activity", "PATCH", { id, status: "Completed" },
@@ -4708,7 +4767,8 @@ export default function App() {
                 {toastAction.label} <Icon name="arrow" />
               </button>
             )}
-            {failed && state && (
+            {/* Reloading drops unsaved edits, so offer it only when the message asks for it. */}
+            {failed && state && /reload/i.test(message) && (
               <button
                 className="button button-quiet"
                 disabled={busy}

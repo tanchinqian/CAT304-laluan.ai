@@ -86,6 +86,22 @@ and timetable cards were removed from this page (`/api/goal` still works). Timet
 checks stay hidden by team decision, so the report's D001, D004 and TC-D004 need
 updating. NLP is mocked in browser checks; PostgreSQL, Firebase and Gemini not run.
 
+## Audit of all five tabs
+
+Tan Chin Qian / `claude/compact-coursework`. Walked the running app (real NLP, local
+files) as a student who stops halfway and changes things. Fixed: ticks from the old
+career blocking the next save; a new grade deleting the saved plan (now kept and marked
+out of date, as CONTRACTS.md states); finding a career discarding other profile edits;
+unsaved ticks labelled "Added to plan"; coursework stuck on Year 1 outside Edit; counts,
+semester labels, next steps and buttons that disagreed between tabs; "Reload saved
+workspace" offered for messages that did not need it.
+
+**Proposal awaiting agreement:** CONTRACTS.md keeps the timetable semester separate from
+`profile.currentSemester`, so a student who moves to Semester 2 still sees Semester 1 on
+Academic Profile. It now shows a notice with a switch button. Moving it automatically, and
+advancing the academic year from Year 2 Semester 2 to Year 3 Semester 1, needs a contract
+change. No saved field or API shape changed here. PostgreSQL, Firebase and Gemini not run.
+
 ## Person D — Overview completed-course split & overall UI polish (Tasks 6 & 10)
 
 Chong Han Zheng / `fix/overview-and-ui` (branched from `codex/macos-selection-ci`

@@ -6,13 +6,14 @@ type Props = {
   university: { item: StudyItem; category: string }[];
   external: StudyItem[];
   missingSkills: string[];
+  analysed: boolean;
   skillName: (id: string) => string;
   renderActivity: (id: string) => ReactNode;
   completeExternal: (id: string) => void;
 };
 
 export default function LearningPlanTracks({
-  university, external, missingSkills, skillName, renderActivity, completeExternal,
+  university, external, missingSkills, analysed, skillName, renderActivity, completeExternal,
 }: Props) {
   const [search, setSearch] = useState("");
   const [showTree, setShowTree] = useState(true);
@@ -44,7 +45,7 @@ export default function LearningPlanTracks({
     priority(a) - priority(b) || skillName(a).localeCompare(skillName(b)),
   );
   const diagram = sortedBranches.map(([id, courses]) => ({
-    id, courses, label: id ? skillName(id) : "Awaiting skill mapping",
+    id, courses, label: id ? skillName(id) : analysed ? "Other skills" : "Skills shown after analysis",
   }));
   const selectedCourse = selection?.kind === "course"
     ? visible.find(item => item.id === selection.id) : undefined;

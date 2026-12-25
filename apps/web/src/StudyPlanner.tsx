@@ -5,6 +5,7 @@ export type PlanCourse = {
   // The value stored as a timetable session's course name.
   key: string;
   name: string;
+  kind: string;
   external: boolean;
   hoursThisWeek: number;
 };
@@ -30,12 +31,12 @@ export default function StudyPlanner({
       <div className="study-planner-head">
         <div>
           <h2 id="study-planner-heading">Plan your study week</h2>
-          <p className="muted">Pick a course, then drag across free time. This is the same week as your semester timetable.</p>
+          <p className="muted">Pick a course, then drag across free time. It is saved in your semester timetable.</p>
         </div>
         <div className="timetable-save-actions">
           <strong className="study-planner-total">{round(planned)} hours a week for these courses</strong>
           {dirty && <span className="save-state unsaved" role="status">Unsaved timetable changes</span>}
-          <button type="button" className="button button-primary" disabled={busy} onClick={onSave}>Save timetable</button>
+          <button type="button" className="button button-primary" disabled={busy || !dirty} onClick={onSave}>Save timetable</button>
         </div>
       </div>
       {creditWarning && <p className="inline-warning" role="status">{creditWarning}</p>}
@@ -50,7 +51,7 @@ export default function StudyPlanner({
                   onClick={() => onSelect(course.key === selectedKey ? "" : course.key)}>
                   <span>
                     <strong>{course.name}</strong>
-                    <small>{course.external ? "External course" : `USM course · ${course.id}`}</small>
+                    <small>{course.external ? course.kind : `${course.kind} · ${course.id}`}</small>
                   </span>
                   <em>{round(course.hoursThisWeek)} h</em>
                 </button>

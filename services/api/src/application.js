@@ -704,11 +704,12 @@ app.put('/api/academic-records', mutation(async (s,b) => {
   } else if (coursesChanged) {
     s.analysis = null;
     s.candidates = null;
-    s.plan = [];
     s.analysisStatus = D.careerIdFor(s.profile)
       ? "Academic results saved. Run Analysis on Skill-Gap Analysis to update your skill coverage."
       : "Save a target career with available skill data on Academic Profile.";
-    s.planStatus = "Awaiting analysis";
+    // Keep the plan's order and explanations; it is refreshed after analysis.
+    s.planNeedsUpdate = s.plan.length > 0;
+    s.planStatus = s.planNeedsUpdate ? "Awaiting refresh" : "Awaiting analysis";
   }
 }));
 app.put('/api/planning', mutation(async (s,b) => {

@@ -437,6 +437,7 @@ async function checkRecommendationSemester({ page, nav, session, webUrl, base })
   }
   await expect(page.getByText('Unsaved timetable changes', { exact: true })).toHaveCount(0);
   await expect(page.getByLabel('Semester', {exact:true})).toHaveValue('2026/27-1');
+  await expect(page.getByText('Your current semester is 2026/27-2.')).toBeVisible();
   await nav('Recommendations');
   await expect(page.locator('.page-meta')).toContainText('2026/27-2');
   await expect(card).not.toContainText('Timetable not checked');
@@ -473,7 +474,9 @@ async function checkSynthetic({ page, nav, session, webUrl }) {
   await page.reload();
   await nav('Academic Profile');
   const coursework = page.locator('[aria-label="Selected completed courses"]');
-  await expect(page.getByLabel('Course year')).toHaveCount(0);
+  // The list opens on the current year and can be browsed without editing.
+  await expect(page.getByLabel('Course year')).toHaveValue('2');
+  await expect(page.getByText('+ Add course', { exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: 'Edit', exact: true }).click();
   await page.getByLabel('Course year').selectOption('1');
   await expect(coursework.getByText('CCA101', { exact: true })).toBeVisible();
@@ -765,7 +768,15 @@ async function checkCareerHistory({ page, session, webUrl }) {
       [['data', ['MS-GIT-INTRO', 'MS-RELATIONAL-CONCEPTS']]]);
     assert.deepEqual(saved.profile.courses, ['CCA101']);
     await page.reload();
+    // A new career needs analysis before its saved plan is the next step.
     const next = page.getByRole('region', { name: 'Next step' });
+    await expect(next.getByRole('button', { name: 'Open Skill-Gap Analysis' })).toBeVisible();
+    const softwareRole = D.catalog.careers.find(row => row.id === 'software');
+    await store.update(identity, (await store.read(identity)).revision, async state => {
+      state.nlpMappings = { careerId: softwareRole.id, version: 'next-step-fixture', inputVersion: inputVersion(softwareRole), courses: {} };
+      state.analysis = D.coverage(state);
+    });
+    await page.reload();
     await expect(next).toContainText('Introduction to GitHub');
     await expect(next).toContainText('External course');
   } finally {
