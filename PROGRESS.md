@@ -31,6 +31,9 @@ looked empty. Timetable drag selection, the session editor position and the quiz
 retry height account for the scale. Checked at 1365, 1920 and 2560px wide.
 All scrollbars share one slim inset style without arrow buttons; Firefox keeps the
 standard properties.
+The Recommendations filter bar (search, Skill gap, Timetable) was removed; tabs and
+the coverage skill pills do the filtering. `scripts/validate-browser.cjs` still
+expects the old search box.
 
 ## Person D — Overview completed-course split & overall UI polish (Tasks 6 & 10)
 

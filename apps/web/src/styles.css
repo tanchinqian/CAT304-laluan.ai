@@ -6696,22 +6696,6 @@ blockquote {
 }
 
 /* Recommendations Master-Detail layout */
-.rec-filter-bar {
-  display: grid;
-  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 1fr);
-  gap: 12px;
-  align-items: end;
-  padding: 16px 20px;
-}
-
-.rec-filter-bar:has(> :nth-child(2):last-child) {
-  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
-}
-
-.rec-filter-bar label {
-  margin: 0;
-}
-
 .rec-list-panel {
   padding: 0;
   overflow: hidden;
@@ -7450,11 +7434,6 @@ blockquote {
 
   .profile-workspace,
   .analysis-layout {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .rec-filter-bar,
-  .rec-filter-bar:has(> :nth-child(2):last-child) {
     grid-template-columns: minmax(0, 1fr);
   }
 

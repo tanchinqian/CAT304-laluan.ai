@@ -420,10 +420,7 @@ export default function App() {
     window.matchMedia("(max-width: 760px)").matches ? "list" : "week",
   );
   const [gridToolbarTarget, setGridToolbarTarget] = useState<HTMLDivElement | null>(null);
-  const [resourceSearch, setResourceSearch] = useState("");
-  const [resourceType, setResourceType] = useState("all");
   const [resourceSkill, setResourceSkill] = useState("");
-  const [resourceSchedule, setResourceSchedule] = useState("all");
   const [activityFilter, setActivityFilter] = useState("active");
   const [goalTarget, setGoalTarget] = useState(2);
   const [reviewCourseId, setReviewCourseId] = useState("");
@@ -1126,22 +1123,8 @@ export default function App() {
   const hasCheckedSchedules = (state?.recommendations || []).some((x) =>
     x.conflicts?.some(isComparedCheck),
   );
-  const scheduleFilter = hasCheckedSchedules ? resourceSchedule : "all";
   const recommendations = (state?.recommendations || []).filter(
-    (x) =>
-      `${x.id} ${x.name} ${x.provider || ""}`
-        .toLowerCase()
-        .includes(resourceSearch.toLowerCase()) &&
-      (resourceType === "all" || x.kind === resourceType) &&
-      (!resourceSkill || x.addressed?.includes(resourceSkill)) &&
-      (scheduleFilter === "all" ||
-        (scheduleFilter === "conflict"
-          ? x.conflicts?.some((c) => c.overlaps.length)
-          : scheduleFilter === "unchecked"
-            ? x.kind === "course" &&
-            x.conflicts?.some((c) => c.status === "Timetable not checked")
-            : x.kind === "course" &&
-            x.conflicts?.some((c) => c.status === "No conflict detected"))),
+    (x) => !resourceSkill || x.addressed?.includes(resourceSkill),
   );
   const planIds = state?.activitySummary?.ids || Object.keys(state?.activities || {});
   const planCompleted=state?.activitySummary?.completed ?? planIds.filter(id=>state?.activities[id]==='Completed').length;
@@ -4046,53 +4029,6 @@ export default function App() {
             })()}
             {tab === tabs[3] && (
               <>
-                <section
-                  className="panel rec-filter-bar"
-                  aria-label="Recommendation filters"
-                >
-                  <label>
-                    Search learning
-                    <div className="search-field">
-                      <Icon name="search" />
-                      <input
-                        type="search"
-                        placeholder="Filter courses or skills"
-                        value={resourceSearch}
-                        onChange={(e) => setResourceSearch(e.target.value)}
-                      />
-                    </div>
-                  </label>
-                  <label>
-                    Skill gap
-                    <select
-                      value={resourceSkill}
-                      onChange={(e) => setResourceSkill(e.target.value)}
-                    >
-                      <option value="">
-                        All missing skills{a ? ` (${a.missing.length})` : ""}
-                      </option>
-                      {a?.missing.map((id) => (
-                        <option key={id} value={id}>
-                          {skill(id)}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  {hasCheckedSchedules && (
-                    <label>
-                      Timetable
-                      <select
-                        value={resourceSchedule}
-                        onChange={(e) => setResourceSchedule(e.target.value)}
-                      >
-                        <option value="all">All statuses</option>
-                        <option value="clear">No conflict detected</option>
-                        <option value="conflict">Has a conflict</option>
-                        <option value="unchecked">Not checked</option>
-                      </select>
-                    </label>
-                  )}
-                </section>
                 {!a && (
                   <section className="panel empty-state state-card state-card--empty">
                     <span className="state-icon-badge" aria-hidden="true">
@@ -4119,28 +4055,19 @@ export default function App() {
                     </span>
                     <h2>No matching learning found</h2>
                     <p>
-                      {resourceSearch ||
-                      resourceType !== "all" ||
-                      resourceSkill ||
-                      scheduleFilter !== "all"
-                        ? "Try clearing one of your filters to see all eligible recommendations."
+                      {resourceSkill
+                        ? "Show all skills to see every eligible recommendation."
                         : "There are no additional eligible recommendations for your current skill gaps."}
                     </p>
-                    {(resourceSearch ||
-                      resourceType !== "all" ||
-                      resourceSkill ||
-                      scheduleFilter !== "all") && (
+                    {resourceSkill && (
                       <button
                         className="button button-secondary"
                         onClick={() => {
-                          setResourceSearch("");
-                          setResourceType("all");
                           setResourceSkill("");
-                          setResourceSchedule("all");
                           setRecTab("all");
                         }}
                       >
-                        Reset filters
+                        Show all skills
                       </button>
                     )}
                   </section>
@@ -4162,10 +4089,7 @@ export default function App() {
                           role="tab"
                           aria-selected={recTab === "all"}
                           className={recTab === "all" ? "underline-tab active" : "underline-tab"}
-                          onClick={() => {
-                            setRecTab("all");
-                            setResourceType("all");
-                          }}
+                          onClick={() => setRecTab("all")}
                         >
                           All eligible{" "}
                           <span className="underline-tab-count">
