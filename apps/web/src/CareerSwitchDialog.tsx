@@ -11,6 +11,7 @@ export type CareerSwitch = {
   unstarted: number;
   inProgress: string[];
   returning: number;
+  keepsTimetable: boolean;
   run: (keepInProgress: boolean) => void;
 };
 
@@ -31,7 +32,7 @@ export default function CareerSwitchDialog({ change, onClose }: { change: Career
       onConfirm={() => { onClose(); change.run(keep); }}
     >
       <dl className="career-switch">
-        <div><dt>Stays with you</dt><dd>{change.completed ? `${courses(change.completed)} completed, your` : "Your"} results and your timetable.</dd></div>
+        <div><dt>Stays with you</dt><dd>{change.completed ? `${courses(change.completed)} completed, your` : "Your"} results{change.keepsTimetable ? " and your timetable" : ""}.</dd></div>
         {saved && <div><dt>Saved to History</dt><dd>{saved[0].toUpperCase() + saved.slice(1)}.{change.score !== null && change.scored && ` ${change.to} ${change.returning ? "has" : "will get"} its own score.`}</dd></div>}
         <div><dt>{change.returning ? "Comes back" : "Starts fresh"}</dt>
           <dd>{change.returning ? `${courses(change.returning)} saved from last time. Run Skill-Gap Analysis to update your score.` : `Skill gaps, recommendations and learning plan${change.scored ? ` for ${change.to}` : ""}.`}</dd></div>

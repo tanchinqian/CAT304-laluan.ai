@@ -124,8 +124,8 @@ See [implementation status](docs/LEARNING_IMPLEMENTATION.md) for remaining data 
 The timetable checklist follows the programme, year and semester selected in
 Academic Profile. It includes graded USM courses with matching study-plan
 placements. Courses without a placement appear separately. Save the profile
-to keep your selection after reloading. Changing the checklist does not move
-saved classes. Study-plan placements are advisory.
+to keep your selection after reloading. Saving a new semester clears
+the timetable after a warning. Study-plan placements are advisory.
 
 
 ## Browser regression checks

@@ -59,7 +59,7 @@ All mutations include **`revision`**, copied from the latest returned workspace.
 | `PUT /api/activities` | `ids:string[]`; replaces saved selection, max 100, deduplicated; retains existing selected statuses |
 | `PATCH /api/activity` | `id`, `status` from the enum below |
 | `PUT /api/goal` | `goal:{target,weekStart}` |
-| `PUT /api/timetable` | `semester`, `timetable:[{course,group,day,start,end,semester?}]`; replaces saved sessions. Each row's optional semester is preserved; older rows use the top-level semester. Overlap checks apply within a semester. Sessions also hold self-study time added from the Learning Plan study planner (`group` defaults to `Self-study`; `course` is a course ID, or the name of an external activity) |
+| `PUT /api/timetable` | `semester`, `timetable:[{course,group,day,start,end}]`; replaces saved sessions. A workspace holds one timetable, so every row is stored with the top-level semester. Sessions also hold self-study time added from the Learning Plan study planner (`group` defaults to `Self-study`; `course` is a course ID, or the name of an external activity) |
 | `POST /api/plan` | `mode:"local"` or `"gemini"`. Optional `savedRecommendationsOnly:true` limits generation to saved eligible recommendations and removes stale pending activities after a successful refresh. Completed and ongoing learning are retained. |
 
 Profile rules: programme is an existing programme ID, year is a string `"1"`–`"4"`, completed courses are unique catalogue IDs belonging to that programme. Completion-year tags must also be between Year 1 and the selected year of study. Career ID is a catalogue ID or `""`. Optional career title is trimmed, at most 120 characters. The single frontend picker resolves recognised titles to IDs; an unknown title does not acquire skills merely by being saved. Saving changed career, course or programme data invalidates current skill coverage. Use POST /api/analyze to recalculate it.
@@ -262,10 +262,11 @@ in Academic Profile, including unsaved selections and graded courses.
 Saving a changed semester also moves the top-level timetable `semester` to it
 (`semesterAfterProfile` in `shared/academic-semester.mjs`). One step across a study
 year, such as Year 2 Semester 2 to Year 3 Semester 1, moves the academic year by one;
-larger changes are treated as corrections and keep the year. Saved sessions keep the
-semester they were saved for, and `planning.timetableConfirmed` is cleared. The web
-client saves classes for other semesters with the current top-level value, so editing
-an earlier timetable does not move the student back. Existing profiles without the field retain their timetable-based
+larger changes are treated as corrections and keep the year. A changed semester empties
+`timetable` and clears `planning.timetableConfirmed`; the web client warns first. A
+timetable saved under another term before this rule stays until the student changes
+semester or saves it. Timetable saves can change only the academic year in the web
+client; the profile sets the term. Existing profiles without the field retain their timetable-based
 default until the student selects and saves a semester.
 
 Recommendations and roadmap checks use the selected profile semester within

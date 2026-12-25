@@ -453,11 +453,11 @@ app.put(
     const titleChanged =
       normalizeCareerTitle(next.careerTitle) !== normalizeCareerTitle(s.profile.careerTitle);
     P.switchProgramme(s,next,D.catalog);
-    // Move the timetable to the semester being studied. Classes keep the
-    // semester they were saved for; older rows without one get the old value.
+    // A new semester starts with an empty timetable. An older timetable still saved
+    // under another term stays until the student changes semester or saves it.
     const semester = semesterAfterProfile(s.semester, s.profile, next);
-    if (semester !== s.semester) {
-      s.timetable = s.timetable.map(row => ({ ...row, semester: row.semester || s.semester }));
+    if (semester !== planningSemester(s.semester, s.profile.currentSemester)) s.timetable = [];
+    if (semester !== s.semester && !s.timetable.length) {
       s.semester = semester;
       if (s.planning) s.planning.timetableConfirmed = false;
     }

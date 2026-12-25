@@ -17,7 +17,7 @@ import TimetableCoursePicker from "./TimetableCoursePicker";
 import CareerPicker from "./CareerPicker";
 import RelatedProfiles, { type RelatedResult } from "./RelatedProfiles";
 import { allowedHistory, isCompulsory, selectableElective } from "../../../shared/course-selection.mjs";
-import { planningSemester } from "../../../shared/academic-semester.mjs";
+import { planningSemester, semesterAfterProfile } from "../../../shared/academic-semester.mjs";
 import { normalizeCareerTitle } from "../../../shared/career-titles.mjs";
 import { FormEvent, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
@@ -265,16 +265,22 @@ const blankSession = (): Session => ({
   start: "09:00",
   end: "10:00",
 });
-const canonicalSession = (row: Session, fallbackSemester: string) => ({
+const canonicalSession = (row: Session) => ({
   course: row.course,
   group: row.group,
   day: row.day,
   start: row.start,
   end: row.end,
-  semester: row.semester || fallbackSemester,
 });
-const canonicalTimetable = (rows: Session[], fallbackSemester: string) =>
-  JSON.stringify(rows.map((row) => canonicalSession(row, fallbackSemester)));
+const canonicalTimetable = (rows: Session[]) => JSON.stringify(rows.map(canonicalSession));
+// Workspaces keep one timetable. Older ones may still hold rows from another
+// semester; those are not shown and the next save removes them.
+function currentTimetable(state: Workspace) {
+  const rowsFor = (semester: string) =>
+    state.timetable.filter(row => (row.semester || state.semester) === semester);
+  const current = rowsFor(planningSemester(state.semester, state.profile.currentSemester));
+  return current.length ? current : rowsFor(state.semester);
+}
 function sessionId() {
   let id = localStorage.getItem("laluan-session");
   if (!id) {
@@ -356,7 +362,7 @@ export default function App() {
     if (state) {
       setRecordsDraft([...(state.academicRecords || [])]);
       setProfile(normaliseProfile(state.profile, catalog));
-      setSessions([...state.timetable]);
+      setSessions(currentTimetable(state));
       setSemester(planningSemester(state.semester, state.profile.currentSemester));
     } else {
       setRecordsDraft([]);
@@ -613,9 +619,8 @@ export default function App() {
       ])]);
     }
     if (["load", "/api/timetable", "/api/profile/reset", "/api/profile"].includes(path)) {
-      setSessions(s.timetable);
-      // Saving classes for another semester keeps that semester on screen.
-      if (path !== "/api/timetable") setSemester(planningSemester(s.semester, s.profile.currentSemester));
+      setSessions(currentTimetable(s));
+      setSemester(planningSemester(s.semester, s.profile.currentSemester));
     }
   }
   const load = useCallback(async () => {
@@ -869,9 +874,8 @@ export default function App() {
                 ? "Skill analysis updated. Refresh your Learning Plan to apply the latest results."
                 : droppedFromPlan
                   ? `Learning plan updated. Removed ${droppedFromPlan} ${droppedFromPlan === 1 ? "activity that no longer closes" : "activities that no longer close"} a skill gap.`
-                  : path === "/api/profile" && next.timetable.length &&
-                    planningSemester(next.semester, next.profile.currentSemester) !== activePlanningSemester
-                    ? `Academic profile saved. Your timetable is now ${planningSemester(next.semester, next.profile.currentSemester)}. Earlier classes are kept under their own semester.`
+                  : path === "/api/profile" && savedTimetable.length > 0 && !next.timetable.length
+                    ? `Academic profile saved. Your ${planningSemester(next.semester, next.profile.currentSemester)} timetable is ready to fill in.`
                     : options?.successMessage || labels[path]?.[1] || "Changes saved.",
       );
       if (planNeedsRefresh) {
@@ -1172,12 +1176,18 @@ export default function App() {
     (x) => x.kind === "course",
   );
   const activePlanningSemester = state ? planningSemester(state.semester, state.profile.currentSemester) : semester;
-  const timetableEditingSemester = tab === tabs[4] ? activePlanningSemester : semester;
-  const visibleScheduleSessions = sessions.filter(
-    row => (row.semester || state?.semester || semester) === timetableEditingSemester,
-  );
-  const canResetTimetable = !!state && (visibleScheduleSessions.length > 0 ||
-    state.timetable.some(row => (row.semester || state.semester) === semester));
+  const savedTimetable = state ? currentTimetable(state) : [];
+  const canResetTimetable = sessions.length > 0 || savedTimetable.length > 0;
+  // The profile sets the term, so only the academic year is chosen here.
+  const semesterOptions = (() => {
+    const [, year, term] = /^(\d{4})\/\d{2}-([12])$/.exec(activePlanningSemester) || [];
+    const terms = state?.profile.currentSemester ? [state.profile.currentSemester] : term ? ["1", "2"] : [];
+    const options = [-2, -1, 0, 1, 2].flatMap(offset => {
+      const start = Number(year || 2026) + offset;
+      return terms.map(t => `${start}/${String((start + 1) % 100).padStart(2, "0")}-${t}`);
+    });
+    return options.includes(activePlanningSemester) ? options : [activePlanningSemester, ...options];
+  })();
   const profileDirty =
     !!state &&
     JSON.stringify(profileInputs(profile)) !==
@@ -1201,19 +1211,21 @@ export default function App() {
   }
   const timetableDirty =
     !!state &&
-    canonicalTimetable(sessions, state.semester) !==
-      canonicalTimetable(state.timetable, state.semester);
+    (semester !== activePlanningSemester ||
+      canonicalTimetable(sessions) !== canonicalTimetable(savedTimetable));
+  // An older timetable still under another term can be saved for this one as it is.
+  const canSaveTimetable = timetableDirty ||
+    (!!state && savedTimetable.length > 0 && state.semester !== activePlanningSemester);
   const selectionsDirty =
     !!state &&
     JSON.stringify([...selected].sort()) !==
     JSON.stringify(Object.keys(state.activities).sort());
   const entryDirty =
     sessionFormOpen &&
-    JSON.stringify(canonicalSession(entry, semester)) !==
+    JSON.stringify(canonicalSession(entry)) !==
     JSON.stringify(
       canonicalSession(
         editingSession === null ? blankSession() : sessions[editingSession],
-        semester,
       ),
     );
   const dirty = profileDirty || timetableDirty || selectionsDirty || entryDirty || Object.values(learningDirty).some(Boolean);
@@ -1366,14 +1378,13 @@ export default function App() {
       setSessionError("End time must be later than start time.");
       return;
     }
-    const value = { ...entry, course: entry.course.trim(), group: entry.group.trim(), semester: timetableEditingSemester };
+    const value = { ...entry, course: entry.course.trim(), group: entry.group.trim() };
     if (!value.course) {
       setSessionError("Enter a course code or name.");
       return;
     }
     if (sessions.some((session, index) =>
-      index !== editingSession && (session.semester || state?.semester || semester) === timetableEditingSemester &&
-      slotsOverlap(session, value)
+      index !== editingSession && slotsOverlap(session, value)
     )) {
       setSessionError("This time overlaps an existing session. Choose a free time.");
       return;
@@ -1448,8 +1459,7 @@ export default function App() {
   ).length;
   const entryDuration = durationHours(entry.start, entry.end);
   const entryClassOverlaps = entry.start && entry.end && entry.end > entry.start
-    ? sessions.filter((s, idx) => idx !== editingSession &&
-        (s.semester || state?.semester || semester) === timetableEditingSemester && slotsOverlap(s, entry))
+    ? sessions.filter((s, idx) => idx !== editingSession && slotsOverlap(s, entry))
     : [];
   function renderSessionEditor() {
     if (!state || !catalog || !sessionFormOpen) return null;
@@ -1635,29 +1645,20 @@ export default function App() {
       </section>
     );
   }
-  // Each class keeps its own semester, so editing an earlier timetable does not
-  // move the student back to it. Pass a semester only to change the academic year.
-  function saveTimetable(current = activePlanningSemester) {
-    if (!state) return;
-    void action("/api/timetable", "PUT", { semester: current,
-      timetable: sessions.map(row => ({ ...row, semester: row.semester || state.semester })) });
+  function saveTimetable() {
+    void action("/api/timetable", "PUT", { semester, timetable: sessions });
   }
-  // Clears the semester on screen and keeps classes saved for other semesters.
   function requestTimetableReset() {
     const originEpoch = identityEpoch.current;
     if (!state || busy || timetableResetting || activeAction.current?.epoch === originEpoch || !canResetTimetable) return;
-    const savedSemester = state.semester;
-    const kept = state.timetable
-      .map(row => ({ ...row, semester: row.semester || savedSemester }))
-      .filter(row => row.semester !== semester);
     openConfirmation({
       title: "Reset timetable?",
-      message: `This permanently removes every class and study time in ${semester}, and any unsaved timetable changes. Other semesters, your academic records and your learning progress stay the same.`,
+      message: "This permanently removes every class and study time, and any unsaved timetable changes. Your academic records and learning progress stay the same.",
       confirmLabel: "Reset timetable",
       destructive: true,
       run: () => {
         if (originEpoch !== identityEpoch.current) return;
-        void action("/api/timetable", "PUT", { semester: savedSemester, timetable: kept }, undefined, {
+        void action("/api/timetable", "PUT", { semester: activePlanningSemester, timetable: [] }, undefined, {
           pendingLabel: "Resetting timetable…",
           successMessage: "Timetable reset successfully.",
           onStart: () => setTimetableResetting(true),
@@ -1676,8 +1677,7 @@ export default function App() {
   }
   function renderSchedulePanel() {
     const planning = tab === tabs[4];
-    const scheduleSessions = visibleScheduleSessions;
-    const scheduleHours = scheduleSessions.reduce((sum, session) => sum + durationHours(session.start, session.end), 0);
+    const scheduleHours = sessions.reduce((sum, session) => sum + durationHours(session.start, session.end), 0);
     return (
       <section className="panel sketch-host timetable-schedule-panel">
         <BackgroundSketch
@@ -1687,17 +1687,19 @@ export default function App() {
         <div className="panel-heading">
           <h2>{planning ? "Your week" : "Weekly schedule"}</h2>
           <span className="badge">
-            {scheduleSessions.length} {scheduleSessions.length === 1 ? "session" : "sessions"} · {scheduleHours.toFixed(1)} h / wk
+            {sessions.length} {sessions.length === 1 ? "session" : "sessions"} · {scheduleHours.toFixed(1)} h / wk
           </span>
         </div>
         <div className="timetable-toolbar">
           <div className="timetable-semester-controls">
             {planning ? (
-              <span className="inline-label">Semester <strong>{activePlanningSemester}</strong></span>
+              <span className="inline-label">Semester <strong>{semester}</strong></span>
             ) : (
               <label className="inline-label">
                 Semester
-                <input value={semester} maxLength={30} disabled={timetableResetting} onChange={(e) => setSemester(e.target.value)} />
+                <select aria-label="Semester" value={semester} disabled={timetableResetting} onChange={(e) => setSemester(e.target.value)}>
+                  {semesterOptions.map(option => <option key={option}>{option}</option>)}
+                </select>
               </label>
             )}
             {timetableView === "week" && <div ref={setGridToolbarTarget} className="timetable-grid-toolbar-target" />}
@@ -1712,40 +1714,26 @@ export default function App() {
             </button>
           </div>
         </div>
-        {!planning && semester !== activePlanningSemester && (
-          <p className="panel-note" role="status">
-            You are viewing {semester || "an unnamed semester"}. Your current semester is {activePlanningSemester}.{" "}
-            <button type="button" className="button button-quiet" disabled={timetableResetting} onClick={() => setSemester(activePlanningSemester)}>
-              Switch to {activePlanningSemester}
-            </button>
-            {/^\d{4}\/\d{2}-[12]$/.test(semester) && semester.slice(0, 7) !== activePlanningSemester.slice(0, 7) && (
-              <button type="button" className="button button-quiet" disabled={busy} onClick={() => saveTimetable(semester)}>
-                Set {semester.slice(0, 7)} as my academic year
-              </button>
-            )}
-          </p>
-        )}
         {timetableView === "week" ? (
           <TimetableGrid
-            sessions={scheduleSessions}
+            sessions={sessions}
             toolbarTarget={gridToolbarTarget}
             courseColors={courseColors}
             resetVersion={timetableResetVersion}
             disabled={timetableResetting}
             preserveSelection={Boolean(confirmation) || timetableResetting}
-            onEdit={(index, anchor) => openSession(sessions.indexOf(scheduleSessions[index]), anchor)}
+            onEdit={(index, anchor) => openSession(index, anchor)}
             onSelect={(range, anchor) => {
               openSession(null, anchor);
               setEntry(current => ({ ...current, ...range }));
             }}
           />
-        ) : !scheduleSessions.length ? (
+        ) : !sessions.length ? (
           <p>{planning ? "Select Week to plan your study time, or click Add time above." : "Select Week to plan your first class on the grid, or click Add class above."}</p>
         ) : (
           <ul className="session-list">
-            {scheduleSessions.map((s, i) => {
-              const sessionIndex = sessions.indexOf(s);
-              return <li key={sessionIndex}>
+            {sessions.map((s, i) => (
+              <li key={i}>
                 <div
                   className="session-day"
                   data-color={courseColors[normalizeCourseName(s.course)] || "purple"}
@@ -1765,7 +1753,7 @@ export default function App() {
                     className="button button-quiet"
                     aria-label={`Edit session ${i + 1}`}
                     disabled={timetableResetting}
-                    onClick={event => openSession(sessionIndex, event.currentTarget.getBoundingClientRect())}
+                    onClick={event => openSession(i, event.currentTarget.getBoundingClientRect())}
                   >
                     Edit
                   </button>
@@ -1774,20 +1762,20 @@ export default function App() {
                     className="button button-quiet"
                     aria-label={`Remove session ${i + 1}`}
                     disabled={timetableResetting}
-                    onClick={() => setSessions(sessions.filter((_, j) => j !== sessionIndex))}
+                    onClick={() => setSessions(sessions.filter((_, j) => j !== i))}
                   >
                     Remove
                   </button>
                 </div>
-              </li>;
-            })}
+              </li>
+            ))}
           </ul>
         )}
       </section>
     );
   }
   // Warn before leaving a career that has saved work; the API stores it in history.
-  function confirmCareerSwitch(nextId: string, to: string, run: (keepInProgress: boolean) => void) {
+  function confirmCareerSwitch(nextId: string, to: string, run: (keepInProgress: boolean) => void, keepsTimetable = true) {
     if (!state || !catalog || !effectiveCareerId || nextId === effectiveCareerId) return run(true);
     const registered = new Set(activeAcademicRecordIds);
     const unfinished = Object.entries(state.activities)
@@ -1801,6 +1789,7 @@ export default function App() {
       completed: completedCount,
       score,
       unstarted: unfinished.filter(([, status]) => status === "Pending").length,
+      keepsTimetable,
       inProgress: unfinished.filter(([, status]) => status === "In Progress").map(([id]) => item(id)?.name || id),
       returning: state.careerHistory?.find(row => row.careerId === nextId)?.activities.length || 0,
       run,
@@ -1885,7 +1874,7 @@ export default function App() {
         const key = external ? item.name : item.id;
         return {
           id: item.id, key, name: item.name, kind: courseKind(item.id), external,
-          hoursThisWeek: visibleScheduleSessions.filter(row => normalizeCourseName(row.course) === normalizeCourseName(key))
+          hoursThisWeek: sessions.filter(row => normalizeCourseName(row.course) === normalizeCourseName(key))
             .reduce((sum, row) => sum + durationHours(row.start, row.end), 0),
         };
       });
@@ -1902,7 +1891,7 @@ export default function App() {
         creditWarning={limit && credits > limit
           ? `Your planned workload exceeds Laluan.ai’s suggested semester limit of ${limit} credits by ${credits - limit}.`
           : null}
-        dirty={timetableDirty}
+        dirty={canSaveTimetable}
         onSave={() => saveTimetable()}
         schedule={<>{renderSessionEditor()}{renderSchedulePanel()}</>}
       />
@@ -1942,7 +1931,7 @@ export default function App() {
             <button
               type="button"
               className="button button-primary"
-              disabled={busy || timetableResetting || !timetableDirty}
+              disabled={busy || timetableResetting || !canSaveTimetable}
               onClick={() => saveTimetable()}
             >
               Save timetable
@@ -1957,9 +1946,8 @@ export default function App() {
             year={profile.year}
             semesterTerm={activeSemesterTerm}
             programme={programme?.name || profile.programme}
-            sessions={visibleScheduleSessions}
-            saved={state.timetable.map(row => ({ ...row, semester: row.semester || state.semester }))}
-            semester={semester}
+            sessions={sessions}
+            saved={savedTimetable}
           />
           <div className="timetable-split">
             {renderSchedulePanel()}
@@ -2821,7 +2809,11 @@ export default function App() {
                 id="academic-profile"
                 onSubmit={(e) => {
                   e.preventDefault();
-                  if (timetableDirty || entryDirty) {
+                  const nextSemester = semesterAfterProfile(state.semester, state.profile, profile);
+                  // Changing semester clears the timetable, so its edits need no saving.
+                  const startsSemester = nextSemester !== activePlanningSemester;
+                  const clearsTimetable = startsSemester && (canResetTimetable || entryDirty);
+                  if (!startsSemester && (timetableDirty || entryDirty)) {
                     setFailed(true);
                     setMessage("Save your timetable changes before saving your academic profile.");
                     document.getElementById("semester-timetable")?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -2840,11 +2832,20 @@ export default function App() {
                   }
                   setGradeValidationAttempted(false);
                   const sameGoal = normalizeCareerTitle(profile.careerTitle) === normalizeCareerTitle(state.profile.careerTitle);
-                  confirmCareerSwitch(
+                  const save = () => confirmCareerSwitch(
                     profile.careerId || (sameGoal && state.profile.comparisonCareerId) || "",
                     profile.careerTitle?.trim() || "no career goal",
                     keepInProgress => void action("/api/profile", "PUT", { profile, keepInProgress }),
+                    !clearsTimetable,
                   );
+                  if (!clearsTimetable) return save();
+                  openConfirmation({
+                    title: `Start ${nextSemester}?`,
+                    message: `This permanently removes your ${activePlanningSemester} timetable, including study time and unsaved changes, so you can plan ${nextSemester}. Your academic records and learning progress stay the same.`,
+                    confirmLabel: "Change semester",
+                    destructive: true,
+                    run: save,
+                  });
                 }}
               >
                 {state.catalogueChanged && (

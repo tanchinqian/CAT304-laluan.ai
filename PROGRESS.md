@@ -1,5 +1,19 @@
 # Project progress
 
+## Timetable holds only the current semester
+
+Tan Chin Qian / `claude/compact-coursework`. A workspace keeps one timetable. Saving a
+new semester in Academic Profile warns first, then starts it empty. Reset timetable
+clears everything, as in PR 18. This replaces the per-semester behaviour in the entry
+below. The Semester box is now a menu that changes only the academic year; the profile
+sets the term. `PUT /api/timetable` stores every row under the top-level semester
+(see `docs/CONTRACTS.md`). Classes left from another semester by earlier versions of
+this branch are not shown, and the next timetable save removes them.
+
+Checks: `npm test` 80 passed, 1 skipped; web build passed; catalogue tests 4 passed;
+`verify-current-planning.cjs` 18/18 at 2000px, 1365px and 390px (mocked NLP).
+Firebase, PostgreSQL and Gemini were not used.
+
 ## PR 18 merged into the redesign branch
 
 Tan Chin Qian / `claude/compact-coursework`. Brings in the eight later commits of

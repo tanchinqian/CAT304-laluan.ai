@@ -105,11 +105,22 @@ test("completed learning survives removal, but reversing a completion clears it"
     records: [{ courseId: completed, result: "passed", grade: "A", semester: null }] });
   assert.deepEqual(s.plan.map(row => row.id), ["DEMO202"]);
   assert.equal(s.planNeedsUpdate, true);
-  // The timetable follows the semester being studied; saved classes keep theirs.
+  // Saving the same semester keeps the timetable; a new semester starts empty.
+  await send("PUT", "/api/profile", { profile: { ...s.profile, currentSemester: "1" } });
+  assert.equal(s.timetable.length, 1);
   const first = s.semester;
   await send("PUT", "/api/profile", { profile: { ...s.profile, year: "2", currentSemester: "2" } });
   assert.equal(s.semester, first.replace(/1$/, "2"));
-  assert.equal(s.timetable[0].semester, first);
+  assert.deepEqual(s.timetable, []);
+  // A timetable saved under another term before this rule survives ordinary saves.
+  await store.update(uid, s.revision, async draft => {
+    draft.semester = first;
+    draft.timetable = [{ course: "DEMO101", group: "A", day: "Monday", start: "09:00", end: "10:00", semester: first }];
+  });
+  s = await store.read(uid);
+  await send("PUT", "/api/profile", { profile: s.profile });
+  assert.equal(s.semester, first);
+  assert.equal(s.timetable.length, 1);
   await send("POST", "/api/profile/reset", {});
   assert.equal(s.careerHistory, undefined);
   assert.equal(s.learningHistory, undefined);

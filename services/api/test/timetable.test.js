@@ -31,7 +31,7 @@ test("class and study slots overlap symmetrically and ignore incomplete days", (
   assert.equal(slotsOverlap({ ...slot, day: "" }, { ...slot, day: "" }), false);
 });
 
-test("timetable checks overlaps within each semester, allowing boundaries and different days", () => {
+test("timetable belongs to one semester and rejects overlaps, allowing boundaries and different days", () => {
   const row = { course: "CCA101", group: "A", day: "Monday", start: "08:00", end: "08:50" };
   for (const other of [
     row,
@@ -40,15 +40,7 @@ test("timetable checks overlaps within each semester, allowing boundaries and di
   ]) assert.throws(() => validateTimetable([row, other], "2026/27-1"), /overlap/);
   assert.equal(validateTimetable([row, { ...row, start: "08:50", end: "09:50" }], "2026/27-1").length, 2);
   assert.equal(validateTimetable([row, { ...row, day: "Tuesday" }], "2026/27-1").length, 2);
-  const nextSemester = validateTimetable([
-    { ...row, semester: "2026/27-1" },
-    { ...row, course: "CCA201", semester: "2026/27-2" },
-  ], "2026/27-1");
-  assert.deepEqual(nextSemester.map(session => session.semester), ["2026/27-1", "2026/27-2"]);
-  assert.throws(() => validateTimetable([
-    { ...row, semester: "2026/27-2" },
-    { ...row, course: "CCA201", semester: "2026/27-2" },
-  ], "2026/27-1"), /overlap/);
+  assert.equal(validateTimetable([{ ...row, semester: "2026/27-1" }], "2026/27-2")[0].semester, "2026/27-2");
 });
 
 test("validateTimetable accepts an empty array and empty timetable is never clash-free", () => {

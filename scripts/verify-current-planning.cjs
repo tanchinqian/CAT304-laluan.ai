@@ -464,6 +464,14 @@ async function checkRecommendationSemester({ page, nav, session, webUrl, base })
   await editor.getByLabel('End', { exact: true }).fill('11:00');
   await editor.getByRole('button', { name: 'Add to timetable', exact: true }).click();
   await expect(page.getByText('Unsaved timetable changes', { exact: true })).toBeVisible();
+  // Changing semester warns that unsaved classes go too, so they need no saving first.
+  const warning = page.getByRole('dialog', { name: 'Start 2026/27-2?' });
+  await save.click();
+  await expect(warning).toContainText('unsaved changes');
+  await warning.getByRole('button', { name: 'Cancel' }).click();
+  // Without a semester change, unsaved classes still block the profile save.
+  const first = page.getByRole('group', {name:'Current semester of study'}).getByRole('button',{name:'Semester 1'});
+  await first.click();
   await save.click();
   await expect(page.getByText('Save your timetable changes before saving your academic profile.', { exact: true })).toBeVisible();
   assert.equal((await store.read(identity)).profile.currentSemester, '1');
@@ -473,7 +481,13 @@ async function checkRecommendationSemester({ page, nav, session, webUrl, base })
   ]);
   assert.equal(timetableSave.status(), 200, await timetableSave.text());
   await expect(page.getByText('Unsaved timetable changes', { exact: true })).toHaveCount(0);
-  const expectedTimetable = (await store.read(identity)).timetable;
+  // Cancelling the warning keeps the semester and the classes.
+  await second.click();
+  await save.click();
+  await expect(warning).toContainText('permanently removes your 2026/27-1 timetable');
+  await warning.getByRole('button', { name: 'Cancel' }).click();
+  assert.equal((await store.read(identity)).timetable.length, 2);
+  assert.equal((await store.read(identity)).profile.currentSemester, '1');
   const requests = [];
   const record = request => {
     if (request.method() === 'PUT') requests.push({ url: request.url(), body: request.postData() });
@@ -492,6 +506,7 @@ async function checkRecommendationSemester({ page, nav, session, webUrl, base })
   page.on('request', record);
   try {
     await save.click();
+    await warning.getByRole('button', { name: 'Change semester' }).click();
     await expect.poll(async () => (await store.read(identity)).profile.currentSemester, {timeout: 15000}).toBe('2');
   } catch (error) {
     console.error('Semester save requests:', JSON.stringify(requests));
@@ -502,23 +517,22 @@ async function checkRecommendationSemester({ page, nav, session, webUrl, base })
     await page.unroute('**/api/profile', reorderJsonb);
   }
   await expect(page.getByText('Unsaved timetable changes', { exact: true })).toHaveCount(0);
-  // The timetable moves to the new semester; earlier classes stay under theirs.
+  // The new semester starts with an empty timetable.
   const semesterInput = page.getByLabel('Semester', {exact:true});
   await expect(semesterInput).toHaveValue('2026/27-2');
   assert.equal((await store.read(identity)).semester, '2026/27-2');
   const schedule = page.locator('.timetable-schedule-panel');
   await expect(schedule.getByText(/^0 sessions/)).toBeVisible();
-  // Looking at an earlier semester is not an unsaved change.
-  await semesterInput.fill('2026/27-1');
-  await expect(schedule.getByText(/^2 sessions/)).toBeVisible();
-  await expect(schedule.getByText('Your current semester is 2026/27-2.')).toBeVisible();
-  await expect(page.getByText('Unsaved timetable changes', { exact: true })).toHaveCount(0);
-  await schedule.getByRole('button', { name: 'Switch to 2026/27-2' }).click();
-  await expect(semesterInput).toHaveValue('2026/27-2');
+  // Only the academic year can be corrected here; the profile sets the term.
+  assert.ok((await semesterInput.locator('option').allTextContents()).every(name => name.endsWith('-2')));
+  await semesterInput.selectOption('2027/28-2');
+  await page.getByRole('button', { name: 'Save timetable', exact: true }).click();
+  await expect.poll(async () => (await store.read(identity)).semester).toBe('2027/28-2');
+  await expect(semesterInput).toHaveValue('2027/28-2');
   await nav('Recommendations');
-  await expect(page.locator('.page-meta')).toContainText('2026/27-2');
+  await expect(page.locator('.page-meta')).toContainText('2027/28-2');
   await expect(card).not.toContainText('Timetable not checked');
-  assert.deepEqual((await store.read(identity)).timetable, expectedTimetable);
+  assert.deepEqual((await store.read(identity)).timetable, []);
 }
 
 async function checkSynthetic({ page, nav, session, webUrl }) {
@@ -797,6 +811,7 @@ async function checkPlannerSemester({ page, nav, session, webUrl }) {
   const planner = page.getByRole('region', { name: 'Plan your study week' });
   await expect(planner.locator('.timetable-semester-controls')).toContainText('2026/27-2');
   // Narrow screens open in the list view.
+  // A class left from another semester is not shown, and the next save removes it.
   await planner.getByRole('button', { name: 'Week', exact: true }).click();
   await expect(planner.locator('.planning-event').filter({ hasText: 'CCA201' })).toBeVisible();
   await expect(planner.locator('.planning-event').filter({ hasText: 'CCA202' })).toHaveCount(0);
@@ -818,7 +833,6 @@ async function checkPlannerSemester({ page, nav, session, webUrl }) {
   assert.equal(response.status(), 200, await response.text());
   const saved = (await store.read(identity)).timetable;
   assert.deepEqual(saved.map(row => [row.course, row.semester]), [
-    ['CCA202', '2026/27-1'],
     ['CCA201', '2026/27-2'],
     ['Explore fundamental relational data concepts', '2026/27-2'],
   ]);
@@ -1031,8 +1045,6 @@ async function checkTimetableReset({ page, nav, session, webUrl, base }) {
     { course: 'CCA202', group: 'L1', day: 'Monday', start: '09:00', end: '10:50', semester: '2026/27-2' },
     { course: 'CKC211', group: 'T1', day: 'Wednesday', start: '14:00', end: '15:50', semester: '2026/27-2' },
   ];
-  // Reset clears only the semester on screen, so this class must survive it.
-  const earlierClass = { course: 'CCA101', group: 'L1', day: 'Monday', start: '09:00', end: '10:50', semester: '2026/27-1' };
   try {
     // 1. Empty timetable starts with Reset button disabled.
     await page.goto(webUrl, { waitUntil: 'domcontentloaded' });
@@ -1045,7 +1057,7 @@ async function checkTimetableReset({ page, nav, session, webUrl, base }) {
     await expect(resetBtn).toBeDisabled();
 
     // Seed two classes for student A and two classes for student B.
-    await seed(identity, [...twoClasses, earlierClass]);
+    await seed(identity, twoClasses);
     await seed(otherIdentity, twoClasses);
 
     let failNextPut = false;
@@ -1129,7 +1141,7 @@ async function checkTimetableReset({ page, nav, session, webUrl, base }) {
       await expect(freeCell).toHaveClass(/selected/);
       await expect(editor).toBeVisible();
       await expect(editor.getByLabel('Class group')).toHaveValue('T9-DRAFT');
-      assert.equal((await store.read(identity)).timetable.length, 3);
+      assert.equal((await store.read(identity)).timetable.length, 2);
 
       await editor.getByRole('button', { name: 'Cancel' }).click();
       await expect(editor).toHaveCount(0);
@@ -1152,11 +1164,12 @@ async function checkTimetableReset({ page, nav, session, webUrl, base }) {
       await expect(page.getByText('Simulated reset failure.')).toBeVisible();
       await expect(editor).toBeVisible();
       await expect(editor.getByLabel('Class group')).toHaveValue('L9-DRAFT');
-      assert.equal((await store.read(identity)).timetable.length, 3);
+      assert.equal((await store.read(identity)).timetable.length, 2);
       await editor.getByRole('button', { name: 'Cancel' }).click();
     }
 
-    // 3. Reset while editing a class + delayed response locks timetable edits.
+    // 3. Reset while editing a class + unsaved academic year + delayed response locks timetable edits.
+    await semesterInput.selectOption('2027/28-2');
     await timetableSection.getByLabel('Edit session 1').click();
     await expect(editor).toBeVisible();
     await editor.getByLabel('Class group').fill('L8-UNSAVED');
@@ -1201,7 +1214,7 @@ async function checkTimetableReset({ page, nav, session, webUrl, base }) {
     await expect(timetableSection.getByText('0 sessions · 0.0 h / wk')).toBeVisible();
     await expect(resetBtn).toBeDisabled();
     const persisted = await store.read(identity);
-    assert.deepEqual(persisted.timetable, [earlierClass]);
+    assert.deepEqual(persisted.timetable, []);
     assert.equal(persisted.semester, '2026/27-2');
     assert.equal(persisted.planning.timetableConfirmed, false);
     assert.deepEqual(persisted.profile.courses, ['CCA101', 'CCA102']);
@@ -1221,7 +1234,7 @@ async function checkTimetableReset({ page, nav, session, webUrl, base }) {
     await expect(resetBtn).toBeEnabled();
     await saveBtn.click();
     await expect(page.getByText('Timetable saved.')).toBeVisible();
-    assert.equal((await store.read(identity)).timetable.length, 2);
+    assert.equal((await store.read(identity)).timetable.length, 1);
 
     // 6. Account change during pending confirmation dismisses dialog and loads other student cleanly.
     await openReset();
@@ -1232,7 +1245,7 @@ async function checkTimetableReset({ page, nav, session, webUrl, base }) {
     }, otherSession);
     await expect(dialog).toHaveCount(0);
     await expect(timetableSection.getByText('2 sessions ·')).toBeVisible();
-    assert.equal((await store.read(identity)).timetable.length, 2);
+    assert.equal((await store.read(identity)).timetable.length, 1);
 
     // 7. Account change during pending delayed reset does not block or overwrite the next student.
     let releaseOtherPut;
@@ -1260,7 +1273,7 @@ async function checkTimetableReset({ page, nav, session, webUrl, base }) {
     releaseOtherPut();
     await page.waitForTimeout(200);
     await expect(timetableSection.getByText('1 session ·')).toBeVisible();
-    assert.equal((await store.read(identity)).timetable.length, 2);
+    assert.equal((await store.read(identity)).timetable.length, 1);
 
     // 8. Pending class editor draft for Student A must not leak into Student B on account switch.
     await seed(otherIdentity, twoClasses);
@@ -1360,7 +1373,7 @@ async function main() {
         ['current-year timetable checklist', checkChecklist],
         ['timetable colours, conflicts and saved classes', checkTimetableSlots],
         ['profile checklist covers eight terms and preserves classes', checkChecklistTerms],
-        ['recommendations follow profile semester without moving saved classes', checkRecommendationSemester],
+        ['a new semester warns, then starts an empty timetable', checkRecommendationSemester],
         ['default synthetic courses and saved work', checkSynthetic],
         ['elective results and completion counts', checkElectiveResults],
         ['required core results and current status', checkRequiredCore],
