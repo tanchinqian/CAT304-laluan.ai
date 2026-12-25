@@ -2115,18 +2115,11 @@ blockquote {
   flex: 1;
 }
 
-.plan-toolbar,
 .timetable-toolbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-}
-
-.plan-toolbar p {
-  margin: 4px 0 0;
-  font-size: 13px;
-  color: var(--muted);
 }
 
 .plan-activity-heading {
@@ -3709,13 +3702,11 @@ select {
     max-width: 176px;
   }
 
-  .plan-toolbar,
   .timetable-toolbar {
     flex-wrap: wrap;
     gap: 12px;
   }
 
-  .plan-toolbar>.actions,
   .timetable-toolbar>.actions {
     width: 100%;
     justify-content: space-between;

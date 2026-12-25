@@ -49,6 +49,10 @@ attempts log a reason. Saved choices that Gemini omits
 are now appended to its plan (seen live by the user as repeated "omitted a selected
 eligible activity" failures). The fix is tested with a mocked response only.
 
+The Learning Plan status panel (status badge, model and date, activity counts,
+"Preview without AI") is removed. An out-of-date warning and "Add learning" remain.
+`verify-learning-planning.cjs` and `validate-browser.cjs` still look for the old panel.
+
 ## Person D — Overview completed-course split & overall UI polish (Tasks 6 & 10)
 
 Chong Han Zheng / `fix/overview-and-ui` (branched from `codex/macos-selection-ci`
