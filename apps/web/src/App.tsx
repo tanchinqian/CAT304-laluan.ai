@@ -426,6 +426,7 @@ export default function App() {
   const [activityFilter, setActivityFilter] = useState("active");
   const [reviewCourseId, setReviewCourseId] = useState("");
   const [selectedComparisonName, setSelectedComparisonName] = useState("");
+  const [evidenceView, setEvidenceView] = useState<"outcomes" | "matching">("outcomes");
   const [activeRecId, setActiveRecId] = useState("");
   const heading = useRef<HTMLHeadingElement>(null);
   const picker = useRef<HTMLDetailsElement>(null);
@@ -3503,13 +3504,13 @@ export default function App() {
                   : c.semanticSimilarity === null
                     ? "Not assessed"
                     : "Below threshold";
-              const courseMatchingPanel = (
+              const courseEvidencePanel = (
                 <section className="panel analysis-matching-card">
                   <details className="analysis-matching-disclosure">
                     <summary className="analysis-matching-summary">
                       <div className="analysis-matching-summary-copy">
-                        <h2>Course matching details</h2>
-                        <span className="muted">Inspect phrase and semantic matching by course</span>
+                        <h2>Course evidence</h2>
+                        <span className="muted">Learning outcomes and skill matching for each course</span>
                       </div>
                       <span className="badge">
                         {reviewCourses.length}{" "}
@@ -3517,28 +3518,123 @@ export default function App() {
                       </span>
                     </summary>
                     <div className="analysis-matching-body">
-                      {reviewCourses.length ? (
+                      {reviewCourse ? (
                         <>
-                          <div className="analysis-matching-toolbar">
-                            <label className="analysis-matching-picker">
-                              Course matching breakdown
-                              <select
-                                value={reviewCourse?.id || ""}
-                                onChange={(e) => {
-                                  setReviewCourseId(e.target.value);
-                                  setSelectedComparisonName("");
-                                }}
-                              >
-                                {reviewCourses.map(course => <option key={course.id} value={course.id}>{reviewCourseLabel(course)}</option>)}
-                              </select>
-                            </label>
-                            {comparisons.length > 0 && (
-                              <span className="badge">
-                                {matchedComparisonCount} of {comparisons.length} matched
-                              </span>
-                            )}
+                          <label className="analysis-matching-picker">
+                            Course to review
+                            <select
+                              value={reviewCourse.id}
+                              onChange={(event) => {
+                                setReviewCourseId(event.target.value);
+                                setSelectedComparisonName("");
+                              }}
+                            >
+                              {reviewCourses.map((course) => (
+                                <option key={course.id} value={course.id}>
+                                  {reviewCourseLabel(course)}
+                                </option>
+                              ))}
+                            </select>
+                          </label>
+                          <div className="underline-tabs" role="tablist" aria-label="Course evidence view">
+                            <button
+                              type="button"
+                              role="tab"
+                              aria-selected={evidenceView === "outcomes"}
+                              className={evidenceView === "outcomes" ? "underline-tab active" : "underline-tab"}
+                              onClick={() => setEvidenceView("outcomes")}
+                            >
+                              Learning outcomes{" "}
+                              <span className="underline-tab-count">{reviewCourse.outcomes?.length || 0}</span>
+                            </button>
+                            <button
+                              type="button"
+                              role="tab"
+                              aria-selected={evidenceView === "matching"}
+                              className={evidenceView === "matching" ? "underline-tab active" : "underline-tab"}
+                              onClick={() => setEvidenceView("matching")}
+                            >
+                              Skill matching{" "}
+                              {comparisons.length > 0 && (
+                                <span className="underline-tab-count">
+                                  {matchedComparisonCount} of {comparisons.length}
+                                </span>
+                              )}
+                            </button>
                           </div>
-                          {comparisons.length > 0 && activeComparison ? (
+                          {evidenceView === "outcomes" ? (
+                            <div
+                              className="outcome-content"
+                              key={reviewCourse.id}
+                              tabIndex={0}
+                              role="region"
+                              aria-label={`Course outcomes for ${reviewCourse.id}`}
+                            >
+                              <div className="outcome-head">
+                                <div className="outcome-title-row">
+                                  <span className="code-chip">{reviewCourse.id}</span>
+                                  <h3>{reviewCourse.name}</h3>
+                                  {ongoingCourseIds.has(reviewCourse.id) && (
+                                    <span className="badge">In progress</span>
+                                  )}
+                                </div>
+                                <p className="source">Source: {reviewCourse.source}</p>
+                              </div>
+                              <div className="outcome-grid">
+                                <div className="outcome-col">
+                                  <h4>Learning outcomes</h4>
+                                  {reviewCourse.outcomes?.length ? (
+                                    <ol className="outcome-list">
+                                      {reviewCourse.outcomes.map((outcome, index) => (
+                                        <li key={index}>
+                                          <span className="outcome-clo-tag" aria-hidden="true">CLO {index + 1}</span>
+                                          <span>{outcome}</span>
+                                        </li>
+                                      ))}
+                                    </ol>
+                                  ) : (
+                                    <p className="muted">
+                                      No learning outcomes have been recorded for this course.
+                                    </p>
+                                  )}
+                                </div>
+                                <div className="outcome-col outcome-col--meta">
+                                  <h4>Course description</h4>
+                                  <p className="outcome-description">
+                                    {reviewCourse.description || "No course description recorded."}
+                                  </p>
+                                  <dl className="metadata outcome-meta-cards">
+                                    <div>
+                                      <dt>Matched career skills (automatic)</dt>
+                                      <dd>
+                                        {!planMatches ? (
+                                          "Run Analysis to see matches"
+                                        ) : planMatches[reviewCourse.id]?.length ? (
+                                          <div className="skill-tags">
+                                            {planMatches[reviewCourse.id].map((match) => (
+                                              <span key={match.skillId}>{skill(match.skillId)}</span>
+                                            ))}
+                                          </div>
+                                        ) : (
+                                          "No career skills matched"
+                                        )}
+                                      </dd>
+                                    </div>
+                                    {reviewCourse.prerequisiteStatus !== "Not transcribed" && (
+                                      <div>
+                                        <dt>Prerequisites</dt>
+                                        <dd>
+                                          {reviewCourse.prerequisites
+                                            .map((id) => item(id)?.name || id)
+                                            .join(", ") || "None listed"}
+                                        </dd>
+                                      </div>
+                                    )}
+                                  </dl>
+                                </div>
+                              </div>
+                            </div>
+                          ) : comparisons.length > 0 && activeComparison ? (
                             <div className="matching-master-detail" role="region" aria-label="Skill comparisons" tabIndex={0}>
                               <div className="matching-skill-list" role="listbox" aria-label="Compared skills">
                                 {comparisons.map((comparison) => {
@@ -3609,150 +3705,15 @@ export default function App() {
                             <p className="muted">Run Analysis to load the matching breakdown.</p>
                           )}
                         </>
-                      ) : <p>Save completed or in-progress courses on Academic Profile to inspect their matches.</p>}
+                      ) : (
+                        <p>Save completed or in-progress courses on Academic Profile to see their evidence.</p>
+                      )}
                     </div>
                   </details>
                 </section>
               );
               return (
               <>
-                <section className="panel analysis-strip analysis-context-bar" aria-label="Analysis inputs">
-                  <div className="analysis-context-row">
-                    <div className="analysis-context-summary">
-                      <span className={`badge ${a ? "badge-success" : ""}`}>
-                        {a ? "Calculated" : "Awaiting analysis"}
-                      </span>
-                      <strong>{target}</strong>
-                      {profileLabel !== target && (
-                        <>
-                          <span className="muted" aria-hidden="true">·</span>
-                          <span className="muted">
-                            {state.profile.comparisonCareerId ? "Comparing with" : "Profile"}: {profileLabel}
-                          </span>
-                        </>
-                      )}
-                      <span className="muted" aria-hidden="true">·</span>
-                      <span className="muted">
-                        {completedCount}{" "}
-                        {completedCount === 1 ? "completed course" : "completed courses"}
-                      </span>
-                      {a && (
-                        <>
-                          <span className="muted" aria-hidden="true">·</span>
-                          <span className="muted">Updated {dateLabel(a.date, true)}</span>
-                        </>
-                      )}
-                    </div>
-                    <button
-                      type="button"
-                      className="button button-quiet"
-                      onClick={() => setTab(tabs[1])}
-                    >
-                      Edit profile <Icon name="arrow" />
-                    </button>
-                  </div>
-                  <details className="resource-details">
-                    <summary>Review saved course outcomes</summary>
-                    {reviewCourse ? (
-                      <div className="outcome-review">
-                        <div className="outcome-toolbar">
-                          <label>
-                            Course to review
-                            <select
-                              value={reviewCourse.id}
-                              onChange={(event) => {
-                                setReviewCourseId(event.target.value);
-                              }}
-                            >
-                              {reviewCourses.map((course) => (
-                                <option key={course.id} value={course.id}>
-                                  {reviewCourseLabel(course)}
-                                </option>
-                              ))}
-                            </select>
-                          </label>
-                          <span className="badge">
-                            {reviewCourses.length} saved{" "}
-                            {reviewCourses.length === 1 ? "course" : "courses"}
-                          </span>
-                        </div>
-                        <div
-                          className="outcome-content"
-                          key={reviewCourse.id}
-                          tabIndex={0}
-                          role="region"
-                          aria-label={`Course outcomes for ${reviewCourse.id}`}
-                        >
-                          <div className="outcome-head">
-                            <div className="outcome-title-row">
-                              <span className="code-chip">{reviewCourse.id}</span>
-                              <h3>{reviewCourse.name}</h3>
-                              {ongoingCourseIds.has(reviewCourse.id) && (
-                                <span className="badge">In progress</span>
-                              )}
-                            </div>
-                            <p className="source">Source: {reviewCourse.source}</p>
-                          </div>
-                          <div className="outcome-grid">
-                            <div className="outcome-col">
-                              <h4>Learning outcomes</h4>
-                              {reviewCourse.outcomes?.length ? (
-                                <ol className="outcome-list">
-                                  {reviewCourse.outcomes.map((outcome, index) => (
-                                    <li key={index}>
-                                      <span className="outcome-clo-tag" aria-hidden="true">CLO {index + 1}</span>
-                                      <span>{outcome}</span>
-                                    </li>
-                                  ))}
-                                </ol>
-                              ) : (
-                                <p className="muted">
-                                  No learning outcomes have been recorded for this course.
-                                </p>
-                              )}
-                            </div>
-                            <div className="outcome-col outcome-col--meta">
-                              <h4>Course description</h4>
-                              <p className="outcome-description">
-                                {reviewCourse.description || "No course description recorded."}
-                              </p>
-                              <dl className="metadata outcome-meta-cards">
-                                <div>
-                                  <dt>Matched career skills (automatic)</dt>
-                                  <dd>
-                                    {!planMatches ? (
-                                      "Run Analysis to see matches"
-                                    ) : planMatches[reviewCourse.id]?.length ? (
-                                      <div className="skill-tags">
-                                        {planMatches[reviewCourse.id].map((match) => (
-                                          <span key={match.skillId}>{skill(match.skillId)}</span>
-                                        ))}
-                                      </div>
-                                    ) : (
-                                      "No career skills matched"
-                                    )}
-                                  </dd>
-                                </div>
-                                {reviewCourse.prerequisiteStatus !== "Not transcribed" && (
-                                  <div>
-                                    <dt>Prerequisites</dt>
-                                    <dd>
-                                      {reviewCourse.prerequisites
-                                        .map((id) => item(id)?.name || id)
-                                        .join(", ") || "None listed"}
-                                    </dd>
-                                  </div>
-                                )}
-                              </dl>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    ) : (
-                      <p>Save completed or in-progress courses on Academic Profile.</p>
-                    )}
-                  </details>
-                </section>
                 {!a ? (
                   <>
                     <section className="panel empty-state state-card state-card--empty sketch-host">
@@ -3774,10 +3735,9 @@ export default function App() {
                         {analysisFeedback.label} <Icon name="arrow" />
                       </button>
                     </section>
-                    {courseMatchingPanel}
+                    {courseEvidencePanel}
                   </>
                 ) : (
-                  <>
                     <div className="analysis-layout">
                       <div>
                         <div className="underline-tabs" role="tablist" aria-label="Filter career skills">
@@ -3966,7 +3926,7 @@ export default function App() {
                             <strong>
                               {a.covered.length} of {a.required}
                             </strong>{" "}
-                            career skills covered
+                            career skills covered for <strong>{target}</strong>
                           </p>
                           <div className="coverage-bar" aria-hidden="true">
                             <div
@@ -3986,6 +3946,27 @@ export default function App() {
                               <strong>{a.missing.length}</strong>
                             </div>
                           </div>
+                          <div className="analysis-rail-basis">
+                            <p>
+                              {profileLabel !== target && (
+                                <span>
+                                  {state.profile.comparisonCareerId ? "Comparing with" : "Profile"}: {profileLabel}
+                                </span>
+                              )}
+                              <span>
+                                {completedCount}{" "}
+                                {completedCount === 1 ? "completed course" : "completed courses"}
+                              </span>
+                              <span>Updated {dateLabel(a.date, true)}</span>
+                            </p>
+                            <button
+                              type="button"
+                              className="button button-quiet"
+                              onClick={() => setTab(tabs[1])}
+                            >
+                              Edit profile <Icon name="arrow" />
+                            </button>
+                          </div>
                         </section>
                         <section className="panel analysis-next-steps">
                           <div className="rail-card-head">
@@ -3995,7 +3976,7 @@ export default function App() {
                             <ol className="analysis-steps">
                               <li>
                                 <span className="analysis-step-num" aria-hidden="true">1</span>
-                                <span>Review your {a.missing.length} missing {a.missing.length === 1 ? "skill" : "skills"} on the left.</span>
+                                <span>Review your {a.missing.length} missing {a.missing.length === 1 ? "skill" : "skills"}.</span>
                               </li>
                               <li>
                                 <span className="analysis-step-num" aria-hidden="true">2</span>
@@ -4023,9 +4004,8 @@ export default function App() {
                           </button>
                         </section>
                       </aside>
+                      {courseEvidencePanel}
                     </div>
-                    {courseMatchingPanel}
-                  </>
                 )}
               </>
               );

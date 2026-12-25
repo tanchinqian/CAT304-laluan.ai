@@ -58,7 +58,7 @@ function contrast(a, b) {
         .getByRole("button", { name: "Skill-Gap Analysis", exact: true })
         .click();
       await page
-        .getByText("Review saved course outcomes", { exact: true })
+        .getByRole("heading", { name: "Course evidence" })
         .click();
     }
     await openReview();
@@ -102,7 +102,7 @@ function contrast(a, b) {
       .evaluate((node) => {
         const panel = getComputedStyle(node.closest(".panel"));
         const control = getComputedStyle(
-          document.querySelector(".outcome-toolbar select"),
+          document.querySelector(".analysis-matching-picker select"),
         );
         return {
           border: panel.borderTopColor,

@@ -1,5 +1,20 @@
 # Project progress
 
+## Skill-Gap Analysis: tabs first, one course evidence panel
+
+Tan Chin Qian / `claude/compact-coursework`. The All / Missing / Covered tabs now
+sit directly under the page header, as on Recommendations. "Review saved course
+outcomes" and "Course matching details" are one collapsed "Course evidence" panel
+below the skill list, with one course picker and two views (Learning outcomes,
+Skill matching). Career name, completed-course count, last update and Edit profile
+moved from the old top strip into Coverage summary. Only `App.tsx`, `styles.css`
+and two browser scripts changed; no API, contract or storage changes.
+Checks: `npm test` 76 passed, 1 skipped; web build passed; catalogue tests 4
+passed; `verify-current-planning.cjs` 15/15 at 1365px and at 390px (mocked NLP,
+disposable files). The tab was also run with the real NLP service, including
+keyboard use. Firebase, PostgreSQL and Gemini were not used.
+`validate-outcomes.cjs` had its selectors updated but was not run.
+
 ## Learning Plan semester context and refresh errors
 
 Current requester / `claude/compact-coursework`. Fix the Learning Plan

@@ -157,7 +157,7 @@ async function checkSavedOutcomes({ page, nav, session, webUrl }) {
   const openOutcomes = async () => {
     await page.goto(webUrl, { waitUntil: 'domcontentloaded' });
     await nav('Skill-Gap Analysis');
-    await page.getByText('Review saved course outcomes', { exact: true }).click();
+    await page.getByRole('heading', { name: 'Course evidence' }).click();
   };
   await openOutcomes();
   const picker = page.getByRole('combobox', { name: 'Course to review', exact: true });
