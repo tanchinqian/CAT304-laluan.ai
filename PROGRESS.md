@@ -1,5 +1,21 @@
 # Project progress
 
+## Skill-Gap Analysis threshold label fix
+
+Tan Chin Qian / `claude/wizardly-darwin-fe28lc`. UI-only fix in
+`apps/web/src/App.tsx`: when a skill was matched by phrase, the evidence panel
+showed **Meets threshold** even if the semantic similarity was below the
+threshold (for example 51.9% against 55%). The label now compares the semantic
+score with the threshold for phrase matches. Skill coverage, scores, matching
+rules and the API are unchanged.
+
+Checks: `npm test` 80 passed, 1 skipped; `npm run build:web` passed; NLP catalogue
+tests 4 passed; `scripts/verify-current-planning.cjs` 18/18 at `1365px` and `390px`
+(36/36, mocked NLP). Checked at `1365px` with the real spaCy and MiniLM service and
+file storage: CKC112 shows 51.9% and **Below threshold**. The real-NLP check at
+`390px` did not finish. Firebase, PostgreSQL and Gemini were not used. Node
+22.24.0 was used, not the pinned version.
+
 ## Recommendations External courses filter, panel sketches, CLO styling, and evidence layout fix
 
 Person D (Hz) / `codex/hz-pr19-updates` merged into `claude/compact-coursework`.

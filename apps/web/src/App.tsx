@@ -3798,7 +3798,9 @@ export default function App() {
                                     <span className="muted">
                                       {activeComparison.semanticSimilarity === null
                                         ? "Not assessed semantically"
-                                        : activeComparison.matched
+                                        : (activeComparison.method === "phrase"
+                                            ? activeComparison.semanticSimilarity >= activeComparison.threshold
+                                            : activeComparison.matched)
                                           ? "Meets threshold"
                                           : "Below threshold"}
                                     </span>
