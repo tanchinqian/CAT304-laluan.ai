@@ -4,7 +4,7 @@
 
 The default catalogue includes ten labelled `synthetic: true` courses. They have project-authored outcomes, demo credits and prerequisite links. They do not enter official programme requirements. `creditLedger.demoEarned` and `demoPlanned` report their credits separately. Saved demo activities may contribute to NLP-based skill coverage. See [the demo catalogue guide](../data/synthetic/README.md).
 
-Workspace responses may include `planGeneration: {provider: "gemini", model: string, generatedAt: ISO-8601 timestamp}` for a validated Gemini plan. Local previews and cleared plans have no generation metadata. A failed generation retains the previous plan and its metadata.
+Workspace responses may include `planGeneration: {provider: "gemini", model: string, generatedAt: ISO-8601 timestamp}` for a validated Gemini plan. Local previews and cleared plans have no generation metadata. A failed generation retains the previous plan and its metadata. Saved eligible activities that Gemini leaves out are appended after its rows with a locally written explanation, then the whole plan is validated.
 
 ## Saved plan skill coverage
 
@@ -59,7 +59,7 @@ All mutations include **`revision`**, copied from the latest returned workspace.
 | `PUT /api/activities` | `ids:string[]`; replaces saved selection, max 100, deduplicated; retains existing selected statuses |
 | `PATCH /api/activity` | `id`, `status` from the enum below |
 | `PUT /api/goal` | `goal:{target,weekStart}` |
-| `PUT /api/timetable` | `semester`, `timetable:[{course,group,day,start,end}]`; replaces saved sessions |
+| `PUT /api/timetable` | `semester`, `timetable:[{course,group,day,start,end}]`; replaces saved sessions. A workspace holds one timetable, so every row is stored with the top-level semester. Sessions also hold self-study time added from the Learning Plan study planner (`group` defaults to `Self-study`; `course` is a course ID, or the name of an external activity) |
 | `POST /api/plan` | `mode:"local"` or `"gemini"`. Optional `savedRecommendationsOnly:true` limits generation to saved eligible recommendations and removes stale pending activities after a successful refresh. Completed and ongoing learning are retained. |
 
 Profile rules: programme is an existing programme ID, year is a string `"1"`–`"4"`, completed courses are unique catalogue IDs belonging to that programme. Completion-year tags must also be between Year 1 and the selected year of study. Career ID is a catalogue ID or `""`. Optional career title is trimmed, at most 120 characters. The single frontend picker resolves recognised titles to IDs; an unknown title does not acquire skills merely by being saved. Saving changed career, course or programme data invalidates current skill coverage. Use POST /api/analyze to recalculate it.
@@ -79,13 +79,15 @@ Important workspace fields:
 | `analysis` | `null` or `{careerId,covered:string[],missing:string[],required:number,score:number,sources,mappingVersion?,date}` |
 | `nlpMappings` | `{careerId,version,configuration,courses,comparisons}` indexed by course ID |
 | `snapshots` | Up to 200 `{date,careerId,score,covered:number,reason}` entries |
+| `careerHistory` | Optional `[{careerId,endedAt,activities:[{id,name,status}],plan,planGeneration?}]`, one row per career left. Changing the effective career (`PUT /api/profile`, `/api/career/comparison`, `/api/career/retrieve`) moves unfinished activities and the plan here; returning restores them and removes the row. Completed learning, registered courses, timetable and `snapshots` are not moved. Optional request field `keepInProgress:false` also moves in-progress activities (default keeps them) |
+| `learningHistory` | Optional `[{id,name,kind,completedAt?,removedAt?}]`, a server-kept copy of completed activities. `removedAt` marks one later removed or retired; it no longer counts towards coverage. Reversing a completion deletes its row. Profile reset clears both histories |
 | `plan` | Ordered `{id,order,explanation}` records; response enriches with `item` and `conflicts` |
 | `semester`, `timetable`, `weeklyGoal` | Scheduling data and optional goal |
 | `analysisStatus`, `planStatus` | Human-readable messages; not stable enums to use as protocol discriminators |
 
 Catalogue collections: `programmes`, `courses`, `resources`, `careers`, `skills`, with edition metadata. IDs link the records. Programme `requirements` reference `courseId`; careers reference skill IDs. Courses supply `outcomes:string[]`, description, prerequisites and offerings. Skills supply names, aliases and provenance where sourced. Resources are external activities. Inspect actual source records before changing their shape or IDs.
 
-Recommendations are derived records with `kind:"course"|"external"`, `skills`, `addressed`, `rank`, `unmet` prerequisite IDs and `conflicts`. `rank` is the fraction of current missing skills addressed (0–1). Completed activities/courses are excluded; university courses must belong to the programme. A non-empty `unmet` list and conflict flags need to remain visible; being recommended does not guarantee enrolment eligibility.
+Recommendations are derived records with `kind:"course"|"external"`, `skills`, `addressed`, `rank`, `unmet` prerequisite IDs and `conflicts`. `rank` is the fraction of current missing skills addressed (0–1). Completed activities/courses are excluded; university courses must belong to the programme. External options are limited to two per missing skill (saved choices always stay and count towards it). A non-empty `unmet` list and conflict flags need to remain visible; being recommended does not guarantee enrolment eligibility.
 
 ## NLP request, evidence and units
 
@@ -176,6 +178,7 @@ returns a question without its answer; `POST /api/quiz` accepts revision, id and
 answer index, only after completion. Bounded attempts store source/question version,
 answer, correctness and timestamp independently of credit or coverage. No pass or
 professional competence is awarded. Questions without reviewed content stay unavailable.
+The web app no longer offers these checks; the routes and saved attempts remain.
 
 Additional planning fields: `timetableConfirmed` is a student declaration that
 saved commitments are complete; it is never an institutional verification. A
@@ -256,8 +259,14 @@ transaction and stale-revision rules. After confirmation it restores the initial
 `profile.currentSemester` is an optional string, `"1"` or `"2"`. Profile saves
 preserve an existing value when an older client omits it. The timetable checklist follows the programme, year and semester selected
 in Academic Profile, including unsaved selections and graded courses.
-Changing this field does not move timetable sessions or change the timetable
-semester. Existing profiles without the field retain their timetable-based
+Saving a changed semester also moves the top-level timetable `semester` to it
+(`semesterAfterProfile` in `shared/academic-semester.mjs`). One step across a study
+year, such as Year 2 Semester 2 to Year 3 Semester 1, moves the academic year by one;
+larger changes are treated as corrections and keep the year. A changed semester empties
+`timetable` and clears `planning.timetableConfirmed`; the web client warns first. A
+timetable saved under another term before this rule stays until the student changes
+semester or saves it. Timetable saves can change only the academic year in the web
+client; the profile sets the term. Existing profiles without the field retain their timetable-based
 default until the student selects and saves a semester.
 
 Recommendations and roadmap checks use the selected profile semester within

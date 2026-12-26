@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const D = require('../services/api/src/domain');
 const P = require('../services/api/src/learning-planning');
-const { selectableElective } = require('../services/api/src/course-selection');
+const { selectableElective } = require('../shared/course-selection.mjs');
 const root = path.resolve(__dirname, '..');
 const python = process.env.AUDIT_PYTHON || path.join(root, '.venv', process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python');
 const model = process.env.AUDIT_MODEL || path.join(root, 'nlp_benchmark/models/all-MiniLM-L6-v2');

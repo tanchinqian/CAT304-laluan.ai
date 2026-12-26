@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
+import { normalizeCourseName, slotsOverlap } from "../../../shared/timetable.mjs";
 
 type Session = { day: string; start: string; end: string; course: string };
+/** Screen position of the clicked class or time, used to open the editor beside it. */
+export type AnchorRect = { left: number; right: number; top: number; bottom: number };
 type Range = { day: string; anchor: number; end: number };
-const days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
+const days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 const START_HOUR = 8;
 const DEFAULT_END_HOUR = 19;
 const MAX_END_HOUR = 24;
@@ -23,12 +26,15 @@ const bounds = (range: Range) => ({
   end: time(Math.max(range.anchor, range.end), "50"),
 });
 
-export default function TimetableGrid({ sessions, courseColors, onSelect, onEdit, toolbarTarget }: {
+export default function TimetableGrid({ sessions, courseColors, onSelect, onEdit, toolbarTarget, resetVersion = 0, disabled = false, preserveSelection = false }: {
   sessions: Session[];
   courseColors?: Record<string, string>;
   toolbarTarget: HTMLElement | null;
-  onSelect: (range: {day: string; start: string; end: string}, anchor?: {x: number; y: number}) => void;
-  onEdit: (index: number, anchor?: {x: number; y: number}) => void;
+  resetVersion?: number;
+  disabled?: boolean;
+  preserveSelection?: boolean;
+  onSelect: (range: {day: string; start: string; end: string}, anchor?: AnchorRect) => void;
+  onEdit: (index: number, anchor?: AnchorRect) => void;
 }) {
   const [selection, setSelection] = useState<Range | null>(null);
   const [error, setError] = useState("");
@@ -54,15 +60,17 @@ export default function TimetableGrid({ sessions, courseColors, onSelect, onEdit
   const committed = useRef<Range | null>(null);
   const grid = useRef<HTMLDivElement>(null);
   const anchorFor = (range: Range) => {
-    const cell = grid.current?.querySelector<HTMLElement>(`[data-day="${range.day}"][data-hour="${Math.min(range.anchor, range.end)}"]`);
-    const rect = cell?.getBoundingClientRect();
-    return rect ? {x: rect.right, y: rect.top} : undefined;
+    const cellRect = (hour: number) => grid.current
+      ?.querySelector<HTMLElement>(`[data-day="${range.day}"][data-hour="${hour}"]`)?.getBoundingClientRect();
+    const first = cellRect(Math.min(range.anchor, range.end));
+    const last = cellRect(Math.max(range.anchor, range.end));
+    return first && last && { left: first.left, top: first.top, right: last.right, bottom: last.bottom };
   };
-  const current = useRef({ sessions, onSelect });
-  current.current = { sessions, onSelect };
+  const current = useRef({ sessions, onSelect, disabled, preserveSelection });
+  current.current = { sessions, onSelect, disabled, preserveSelection };
   const overlaps = (range: Range, entries = sessions) => {
     const span = bounds(range);
-    return entries.some(s => s.day === span.day && s.start < span.end && span.start < s.end);
+    return entries.some(s => slotsOverlap(s, span));
   };
   useEffect(() => {
     const cancel = () => { drag.current = null; setSelection(committed.current); };
@@ -72,13 +80,16 @@ export default function TimetableGrid({ sessions, courseColors, onSelect, onEdit
       setSelection(null);
     };
     const outsideCell = (event: PointerEvent) => {
-      const cell = event.target instanceof Element ? event.target.closest(".planning-cell") : null;
+      if (current.current.preserveSelection || current.current.disabled) return;
+      const target = event.target instanceof Element ? event.target : null;
+      if (target?.closest("[data-timetable-reset-trigger], .confirmation-dialog")) return;
+      const cell = target?.closest(".planning-cell");
       if (!cell || !grid.current?.contains(cell)) clear();
     };
     const finish = () => {
       const range = drag.current;
       cancel();
-      if (!range) return;
+      if (!range || current.current.disabled) return;
       if (overlaps(range, current.current.sessions)) {
         setError("This selection overlaps an existing session. Choose a free time.");
       } else {
@@ -88,20 +99,33 @@ export default function TimetableGrid({ sessions, courseColors, onSelect, onEdit
         current.current.onSelect(bounds(range), anchorFor(range));
       }
     };
-    const key = (event: KeyboardEvent) => { if (event.key === "Escape") clear(); };
+    const key = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !current.current.preserveSelection && !current.current.disabled) clear();
+    };
+    const onBlur = () => {
+      if (current.current.preserveSelection || current.current.disabled) return;
+      clear();
+    };
     window.addEventListener("pointerdown", outsideCell, true);
     window.addEventListener("pointerup", finish);
     window.addEventListener("pointercancel", cancel);
     window.addEventListener("keydown", key);
-    window.addEventListener("blur", clear);
+    window.addEventListener("blur", onBlur);
     return () => {
       window.removeEventListener("pointerup", finish);
       window.removeEventListener("pointerdown", outsideCell, true);
       window.removeEventListener("pointercancel", cancel);
       window.removeEventListener("keydown", key);
-      window.removeEventListener("blur", clear);
+      window.removeEventListener("blur", onBlur);
     };
   }, []);
+  useEffect(() => {
+    if (!resetVersion) return;
+    drag.current = null;
+    committed.current = null;
+    setSelection(null);
+    setError("");
+  }, [resetVersion]);
   return (
     <>
       {toolbarTarget && createPortal(
@@ -141,15 +165,21 @@ export default function TimetableGrid({ sessions, courseColors, onSelect, onEdit
         <div ref={grid} className={`planning-grid${swapped ? " axes-swapped" : ""}`}
           style={{ "--slot-count": slotCount } as CSSProperties}
           aria-label="Weekly time planner"
+          aria-disabled={disabled || undefined}
           onPointerMove={event => {
             const rect = grid.current?.getBoundingClientRect();
-            if (!drag.current || !rect) return;
+            if (disabled || !drag.current || !rect) return;
+            // Screen pixels per layout pixel; above 1 when the app is zoomed.
+            const scale = rect.width / grid.current!.offsetWidth || 1;
+            const x = (event.clientX - rect.left) / scale;
+            const y = (event.clientY - rect.top) / scale;
+            const width = rect.width / scale;
             const dayIndex = swapped
-              ? Math.floor((event.clientY - rect.top - 42) / 65)
-              : Math.floor((event.clientX - rect.left - 66) / ((rect.width - 66) / 5));
+              ? Math.floor((y - 42) / 65)
+              : Math.floor((x - 66) / ((width - 66) / days.length));
             const hour = swapped
-              ? Math.floor((event.clientX - rect.left - 100) / ((rect.width - 100) / slotCount)) + START_HOUR
-              : Math.floor((event.clientY - rect.top - 42) / 65) + START_HOUR;
+              ? Math.floor((x - 100) / ((width - 100) / slotCount)) + START_HOUR
+              : Math.floor((y - 42) / 65) + START_HOUR;
             if (days[dayIndex] !== drag.current.day || hour < START_HOUR || hour >= effectiveEndHour) return;
             const next = { ...drag.current, end: hour };
             drag.current = next;
@@ -166,21 +196,24 @@ export default function TimetableGrid({ sessions, courseColors, onSelect, onEdit
               </div>
               {days.map(day => {
                 const range = { day, anchor: hour, end: hour };
-                const occupied = sessions.findIndex(s => s.day === day && s.start < time(hour, "50") && time(hour) < s.end);
+                const span = bounds(range);
+                const occupied = sessions.findIndex(s => slotsOverlap(s, span));
                 const highlighted = selection?.day === day && hour >= Math.min(selection.anchor, selection.end) && hour <= Math.max(selection.anchor, selection.end);
                 return (
                   <button key={day} type="button" data-day={day} data-hour={hour}
+                    disabled={disabled}
                     style={{gridColumn: swapped ? hour - 6 : days.indexOf(day) + 2, gridRow: swapped ? days.indexOf(day) + 2 : hour - 6}}
                     className={`planning-cell${highlighted ? drag.current && overlaps(selection!) ? " invalid" : " selected" : ""}`}
                     aria-label={`${day} ${time(hour)}–${time(hour, "50")}${occupied >= 0 ? ` · Edit ${sessions[occupied].course}` : " · Available"}`}
                     onPointerDown={event => {
-                      if (event.button !== 0 || occupied >= 0) return;
+                      if (disabled || event.button !== 0 || occupied >= 0) return;
                       event.preventDefault();
                       drag.current = range;
                       setSelection(range);
                       setError("");
                     }}
                     onClick={event => {
+                      if (disabled) return;
                       if (occupied >= 0) onEdit(occupied, anchorFor(range));
                       else if (event.detail === 0) {
                         committed.current = range;
@@ -200,17 +233,15 @@ export default function TimetableGrid({ sessions, courseColors, onSelect, onEdit
               const start = Math.max(START_HOUR * 60, toMinutes(session.start));
               const rawEnd = toMinutes(session.end);
               const end = Math.min(maxMinutes, rawEnd % 60 === 50 ? rawEnd + 10 : rawEnd);
-              const colorKey = session.course.normalize("NFKC").trim().replace(/\s+/g, " ").toLowerCase();
+              const colorKey = normalizeCourseName(session.course);
               const color = courseColors?.[colorKey] || "purple";
               return <button type="button" className="planning-event" data-color={color} key={index}
+                disabled={disabled}
                 aria-label={`Edit session ${index + 1}`}
                 style={swapped
                   ? {left: `${(start - START_HOUR * 60) / totalMinutes * 100}%`, width: `${(end - start) / totalMinutes * 100}%`, top: day * 65, height: 65}
-                  : {left: `${day * 20}%`, width: "20%", top: (start - START_HOUR * 60) / 60 * 65, height: Math.max(25, (end - start) / 60 * 65)}}
-                onClick={event => {
-                  const rect = event.currentTarget.getBoundingClientRect();
-                  onEdit(index, {x: rect.right, y: rect.top});
-                }}>
+                  : {left: `${day * 100 / days.length}%`, width: `${100 / days.length}%`, top: (start - START_HOUR * 60) / 60 * 65, height: Math.max(25, (end - start) / 60 * 65)}}
+                onClick={event => onEdit(index, event.currentTarget.getBoundingClientRect())}>
                 <strong>{session.course}</strong><span>{session.start}–{session.end}</span>
               </button>;
             })}

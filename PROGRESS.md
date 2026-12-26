@@ -1,5 +1,505 @@
 # Project progress
 
+## Recommendations External courses filter, panel sketches, CLO styling, and evidence layout fix
+
+Person D (Hz) / `codex/hz-pr19-updates` merged into `claude/compact-coursework`.
+Frontend-only UI updates across `apps/web/src/App.tsx`, `apps/web/src/LearningHistory.tsx`,
+`apps/web/src/StudyPlanner.tsx`, `apps/web/src/TimetableCourseChecklist.tsx`, and
+`apps/web/src/styles.css` (no API, schema, catalogue, or backend logic changes):
+
+- Added an **External courses** category tab with live count (`x.kind === "external"`)
+  to Recommendations between **USM courses** and **Selected**.
+- Added background sketches from `BackgroundSketches.tsx` across remaining workspace
+  panels (distinct header sketch per tab, Overview Next step & History, Academic Profile
+  Degree & goal, Completed coursework, and Current year checklist, Skill-Gap Analysis
+  cards & Course evidence, Recommendations empty states, Coverage preview & list panel,
+  and Learning Plan StudyPlanner). Updated `.sketch-host` and added `.sketch-host--clip` /
+  `.bg-sketch-clip` using `isolation: isolate` and `z-index: -1` so dropdowns and
+  timetable popovers never clip or get trapped under sibling cards.
+- Standardised **Course learning outcomes** in Learning Plan → USM courses and electives
+  to use `.outcome-list` and `CLO N` tags matching Skill-Gap Analysis and Recommendations,
+  and removed a duplicate `.course-outcomes` CSS block.
+- Fixed Skill-Gap Analysis **View evidence** layout stretching by switching
+  `.skill-board-list` to `align-items: start` + `grid-auto-flow: dense`, spanning open
+  evidence cards full width with a 2-column `.skill-evidence-list` grid on desktop, and
+  aligning `.analysis-rail` to `start` while skill evidence is open.
+
+Checks: `npm test` 80 passed, 1 skipped; `npm run build:web` passed; NLP catalogue tests
+4 passed; `BROWSER_CHANNEL=chrome node scripts/verify-current-planning.cjs` 18/18 passed
+at `1365px` and `390px` (36/36 total, 0 overflow; mocked NLP). Live Firebase, PostgreSQL,
+and Gemini were not used.
+
+## Coursework grade badge cleanup
+
+Current requester (Lau) / `claude/compact-coursework`. UI-only update in
+`apps/web/src/App.tsx` and `apps/web/src/styles.css`: removed the `"Unconfirmed"`
+and `"Unconfirmed result"` text badges for grades `C-`, `D+`, `D`, and `D-` while
+retaining the light yellow grade pill styling (`--warning-bg` / `--warning-border`
+/ `--warning-ink`), ensured only grade `F` displays a red `"Retake required"`
+badge (compulsory courses keep `Core · Retake required` / `Specialisation ·
+Retake required`, elective `F` displays `Retake required`), and preserved
+`"In progress"` and `"Not recorded"` statuses. Credit calculations, prerequisite
+eligibility, recommendation logic, and backend grading rules are unchanged.
+Extended `scripts/verify-current-planning.cjs` (`checkChecklistTerms`) to assert
+`C-`, `D+`, `D`, and `D-` show no `"Unconfirmed"` or `"Retake required"` badges
+in both edit and read-only views.
+
+Verified on Node `22.12.0` (pinned `24.23.0` not installed on this host):
+- `npm.cmd run build:web`: **passed** (`tsc --noEmit && vite build`, 0 errors).
+- `npm.cmd test`: **79 passed, 1 skipped, 1 failed** (including
+  `academic-grades.test.js` passing; 1 optional HTTP skip; `plan-preview.test.js`
+  requires Node 24's default type-stripping).
+- `BROWSER_CHANNEL=chrome node scripts/verify-current-planning.cjs`: **36/36
+  passed** across `1365px` and `390px` (0 page errors, 0 horizontal overflow)
+  using mocked NLP and disposable `.local-data` files without live Firebase,
+  PostgreSQL, or Gemini.
+- `git diff --check`: **passed**.
+
+## Timetable holds only the current semester
+
+Tan Chin Qian / `claude/compact-coursework`. A workspace keeps one timetable. Saving a
+new semester in Academic Profile warns first, then starts it empty. Reset timetable
+clears everything, as in PR 18. This replaces the per-semester behaviour in the entry
+below. The Semester box is now a menu that changes only the academic year; the profile
+sets the term. `PUT /api/timetable` stores every row under the top-level semester
+(see `docs/CONTRACTS.md`). Classes left from another semester by earlier versions of
+this branch are not shown, and the next timetable save removes them.
+
+Checks: `npm test` 80 passed, 1 skipped; web build passed; catalogue tests 4 passed;
+`verify-current-planning.cjs` 18/18 at 2000px, 1365px and 390px (mocked NLP).
+Firebase, PostgreSQL and Gemini were not used.
+
+## PR 18 merged into the redesign branch
+
+Tan Chin Qian / `claude/compact-coursework`. Brings in the eight later commits of
+`codex/macos-selection-ci` (up to `250ecfa`). Nine files conflicted. The redesigned
+pages and semester-aware checks were kept; PR 18's shared timetable and course rules,
+grade menu, lookups, identity reset, save lock and Reset timetable were applied to them.
+
+- **Different from PR 18:** Reset timetable clears only the semester on screen,
+  because this branch keeps classes for several semesters. PR 18 clears all of them.
+- The same lock covers the Learning Plan study planner while a reset is saving.
+- Effect on teammates: `services/api/src/course-selection.js` is now
+  `shared/course-selection.mjs`; use `shared/timetable.mjs` for overlap checks.
+
+Checks: `npm test` 80 passed, 1 skipped; web build passed; catalogue tests 4 passed;
+`verify-current-planning.cjs` 18/18 at 2000px, 1365px and 390px (mocked NLP). Its
+reset check was adapted to the redesigned pages. Page images before and after the
+merge match, except the added Reset button on Academic Profile. Firebase, PostgreSQL
+and Gemini were not used.
+
+## Learning Plan: equal columns in Learning activities
+
+Tan Chin Qian / `claude/compact-coursework`. USM courses, External learning and
+Completed now have the same width, height and header layout on wide screens (from
+1600px). Long lists and selected course details scroll inside their own card, and
+empty messages fill their card. Laptops keep two columns that end level; phones
+stack. Styles and markup only; no API or storage change. Checks: `npm test` 76
+passed, 1 skipped; web build passed; catalogue tests 4 passed;
+`verify-current-planning.cjs` 16/16 at 2000px, 1365px and 390px (mocked NLP), now
+comparing the columns. Firebase, PostgreSQL and Gemini were not used.
+
+## Learning Plan: status badge removed from course cards
+
+Tan Chin Qian / `claude/compact-coursework`. Cards under Learning activities no
+longer show the Pending / In Progress badge, which repeated the status menu. The
+menu was removed in f5e47b7 and is restored here because D003 needs In Progress. No
+API or storage change. Checks: `npm test` 76 passed, 1 skipped; web build passed;
+catalogue tests 4 passed; `verify-current-planning.cjs` 16/16 at 2000px, 1365px and
+390px (mocked NLP). Firebase, PostgreSQL and Gemini were not used.
+
+## Learning Plan: Completed column, and the class editor opens beside the class
+
+Tan Chin Qian / `claude/compact-coursework`. The bottom "Completed activities"
+section with quick practice is gone. Learning activities now has a Completed column
+beside External learning: progress, completion date and the career skills each
+course adds. Untick a course to undo completion; Open course, Remove (asks first)
+and, for USM courses, Change result are also there. It replaces the Show filter.
+Clicking a class in either timetable opens the editor beside it, within the screen.
+Effects on teammates: the quiz API, `quizzes.json` and saved attempts are unchanged,
+but no page uses them now. `scripts/quiz-drafts.cjs` (entry below) and its tests were
+removed because nothing would show the questions; they remain in commit a714757.
+Checks: `npm test` 76 passed, 1 skipped; web build passed; catalogue tests 4 passed;
+`verify-current-planning.cjs` 16/16 at 2000px, 1365px and 390px (mocked NLP),
+covering untick, failed save, complete again, remove and editor placement.
+Firebase, PostgreSQL and Gemini were not used. Remaining: agree with the team
+whether to retire the unused quiz API.
+
+## Gemini drafts practice questions, a person approves them
+
+Tan Chin Qian / `claude/compact-coursework`. New `scripts/quiz-drafts.cjs`: `draft`
+asks Gemini for one question per external course (ten demo courses by default) and
+`review` lets a named person approve or reject each one. Only approved questions
+reach `quizzes.json`. The "No reviewed practice questions yet." text is hidden for
+courses without a question. The existing rule that unreviewed questions stay
+unavailable is unchanged; records gain an optional `draftedBy` field. No API,
+schema or dependency change. Steps are in `data/external/README.md`.
+Checks: `npm test` 82 passed (6 new), 1 skipped; web build passed; catalogue tests 4
+passed; `verify-current-planning.cjs` 15/15 at 1365px and 390px (mocked NLP). Both
+commands were run in a separate copy with a stand-in for Gemini. Live Gemini,
+Firebase and PostgreSQL were not used.
+Remaining: run `draft` with a real key, review the questions, commit `quizzes.json`.
+
+## Recommendations: Reset selection clears every choice
+
+Tan Chin Qian / `claude/compact-coursework`. Reset selection used to undo only
+unsaved ticks. It now clears saved and unsaved choices, offers Undo, and changes
+nothing in the Learning Plan until Save selected activities. Completed and
+in-progress activities are kept. Only `App.tsx` and one browser script changed; no
+API, contract or storage changes. Checks: `npm test` 76 passed, 1 skipped; web
+build passed; `verify-current-planning.cjs` 15/15 at 1365px and 390px, now covering
+reset, undo and in-progress activities (mocked NLP). Firebase, PostgreSQL and
+Gemini were not used.
+
+## Overview history: course cards with filters
+
+Tan Chin Qian / `claude/compact-coursework`. The completed-course table in History
+is now cards grouped by year, with external courses in their own group. Students
+can filter by group and, after an analysis, by courses that count towards the
+current career; those cards are green and name the matched skills. Before an
+analysis one link replaces the message repeated on every row. Changed
+`LearningHistory.tsx`, `App.tsx`, `styles.css` and one browser script; no API,
+contract or storage changes. Checks: `npm test` 76 passed, 1 skipped; web build
+passed; catalogue tests 4 passed; `verify-current-planning.cjs` 15/15 at 1365px
+and 390px, now covering the filters (mocked NLP). Also viewed with the real NLP
+service. Firebase, PostgreSQL and Gemini were not used.
+
+## Skill-Gap Analysis: tabs first, one course evidence panel
+
+Tan Chin Qian / `claude/compact-coursework`. The All / Missing / Covered tabs now
+sit directly under the page header, as on Recommendations. "Review saved course
+outcomes" and "Course matching details" are one collapsed "Course evidence" panel
+below the skill list, with one course picker and two views (Learning outcomes,
+Skill matching). Career name, completed-course count, last update and Edit profile
+moved from the old top strip into Coverage summary. Only `App.tsx`, `styles.css`
+and two browser scripts changed; no API, contract or storage changes.
+Checks: `npm test` 76 passed, 1 skipped; web build passed; catalogue tests 4
+passed; `verify-current-planning.cjs` 15/15 at 1365px and at 390px (mocked NLP,
+disposable files). The tab was also run with the real NLP service, including
+keyboard use. Firebase, PostgreSQL and Gemini were not used.
+`validate-outcomes.cjs` had its selectors updated but was not run.
+
+## Learning Plan semester context and refresh errors
+
+Current requester / `claude/compact-coursework`. Fix the Learning Plan
+schedule view to follow the profile's active semester while preserving each
+saved session's semester, and give safe, actionable plan-generation failure
+reasons. Compatibility proposal: `PUT /api/timetable` already receives and
+stores optional per-session semester values, but validation currently replaces
+them with the top-level semester. Preserve supplied row semesters, use the
+top-level value for legacy rows, and permit overlapping times across different
+semesters. Existing payloads stay valid. This lets the planner show/save its
+profile term without retagging existing classes. The current requester owns
+integration. Verify semester filtering, schedule saves and error messages with
+disposable tests. Implemented session filtering and term-preserving saves;
+same-time sessions in different semesters are allowed. Gemini refresh failures
+now report specific safe causes (configuration, quota/access, model, timeout,
+network, malformed output or known validation issue) and explicitly retain the
+previous plan. Checks: `npm.cmd test` passed (72 passed, 1 skipped); `npm.cmd
+run build:web` passed; NLP catalogue unit tests passed (4). The browser fixture
+could not launch because Playwright Chromium was absent; installing it was
+blocked by unavailable DNS/network access to `cdn.playwright.dev`. Browser
+verification remains outstanding. Firebase, PostgreSQL and Gemini were not
+connected; API/browser use local fixtures and mocked NLP.
+
+## Academic Profile two-column layout restored
+
+Tan Chin Qian / `claude/compact-coursework` (from `codex/macos-selection-ci`
+at `02d77cc`). Restore the earlier layout: Degree & goal on the left, completed
+coursework on the right, semesters stacked. Only `App.tsx` and `styles.css`
+changed; no API or storage changes. Node 22.24.0 (project pins 24.23.0):
+69 tests passed, one skipped; web build and browser planning checks at 1365px
+and 390px passed with mocked NLP and disposable files. Live Firebase,
+PostgreSQL and Gemini were not used.
+
+The Unconfirmed results box now appears only when its count is above zero.
+The saved course outcomes panel now lists the current analysis's automatic
+career-skill matches in place of the always-empty stored mappings. Its Prerequisites box is hidden
+for courses whose prerequisites are not transcribed. The Recommendations Timetable
+filter now appears only when at least one recommended course has class times to
+compare; the current catalogue has none. The same rule now hides "Timetable not
+checked" notes, the Recommendation checks panel and the Overview check list.
+Clashes between the student's own classes and study blocks are still shown.
+
+Recommendations now keep at most two external options per missing skill, chosen
+by free access, NLP match score, number of missing skills covered and provider
+variety. Saved choices stay and count towards the two; university courses are not
+limited. A response-shape change for teammates: `recommendations` lists fewer
+external items.
+
+Large monitors scale the whole app: 1.15 from 1800x850 and 1.35 from 2400x1200.
+An earlier attempt stretched the last card instead and was removed because pages
+looked empty. Timetable drag selection, the session editor position and the quiz
+retry height account for the scale. Checked at 1365, 1920 and 2560px wide.
+All scrollbars share one slim inset style without arrow buttons; Firefox keeps the
+standard properties.
+The Recommendations filter bar (search, Skill gap, Timetable) was removed; tabs and
+the coverage skill pills do the filtering. `scripts/validate-browser.cjs` still
+expects the old search box.
+Learning Plan course lists now scroll inside their cards; two explanatory notes and
+the two track source badges were removed.
+
+The "Roadmap & study capacity" panel is replaced by "Plan your study week", which
+shares the semester timetable's grid, editor and saved sessions (no schema change).
+The grid now has Saturday and Sunday. Saved `planning.blocks`, weeks and other
+credits are kept but no longer editable or shown, so the server roadmap allocation
+is unused by the UI. `scripts/verify-learning-planning.cjs` still drives the old panel.
+
+The planner's total-hours input was removed and its course list follows the week's
+height. Gemini is now told only about eligible saved choices, and failed plan
+attempts log a reason. Saved choices that Gemini omits
+are now appended to its plan (seen live by the user as repeated "omitted a selected
+eligible activity" failures). The fix is tested with a mocked response only.
+
+The Learning Plan status panel (status badge, model and date, activity counts,
+"Preview without AI") is removed. An out-of-date warning and "Add learning" remain.
+`verify-learning-planning.cjs` and `validate-browser.cjs` still look for the old panel.
+
+Overview & progress was redesigned (Tan Chin Qian, for the dashboard module owned by
+Chong Han Zheng): "Getting started" and the four counts stay, followed by score and
+chart, one Next step and a History card with completed courses and career goals.
+Switching career now asks first, stores the old plan and restores it on return.
+New optional workspace fields `careerHistory` and `learningHistory` are described in
+CONTRACTS.md; older workspaces need no migration. The weekly goal, Continue learning
+and timetable cards were removed from this page (`/api/goal` still works). Timetable
+checks stay hidden by team decision, so the report's D001, D004 and TC-D004 need
+updating. NLP is mocked in browser checks; PostgreSQL, Firebase and Gemini not run.
+
+## Audit of all five tabs
+
+Tan Chin Qian / `claude/compact-coursework`. Walked the running app (real NLP, local
+files) as a student who stops halfway and changes things. Fixed: ticks from the old
+career blocking the next save; a new grade deleting the saved plan (now kept and marked
+out of date, as CONTRACTS.md states); finding a career discarding other profile edits;
+unsaved ticks labelled "Added to plan"; coursework stuck on Year 1 outside Edit; counts,
+semester labels, next steps and buttons that disagreed between tabs; "Reload saved
+workspace" offered for messages that did not need it.
+
+**Contract change agreed by Tan Chin Qian:** saving a new study semester now moves the
+timetable to it, and Year 2 Semester 2 to Year 3 Semester 1 starts the next academic year.
+Classes keep the semester they were saved for; CONTRACTS.md is updated. No migration.
+Affects anyone reading the top-level `semester`. PostgreSQL, Firebase and Gemini not run.
+
+## Reset timetable
+
+Current requester (Lau) / `codex/macos-selection-ci`. Completed: added a
+secondary destructive "Reset timetable" button beside "Save timetable" in the
+Semester timetable section (`apps/web/src/App.tsx`,
+`apps/web/src/ConfirmDialog.tsx`, `apps/web/src/TimetableGrid.tsx`,
+`apps/web/src/TimetableCoursePicker.tsx`, `apps/web/src/styles.css`), reusing
+the existing `PUT /api/timetable` endpoint with `{ semester: state.semester,
+timetable: [] }` and existing revision/auth/persistence checks. Clicking Reset
+opens the accessible confirmation dialog ("Reset timetable?", default focus on
+Cancel, Escape closes without changes, destructive red confirm button). Button
+is disabled when both saved and draft timetables are empty or while a mutation
+is in flight. While a timetable reset is pending, timetable editing controls
+(Add class, Edit/Remove class, Session editor inputs/buttons/course picker,
+grid selection/editing, Semester input, Save timetable, and repeated Reset
+triggers) are disabled and guarded so concurrent edits cannot be overwritten,
+while unrelated app functionality remains unblocked. Mutation locking uses an
+identity-epoch-scoped request token (`activeAction` with `epoch` and `token`);
+both Firebase `onAuthStateChanged` and dev-session `storage` identity changes
+call the same `resetIdentityState()` helper to invalidate the mutation lock,
+dismiss pending confirmation dialogs, clear `timetableResetting`, close and
+reset the session editor, clear pending class inputs/colour/drafts, and reset
+grid selection/drag state before loading the next workspace. `TimetableGrid`
+preserves the active grid selection across opening the reset dialog, Escape,
+Cancel, and failed resets, clearing selection/drag/error state only after a
+successful reset response. Added unit/HTTP regression tests in
+`services/api/test/timetable.test.js` and browser regression coverage
+(`checkTimetableReset`, including cross-account pending-editor isolation) in
+`scripts/verify-current-planning.cjs`, which now explicitly disables
+`VITE_FIREBASE_*` in its process env and Vite `define` overrides so the
+disposable fixture stays independent of a developer's local `.env`. No new API
+endpoints, database schema changes, shared-contract changes, `.env` edits, or
+dependencies.
+
+Verified after resolving merge conflicts on `c3c2c57` using Node `22.12.0`
+(only Node `22.12.0` is installed in this machine's PATH; pinned
+`.node-version` `24.23.0` was not available on this host):
+- `npm.cmd run build:web`: **passed** (`tsc --noEmit && vite build`, 0 errors).
+- `npm.cmd test`: **72 passed, 1 skipped, 1 failed** (all 5 combined tests in
+  `services/api/test/timetable.test.js` passed; 1 optional HTTP integration
+  test skipped with `API_TEST_URL` unset; `services/api/test/plan-preview.test.js`
+  failed only because Node 22.12.0 does not enable TypeScript type-stripping by
+  default, and passed 1/1 separately with `node --experimental-strip-types
+  --test services/api/test/plan-preview.test.js`).
+- `.\.venv\Scripts\python.exe -m unittest discover -s services/nlp -p test_catalogue.py`:
+  **4 passed, 0 failed**.
+- `BROWSER_CHANNEL=chrome node scripts/verify-current-planning.cjs`: **30/30
+  passed** across `1365px` and `390px` with the developer `.env` present
+  untouched (including `timetable colours, conflicts and saved classes`,
+  `timetable reset confirmation, locking and identity safety` with
+  cross-account pending-editor isolation, all existing planning/timetable
+  checks, zero page errors, and zero horizontal overflow) using mocked NLP and
+  disposable `.local-data` files. No live Firebase, Firebase Emulator,
+  PostgreSQL, or Gemini services were exercised.
+- `git diff --check` & `git diff --cached --check`: **passed**.
+
+Remaining limitations / teammate effects: real Firebase `onAuthStateChanged`
+was not exercised live (both auth paths share `resetIdentityState()`, tested
+via the disposable dev-session fixture); re-run `npm.cmd test` on Node
+`24.23.0` and verify against live Firebase, PostgreSQL, NLP, and Gemini during
+final demo integration; coordinate `App.tsx`, `TimetableGrid.tsx`,
+`ConfirmDialog.tsx`, `styles.css`, and `scripts/verify-current-planning.cjs`
+when merging.
+
+## PR 18 integration of timetable and course refactors
+
+Lau / `codex/pr18-integrate`. Integrated a270f14 with 02d77cc.
+Kept Elson's recommendation detail panel with the shared RetakeBadge,
+the deduplicated timetable colours, activity list and footer, and one
+skill tree detail rule at Elson's position. No changes to stored student data.
+Node 24.23.0 passed 71 tests (one HTTP skip), web build passed, and four
+Python catalogue tests passed. Initial Chrome navigation timed out during
+startup. With a longer timeout and remote fonts disabled, all 14 flows
+passed at both 1365 and 390 px. Verified Add to plan and Selected stay
+in sync with the checkbox via keyboard and pointer at both widths.
+Disposable file storage and mocked NLP, no live Firebase, PostgreSQL or Gemini. No API or data contract changes.
+
+## Local integration of Elson's PR #18
+
+Lau / `remove-redundant`. Integrated 7c03fe0 into c05457b locally. Retained
+both histories and one external search rule with 6px gap and 14px/18px
+margins. Removed a trailing blank line in CompletedCoursesModal.tsx.
+Chrome verified computed spacing at 1365 and 390 px using a pending external
+course after the completed-only fixture hid search. Completed course modal,
+keyboard use, timetable edits, semester save and page layout checks passed
+at both widths. Disposable file storage and mocked NLP, without live Firebase,
+PostgreSQL or Gemini. Node 24.23.0 passed 71 tests with one HTTP integration
+skip. Web build and four Python catalogue tests passed. No remote merge.
+
+## Timetable utility cleanup
+
+Lau / `remove-redundant`. The grid, checklist and editor use shared
+timetable keys. Web and API callers use shared/timetable.mjs for overlap
+checks and retain their own semester filters. Missing days do not match.
+No storage, style or API changes. Added tests for equivalent names, adjacent
+slots, clashes, colour persistence and class editing/deletion.
+
+Chrome at 1365 and 390 px ran four isolated flows before and after 4457584
+was refactored. All eight final snapshots matched, including the checklist
+after waiting for profile save confirmation to avoid a premature read.
+Both grid screenshots matched exactly. Conflict screenshots had 23 and 39
+different pixels respectively. Keyboard checks passed. Used disposable files,
+mocked NLP and no live Firebase, PostgreSQL or Gemini. Node 24.23.0 passed
+71 tests with one HTTP integration skip. Web build and four Python catalogue
+tests passed.
+
+## Grade selection UI reuse
+
+Lau / `remove-redundant`. App.tsx uses GradeSelect and RetakeBadge from
+LearningPlanning.tsx. No grade rule, API, schema or stylesheet changes.
+Extended verify-current-planning.cjs to re-grade failed core and specialisation
+courses and wait for profile confirmation before reading elective results.
+
+Compared with 3aac241 in Chrome at 1365 and 390 px. Five flows per width,
+including keyboard actions, matched all ten final saved snapshots and both
+grade control snapshots. Three screenshots matched exactly. The desktop
+retake view differed by up to three channel levels in 18 pixels. First
+post-change navigation timed out, then passed with a longer local timeout.
+Both initial elective captures preceded the profile write. Both matched
+after waiting for confirmation. Node 24.23.0 passed 69 tests with one HTTP
+skip. Web build and four Python catalogue tests passed. Disposable file
+storage and mocked NLP only. No live Firebase, PostgreSQL or Gemini.
+
+## Semester and course lookups
+
+Lau / `remove-redundant`. App.tsx now indexes catalogue items, study
+terms, requirements and results and groups the selected year by term once.
+The checklist uses the programme's terms. Coursework retains cross-programme
+fallbacks. API item and recommendation lookups reuse maps. Elective membership
+checks can stop at the first match. No schema or shared contract changes.
+
+Against 0ca8c1a, 171 course/programme comparisons and 1,368 term checks
+matched. Seven Chrome flows ran before and after at 1365 and 390 px, including
+keyboard use, semester switching, all 24 programme terms, grades, retakes
+and recommendations. All 14 saved snapshots matched byte for byte. Y3S1
+screenshots had unchanged dimensions with three desktop and two narrow pixels
+differing by at most two channel levels. Disposable files and mocked NLP,
+no live Firebase, PostgreSQL or Gemini. Node 24.23.0 passed 69 tests with
+one HTTP integration skip. Web build and four Python catalogue tests passed.
+
+## Course classification cleanup
+
+Lau / `remove-redundant`. Moved course selection into shared/course-selection.mjs
+for the web app, API and catalogue audit. Use the new import path in future
+scripts. Reused compulsory/retake IDs and kept current IDs as an array.
+No API, catalogue or storage changes. Compared with 0bbc5cf across 171
+programme/course pairs. All classification and history decisions matched.
+
+Before and after, Chrome passed five flows at 1365 and 390 px covering 24
+programme terms, keyboard use, retakes, elective and demo records, grade
+validation and recommendation prerequisites. All ten saved profile, academic
+record and activity snapshots matched byte for byte. Y3S1 screenshots had
+identical dimensions with three desktop and two narrow pixels differing by
+at most two channel levels. Disposable local storage and mocked NLP only,
+without live Firebase, PostgreSQL or Gemini. Node 24.23.0 passed 69 tests
+with one HTTP integration skip. Web build and four Python catalogue tests
+passed. The offline model audit itself was not run.
+
+## Duplicate stylesheet rules
+
+Lau / `remove-redundant`. Removed 86 earlier copies in apps/web/src/styles.css
+(79 exact matches and 7 with equivalent combinator spacing), keeping the
+last cascade position. No matching duplicates remain in the scan. No API,
+catalogue or component changes. Teammates should retain the later definitions.
+
+Chrome full-page before/after screenshots matched for five workspace pages
+at 390, 900 and 1365 px against 7da2abc. A first 900 px Academic Profile
+capture differed slightly. After waiting for rendering, pixels and computed
+styles matched on all five 900 px pages. Keyboard timetable and recommendation
+checks passed at 390 and 1365 px. Used disposable file storage and mocked NLP,
+without live Firebase, PostgreSQL or Gemini. Node 24.23.0 tests passed 69
+with one HTTP integration skip, web build passed and four Python catalogue
+tests passed. Other browsers and untested UI states remain unverified.
+
+## Person D — Overview completed-course split & overall UI polish (Tasks 6 & 10)
+
+Chong Han Zheng / `fix/overview-and-ui` (branched from `codex/macos-selection-ci`
+`7da2abc`). Separated completed USM courses and completed external courses into
+4 distinct rounded Overview stat cards (removing the rarely triggered
+`Timetable conflicts` summary card while keeping Semester checks below) with a
+clickable detail modal (`apps/web/src/CompletedCoursesModal.tsx`), and refined
+the Overview tab into a unified Career readiness + Progress trend hero card
+above a balanced 3-column action row (`Continue learning`, `This week`, and
+`Semester checks`) with compact inline weekly-goal controls, and refined
+Academic Profile into a full-width Degree & goal top bar (retaining full
+`Year 1–4` and `Semester 1–2` pill buttons), 3 full-width credit stat blocks,
+side-by-side Semester 1 / Semester 2 coursework columns, and a tighter
+3-column current-year timetable checklist; and updated Skill-Gap Analysis into
+a neutral side-by-side Covered vs Missing board with a slim context bar,
+top-aligned Coverage summary + Next steps rail, a 2-column saved course outcome
+sheet, and a Master-detail Course matching details inspector (sorted with
+matched skills first by semantic similarity); and upgraded Recommendations into
+a boxed Coverage preview card (with clickable gap filter pills) above a
+Master-detail split (compact course selector list on the left + sticky live
+Course Details pane on the right). Modal features
+USM/External tabs, grades,
+credits (demo kept separate), mapped skills, expandable CLOs/resource details,
+single top-right `×` close button, focus trap, and Escape/focus restoration.
+Applied `unslop` frontend-only UI polish (zero backend changes): removed
+uppercase tracked coursework headers, exclamation marks (`Nice work!` →
+`Correct answer`), trailing placeholder ellipses, and non-standard `650` font
+weights; snapped coursework, planning, and modal spacing/radii onto the 4px
+grid with nested radii; unified buttons (`.button-outline` → `.button-secondary`);
+upgraded Login/Sign-up (brand header, subtitle, inline `role="alert"` auth
+error banner, password hint) and responsive layouts (`<=1180px`, `<=760px`,
+`<=600px`); and standardised loading, empty, and error states across all 5 tabs
+and quick-practice feedback. Also blocked saving Academic Profile with a clear
+error when timetable edits are still unsaved, and fixed the false `"Unsaved
+timetable changes"` state after saving Academic Profile when PostgreSQL `jsonb`
+reorders timetable object keys by comparing canonicalised session fields in
+`timetableDirty` and `entryDirty` (`apps/web/src/App.tsx`).
+
+Verified on Node `24.21.0`: `npm.cmd run build:web` passed (0 errors),
+`npm.cmd test` passed (69 passed, 0 failed, 1 skipped), Python NLP
+`test_catalogue.py` passed (4 passed, 0 failed), and the full Chrome suite
+(`scripts/verify-current-planning.cjs`, `BROWSER_CHANNEL=chrome`) passed all
+26/26 checks across `1365px` and `390px` (including `completed USM and external
+courses modal`, keyboard navigation, and zero overflow) using mocked NLP and
+disposable local files without live Firebase, PostgreSQL, or Gemini.
+
 ## Coursework grade highlights, live prerequisites, and re-grade fixes
 
 Chong Han Zheng / `codex/macos-selection-ci` (on top of `d7e7eec`).

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Icon } from "./Icon";
 import LearningTreeDiagram, { type TreeSelection } from "./LearningTreeDiagram";
 
 type StudyItem = { id: string; name: string; provider?: string; skills: string[]; completed?: boolean };
@@ -6,13 +7,15 @@ type Props = {
   university: { item: StudyItem; category: string }[];
   external: StudyItem[];
   missingSkills: string[];
+  analysed: boolean;
   skillName: (id: string) => string;
   renderActivity: (id: string) => ReactNode;
   completeExternal: (id: string) => void;
+  completedColumn: ReactNode;
 };
 
 export default function LearningPlanTracks({
-  university, external, missingSkills, skillName, renderActivity, completeExternal,
+  university, external, missingSkills, analysed, skillName, renderActivity, completeExternal, completedColumn,
 }: Props) {
   const [search, setSearch] = useState("");
   const [showTree, setShowTree] = useState(true);
@@ -44,7 +47,7 @@ export default function LearningPlanTracks({
     priority(a) - priority(b) || skillName(a).localeCompare(skillName(b)),
   );
   const diagram = sortedBranches.map(([id, courses]) => ({
-    id, courses, label: id ? skillName(id) : "Awaiting skill mapping",
+    id, courses, label: id ? skillName(id) : analysed ? "Other skills" : "Skills shown after analysis",
   }));
   const selectedCourse = selection?.kind === "course"
     ? visible.find(item => item.id === selection.id) : undefined;
@@ -71,37 +74,39 @@ export default function LearningPlanTracks({
   );
 
   return (
-    <div className="learning-plan-tracks">
+    <div className={`learning-plan-tracks${university.length ? "" : " no-usm"}`}>
       <section className="learning-plan-track track-card track-card--usm" aria-label="USM courses and electives">
         <div className="learning-plan-track-heading">
           <div className="track-heading-copy">
             <h3>USM courses and electives</h3>
-            <span className="badge">USM Curriculum</span>
           </div>
           <span className="badge">{university.length} {university.length === 1 ? "course" : "courses"}</span>
         </div>
-        {!university.length && <p className="muted track-empty-note">No USM courses in this view.</p>}
-        {orderedCategories.map(([category, items]) => (
-          <section
-            className="learning-plan-course-group"
-            data-category={category.toLowerCase().replace(/\s+/g, "-")}
-            key={category}
-          >
-            <div className="track-group-heading">
-              <h4>{category}</h4>
-              <span className="badge">{items.length}</span>
-            </div>
-            <div className="track-activity-list">
-              {items.map(item => renderActivity(item.id))}
-            </div>
-          </section>
-        ))}
+        {!university.length && <div className="muted track-empty-note"><Icon name="profile" />No active USM courses.</div>}
+        {!!university.length && (
+          <div className="track-scroll" role="region" aria-label="USM course list" tabIndex={0}>
+            {orderedCategories.map(([category, items]) => (
+              <section
+                className="learning-plan-course-group"
+                data-category={category.toLowerCase().replace(/\s+/g, "-")}
+                key={category}
+              >
+                <div className="track-group-heading">
+                  <h4>{category}</h4>
+                  <span className="badge">{items.length}</span>
+                </div>
+                <div className="track-activity-list">
+                  {items.map(item => renderActivity(item.id))}
+                </div>
+              </section>
+            ))}
+          </div>
+        )}
       </section>
       <section className="learning-plan-track track-card track-card--external" aria-label="External learning">
         <div className="learning-plan-track-heading">
           <div className="track-heading-copy">
             <h3>External learning</h3>
-            <span className="badge">External Platforms</span>
           </div>
           <div className="segmented" role="group" aria-label="External learning view">
             <button type="button" aria-pressed={!showTree} onClick={() => setShowTree(false)}>List</button>
@@ -114,9 +119,9 @@ export default function LearningPlanTracks({
             <input type="search" value={search} onChange={event => setSearch(event.target.value)} />
           </label>
         )}
-        {!visible.length && <p className="muted track-empty-note">{external.length ? "No resources match your search." : "No external resources in this view."}</p>}
+        {!visible.length && <div className="muted track-empty-note"><Icon name={external.length ? "search" : "recommendations"} />{external.length ? "No resources match your search." : "No active external courses."}</div>}
         {showTree && !!diagram.length && (
-          <>
+          <div className="track-tree">
             <LearningTreeDiagram branches={diagram} selection={selection}
               onSelect={setSelection} onComplete={completeExternal} />
             {overview && (
@@ -142,14 +147,15 @@ export default function LearningPlanTracks({
                 {renderActivity(selectedCourse.id)}
               </div>
             )}
-          </>
+          </div>
         )}
-        {!showTree && (
-          <div className="track-activity-list">
+        {!showTree && !!visible.length && (
+          <div className="track-activity-list track-scroll" role="region" aria-label="External course list" tabIndex={0}>
             {visible.map(item => renderActivity(item.id))}
           </div>
         )}
       </section>
+      {completedColumn}
     </div>
   );
 }
