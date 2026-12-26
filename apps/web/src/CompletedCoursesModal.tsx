@@ -240,7 +240,7 @@ export default function CompletedCoursesModal({
                 </div>
                 <div className="completed-course-meta">
                   <span>{resource.provider}</span>
-                  {resource.durationHours != null && <span>{resource.durationHours} h</span>}
+                  {resource.durationHours != null && <span>{resource.durationHours.toFixed(2)} h</span>}
                   {resource.completedAt && (
                     <span>Completed {formatDate(resource.completedAt)}</span>
                   )}

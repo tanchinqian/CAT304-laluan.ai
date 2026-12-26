@@ -374,7 +374,7 @@ export default function App() {
     setGradeValidationAttempted(false);
     setLearningDirty({});
   }
-  function setTab(next:string){
+  function setTab(next:string, onNavigate?: () => void){
     if(next!==tab&&Object.values(learningDirty).some(Boolean)){
       openConfirmation({
         title:'Discard unsaved changes?',
@@ -382,11 +382,13 @@ export default function App() {
         confirmLabel:'Discard changes',
         run:()=>{
           discardUnsavedChanges();
+          onNavigate?.();
           setTabState(next);
         },
       });
       return;
     }
+    onNavigate?.();
     setTabState(next);
   }
 
@@ -483,7 +485,7 @@ export default function App() {
   useEffect(() => {
     heading.current?.focus({ preventScroll: true });
     setSessionError("");
-    setEditingCoursework(false);
+    if (tab !== tabs[1]) setEditingCoursework(false);
     setGradeValidationAttempted(false);
     setCompletedModalTab(null);
   }, [tab]);
@@ -1022,8 +1024,10 @@ export default function App() {
   useEffect(() => {
     if (state?.profile.year) setPickerYear(state.profile.year);
   }, [state?.profile.year]);
-  const studyYears = ["1", "2", "3", "4"].slice(0, Number(profile.year));
-  const selectedYear = studyYears.includes(pickerYear) ? pickerYear : profile.year;
+  // Saved selections supply an in-progress row until an academic result takes precedence.
+  const savedCourseIds = new Set(Object.keys(state?.activities || {}).filter(id =>
+    coursesById.has(id) && state?.activities[id] !== "Completed" && !profile.courses.includes(id)
+  ));
   function courseCodeYear(courseId: string): number | null {
     const match = /^[A-Z]{3}([1-4])\d{2}$/i.exec(courseId.trim());
     return match ? Number(match[1]) : null;
@@ -1043,8 +1047,31 @@ export default function App() {
     const years = new Set(studyTerms(id).map(s => String(s.year)));
     if (years.size === 1) return [...years][0];
     const codeYear = courseCodeYear(id);
-    return codeYear ? String(codeYear) : recordsById.has(id) ? profile.year : "";
+    return codeYear ? String(codeYear) : recordsById.has(id) || savedCourseIds.has(id) ? profile.year : "";
   };
+  const studyYears = ["1", "2", "3", "4"].filter(year =>
+    Number(year) <= Number(profile.year) || [...savedCourseIds, ...recordsById.keys()].some(id => yearOf(id) === year)
+  );
+  const selectedYear = studyYears.includes(pickerYear) ? pickerYear : profile.year;
+  const [resultTarget, setResultTarget] = useState("");
+  useEffect(() => {
+    if (!resultTarget) return;
+    const field = document.querySelector<HTMLSelectElement>(
+      `select[aria-label="Grade or status for ${CSS.escape(resultTarget)}"]`
+    );
+    field?.focus({ preventScroll: true });
+    field?.scrollIntoView({ block: "center" });
+    setResultTarget("");
+  }, [resultTarget]);
+
+  function openCourseResult(id: string) {
+    setTab(tabs[1], () => {
+      setPickerYear(yearOf(id) || profile.year);
+      setPickerSemester("all");
+      setEditingCoursework(true);
+      setResultTarget(id);
+    });
+  }
   const semesterOf = (id: string, year: string) => {
     const recorded = recordsById.get(id)?.semester?.match(/-([12])$/)?.[1];
     if (recorded) return recorded;
@@ -3095,7 +3122,7 @@ export default function App() {
                     {!!(state.creditLedger?.demoEarned || state.creditLedger?.demoPlanned) && (
                       <p className="panel-note">Synthetic demo credits · {state.creditLedger.demoEarned || 0} passed · {state.creditLedger.demoPlanned || 0} planned. Excluded from USM credits.</p>
                     )}
-                    {(editingCoursework || Number(profile.year) > 1 || profile.courses.length > 0) && (
+                    {(editingCoursework || Number(profile.year) > 1 || profile.courses.length > 0 || savedCourseIds.size > 0) && (
                       <div className="coursework-toolbar">
                       {editingCoursework && <details
                         className="course-picker"
@@ -3249,6 +3276,7 @@ export default function App() {
                         // Keep ungraded additions visible without adding them to completed courses.
                         const extraCourseIds = [
                           ...new Set([
+                              ...[...savedCourseIds].filter(id => !failedCompulsorySet.has(id)),
                             ...recordsDraft
                               .filter((r) => !failedCompulsorySet.has(r.courseId) && (r.result !== "passed" ||
                                 !state.academicRecords?.some(saved => saved.courseId === r.courseId && saved.result === "passed")))
@@ -4675,7 +4703,8 @@ export default function App() {
                         const academicRecord = !isExternal
                           ? state.academicRecords?.find((r) => r.courseId === id)
                           : undefined;
-                        const isInProgressRecord = !isExternal && !completed && academicRecord?.result === "in-progress";
+                        const isInProgressRecord = !isExternal && !completed &&
+                          (academicRecord?.result === "in-progress" || (!academicRecord && savedCourseIds.has(id)));
                         const isFailedRetake = !isExternal && !completed && academicRecord?.result === "failed";
                         const markComplete = () => void action(
                           "/api/activity", "PATCH", { id, status: "Completed" },
@@ -4705,7 +4734,7 @@ export default function App() {
                                     </span>
                                   )}
                                   {isExternal && x.durationHours != null && (
-                                    <span className="badge">{x.durationHours} h</span>
+                                    <span className="badge">{x.durationHours.toFixed(2)} h</span>
                                   )}
                                   {isFailedRetake && (
                                     <span className="badge badge-danger">Retake</span>
@@ -4803,7 +4832,7 @@ export default function App() {
                                 </button>
                               )}
                               {!isExternal && (status || completed || isInProgressRecord || isFailedRetake) && (
-                                <button type="button" className="button button-secondary" onClick={() => setTab(tabs[1])}>
+                                <button type="button" className="button button-secondary" onClick={() => completed ? setTab(tabs[1]) : openCourseResult(id)}>
                                   {completed ? "Review academic record" : "Record course result"}
                                 </button>
                               )}

@@ -1,5 +1,14 @@
 # Project progress
 
+## Course result shortcut and saved coursework
+
+Elson / elson2. App.tsx shows saved ungraded course selections as in progress
+and focuses their grade selector from Learning Plan. Existing records win;
+no separate result or readiness change on selection. App and CompletedCoursesModal
+format external hours to two decimals. Build passed. verify-current-planning.cjs
+result shortcut passed at 1365 and 390 with seeded selections and keyboard input.
+Disposable API, stub NLP, no Firebase, PostgreSQL or Gemini. Live save not tested.
+
 ## Skill-Gap Analysis threshold label fix
 
 Tan Chin Qian / `claude/wizardly-darwin-fe28lc`. UI-only fix in
