@@ -1,5 +1,13 @@
 # Project progress
 
+## Current-year recommendations and academic status
+
+Elson / elson2. New USM recommendations use programme year, falling back to
+course code. Saving selections registers ungraded courses in progress without
+changing coverage. Existing plan entries remain accessible. No schema change.
+API tests: 80 passed, 1 skipped, including reload, grade and career switching.
+Disposable fixtures only; no live Firebase, PostgreSQL, NLP or Gemini check.
+
 ## Course result shortcut and saved coursework
 
 Elson / elson2. App.tsx shows saved ungraded course selections as in progress
