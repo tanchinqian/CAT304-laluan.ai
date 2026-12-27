@@ -2603,6 +2603,7 @@ export default function App() {
                         <h2>{state.profile.comparisonCareerId ? role?.name : target}</h2>
                         <Icon name="analysis" />
                       </div>
+                      <p className="score-label">Career Readiness Score</p>
                       <strong
                         className={`score ${!a ? "score-unavailable" : ""}`}
                       >
@@ -4053,7 +4054,10 @@ export default function App() {
                           />
                           <div className="rail-card-head">
                             <h2>Coverage summary</h2>
-                            <span className="rail-percent">{a.score}%</span>
+                          </div>
+                          <div className="rail-card-head">
+                            <span className="score-label">Career Readiness Score</span>
+                            <strong className="rail-percent">{a.score}%</strong>
                           </div>
                           <p className="rail-subtitle">
                             <strong>

@@ -1184,6 +1184,13 @@ input[type="radio"] {
   font-variant-numeric: tabular-nums;
 }
 
+.score-label {
+  margin: 0 0 4px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
 .score-unavailable {
   font-size: 24px;
   font-weight: 500;

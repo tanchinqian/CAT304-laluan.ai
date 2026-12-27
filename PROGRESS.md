@@ -1,5 +1,20 @@
 # Project progress
 
+## Career Readiness Score label
+
+Tan Chin Qian / `claude/wizardly-darwin-fe28lc`. UI-only change in
+`apps/web/src/App.tsx` and `apps/web/src/styles.css`: the score percentage on
+Overview & progress and in the Skill-Gap Analysis **Coverage summary** is now
+labelled **Career Readiness Score**, matching the report. The calculation, saved
+data, API and the "not tested ability" note are unchanged. Report screenshots of
+these two panels were taken before the label was added.
+
+Checks: `npm test` 80 passed, 1 skipped; `npm run build:web` passed;
+`scripts/verify-current-planning.cjs` 18/18 at `1365px` and `390px` (36/36, mocked
+NLP, file storage). The label was also viewed at both widths, with and without a
+score. NLP tests were not rerun. Firebase, PostgreSQL and Gemini were not used.
+Node 22.24.0 was used, not the pinned version.
+
 ## Skill-Gap Analysis threshold label fix
 
 Tan Chin Qian / `claude/wizardly-darwin-fe28lc`. UI-only fix in
