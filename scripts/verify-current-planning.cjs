@@ -163,7 +163,9 @@ async function checkPreparation({ page, nav, session, webUrl }) {
     page.getByRole('button', { name: /Save selected activities/ }).click(),
   ]);
   assert.equal(response.status(), 200, await response.text());
-  assert.equal((await store.read(identity)).activities.CIC432, 'Pending');
+  const savedCourseState = await store.read(identity);
+  assert.equal(savedCourseState.activities.CIC432, 'In Progress');
+  assert.equal(savedCourseState.academicRecords.find(row => row.courseId === 'CIC432')?.result, 'in-progress');
 }
 
 async function checkSavedOutcomes({ page, nav, session, webUrl }) {
@@ -451,12 +453,17 @@ async function checkRecommendationSemester({ page, nav, session, webUrl, base })
     const role = D.catalog.careers.find(r => r.id === 'software');
     state.profile.careerTitle = role.name;
     state.nlpMappings = {careerId: role.id, version:'semester-fixture', inputVersion:inputVersion(role),
-      courses:{CIC432:[{skillId:'testing',score:1,method:'phrase',evidence:'Fixture evidence'}]}};
+      courses:{
+        'SYN-WEB201':[{skillId:'testing',score:1,method:'phrase',evidence:'Fixture evidence'}],
+        CIC432:[{skillId:'testing',score:1,method:'phrase',evidence:'Fixture evidence'}],
+      }};
     state.analysis = D.coverage(state);
   });
   await page.goto(webUrl, {waitUntil:'domcontentloaded'});
   await nav('Recommendations');
-  const card = page.locator('article').filter({has:page.getByRole('checkbox',{name:/CIC432/})});
+  const card = page.locator('article').filter({has:page.getByRole('checkbox',{name:/SYN-WEB201/})});
+  await expect(card).toBeVisible();
+  await expect(page.getByRole('checkbox', { name: /CIC432/ })).toHaveCount(0);
   await expect(page.locator('.page-meta')).toContainText('2026/27-1');
   await expect(card).not.toContainText('Timetable not checked');
   await nav('Academic Profile');

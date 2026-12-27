@@ -1,5 +1,11 @@
 # Project progress
 
+## Saved course CI check
+
+Elson / elson2. Browser checks verify both in-progress statuses and use a
+Year 2 timetable fixture while checking Year 4 is hidden. All 38 Chromium
+checks passed locally (1365 and 390 px, disposable API, stub NLP, no live services).
+
 ## Current-year recommendations and academic status
 
 Elson / elson2. New USM recommendations use programme year, falling back to
