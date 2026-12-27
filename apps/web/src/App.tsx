@@ -608,15 +608,17 @@ export default function App() {
       setGradeValidationAttempted(false);
     }
     // Ticks belong to one career. Otherwise apply only what the save added or
-    // removed, so ticks that are not saved yet survive other changes.
+    // removed, so ticks that are not saved yet survive other changes. Drop ticks
+    // the new year, semester or analysis no longer offers, as they cannot be saved.
     const careerOf = (row: Workspace) => row.profile.careerId || row.profile.comparisonCareerId || "";
     const saved = Object.keys(s.activities);
     if (!state || path === "load" || path === "/api/profile/reset" || careerOf(state) !== careerOf(s))
       setSelected(saved);
     else {
       const before = Object.keys(state.activities);
+      const offered = (id: string) => !s.analysis || s.recommendations.some(x => x.id === id);
       setSelected(current => [...new Set([
-        ...current.filter(id => saved.includes(id) || !before.includes(id)),
+        ...current.filter(id => saved.includes(id) || (!before.includes(id) && offered(id))),
         ...saved.filter(id => !before.includes(id)),
       ])]);
     }
@@ -4367,7 +4369,9 @@ export default function App() {
                         />
                         {!visibleRecs.length ? (
                           <div className="empty-state compact">
-                            <p>No courses in this view yet.</p>
+                            <p>{recTab === "courses" && !resourceSkill && a?.missing.length
+                              ? `No USM electives for Year ${state.profile.year}, Semester ${activePlanningSemester.slice(-1)} match your missing skills. Check External courses for other options.`
+                              : "No courses in this view yet."}</p>
                           </div>
                         ) : (
                           <div className="rec-master-detail">

@@ -275,6 +275,14 @@ profile with a timetable saved as `2026/27-1`). A legacy timetable label
 without a standard academic session is used as saved. A timetable saved for a
 different term does not satisfy the roadmap's timetable confirmation.
 
+The returned `recommendations`, and new choices sent to `PUT /api/activities`,
+include a USM course only when a suggested term matches the profile's current
+year and semester. Terms come from the student's programme, then from the
+programme that offers the elective. Without a listed term, the year in the course
+code is used. External resources are not limited by term. Courses already saved
+from another term stay in the plan. Suggested terms are planning evidence, not
+confirmed USM offerings.
+
 ## Elective planning assumptions
 
 New recommendations include field electives, specialisations and external

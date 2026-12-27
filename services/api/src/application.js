@@ -96,7 +96,7 @@ function view(s) {
   return {
     ...s,
     activities:Object.fromEntries(Object.keys(s.activities).map(id=>[id,P.activityStatus(s,id)])),
-    recommendations: D.recommendations(s, { currentYearOnly: true }),
+    recommendations: D.recommendations(s, { currentTermOnly: true }),
     unaddressedPlanSkills: D.unaddressedPlanSkills(s),
     ongoingPlanOptions: planningOptions.filter(item => isOngoing(item) && Object.hasOwn(s.activities, item.id)),
     timetableCourses:D.items.filter(item=>item.kind==='course' && (P.activityIds(s, D.catalog).includes(item.id) || D.recommendations(s).some(r=>r.id===item.id) || item.planningEvidence?.some(e=>e.programmeId===s.profile.programme && e.suggestedSemesters.some(t=>String(t.year)===s.profile.year)))).map(item=>({...item,conflicts:D.conflicts(item,s)})),
@@ -615,7 +615,7 @@ app.put(
     const availableIds = ids.filter(id => D.itemById(id));
     D.check(availableIds.length <= 100, "Select up to 100 activities.");
     const valid = new Set([
-      ...D.recommendations(s, { currentYearOnly: true }).map((x) => x.id),
+      ...D.recommendations(s, { currentTermOnly: true }).map((x) => x.id),
       ...P.activityIds(s, D.catalog),
     ]);
     D.check(

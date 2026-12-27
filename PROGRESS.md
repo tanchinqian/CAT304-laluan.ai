@@ -1,5 +1,31 @@
 # Project progress
 
+## Current-semester USM recommendations
+
+Tan Chin Qian / `claude/wizardly-darwin-fe28lc`, after merging `main`. Extends
+Elson's current-year filter in `services/api/src/domain.js`: new USM
+recommendations must match the profile's current year **and semester**.
+`currentYearOnly` is renamed `currentTermOnly`. Electives borrowed from another
+programme use that programme's suggested term, not only the course code. In
+`App.tsx`, unsaved ticks that a new semester no longer offers are dropped, because
+they blocked saving, and an empty **USM courses** view names the year and semester.
+Saved plan entries, external resources, scores and the schema are unchanged.
+
+Checks: `npm test` 83 passed, 1 skipped; `npm run build:web` passed;
+`scripts/verify-current-planning.cjs` 20/20 at `1365px` and `390px` (40/40, mocked
+NLP, file storage). An offline run with the real spaCy and MiniLM matches covered
+3 programmes, 8 semesters, 30 careers and varied course results (21,660 cases) with
+no wrong, missing or repeated USM course. Firebase, PostgreSQL and Gemini were not
+used. Node 22.24.0 was used, not the pinned version.
+
+Remaining: no electives are suggested in Years 1 and 2 or Year 4 Semester 2, so
+only external resources appear there. USM electives match 17 of 30 careers for
+Software Engineering, 9 for Intelligent Computing and 6 for Computing
+Infrastructure; general software careers have none. CNS344 Routing and Switching
+matches no skill (best score 0.44 against the 0.55 threshold).
+
+Effect on teammates: Elson's module now also filters by semester.
+
 ## Career Readiness Score label
 
 Tan Chin Qian / `claude/wizardly-darwin-fe28lc`. UI-only change in
