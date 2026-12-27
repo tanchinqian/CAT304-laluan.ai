@@ -240,7 +240,7 @@ function conflicts(item, state, semester = state.semester) {
     };
   });
 }
-function recommendations(state, { includeInProgress = false } = {}) {
+function recommendations(state, { includeInProgress = false, currentYearOnly = false } = {}) {
   const a = state.analysis;
   if (!a || a.careerId !== careerIdFor(state.profile)) return [];
   const completed = completedLearning(state);
@@ -251,6 +251,13 @@ function recommendations(state, { includeInProgress = false } = {}) {
   const candidates = items
     .filter((x) => !x.archived && !completed.includes(x.id) && !retakes.has(x.id))
     .filter((x) => includeInProgress || P.activityStatus(state, x.id) !== "In Progress")
+    .filter(x => {
+      if (!currentYearOnly || x.kind !== "course") return true;
+      if (!state.profile.year) return false;
+      const terms = x.planningEvidence?.find(e => e.programmeId === state.profile.programme)?.suggestedSemesters;
+      if (terms?.length) return terms.some(t => String(t.year) === String(state.profile.year));
+      return x.id.match(/^[A-Z]+([1-4])\d{2}$/)?.[1] === String(state.profile.year);
+    })
     .filter(
       (x) =>
         x.kind !== "course" || x.synthetic && x.programmeIds?.includes(state.profile.programme) ||

@@ -1,19 +1,27 @@
 # Project progress
 
-## Career Readiness Score label
+## Saved course CI check
 
-Tan Chin Qian / `claude/wizardly-darwin-fe28lc`. UI-only change in
-`apps/web/src/App.tsx` and `apps/web/src/styles.css`: the score percentage on
-Overview & progress and in the Skill-Gap Analysis **Coverage summary** is now
-labelled **Career Readiness Score**, matching the report. The calculation, saved
-data, API and the "not tested ability" note are unchanged. Report screenshots of
-these two panels were taken before the label was added.
+Elson / elson2. Browser checks verify both in-progress statuses and use a
+Year 2 timetable fixture while checking Year 4 is hidden. All 38 Chromium
+checks passed locally (1365 and 390 px, disposable API, stub NLP, no live services).
 
-Checks: `npm test` 80 passed, 1 skipped; `npm run build:web` passed;
-`scripts/verify-current-planning.cjs` 18/18 at `1365px` and `390px` (36/36, mocked
-NLP, file storage). The label was also viewed at both widths, with and without a
-score. NLP tests were not rerun. Firebase, PostgreSQL and Gemini were not used.
-Node 22.24.0 was used, not the pinned version.
+## Current-year recommendations and academic status
+
+Elson / elson2. New USM recommendations use programme year, falling back to
+course code. Saving selections registers ungraded courses in progress without
+changing coverage. Existing plan entries remain accessible. No schema change.
+API tests: 80 passed, 1 skipped, including reload, grade and career switching.
+Disposable fixtures only; no live Firebase, PostgreSQL, NLP or Gemini check.
+
+## Course result shortcut and saved coursework
+
+Elson / elson2. App.tsx shows saved ungraded course selections as in progress
+and focuses their grade selector from Learning Plan. Existing records win;
+no separate result or readiness change on selection. App and CompletedCoursesModal
+format external hours to two decimals. Build passed. verify-current-planning.cjs
+result shortcut passed at 1365 and 390 with seeded selections and keyboard input.
+Disposable API, stub NLP, no Firebase, PostgreSQL or Gemini. Live save not tested.
 
 ## Skill-Gap Analysis threshold label fix
 

@@ -163,7 +163,9 @@ async function checkPreparation({ page, nav, session, webUrl }) {
     page.getByRole('button', { name: /Save selected activities/ }).click(),
   ]);
   assert.equal(response.status(), 200, await response.text());
-  assert.equal((await store.read(identity)).activities.CIC432, 'Pending');
+  const savedCourseState = await store.read(identity);
+  assert.equal(savedCourseState.activities.CIC432, 'In Progress');
+  assert.equal(savedCourseState.academicRecords.find(row => row.courseId === 'CIC432')?.result, 'in-progress');
 }
 
 async function checkSavedOutcomes({ page, nav, session, webUrl }) {
@@ -451,12 +453,17 @@ async function checkRecommendationSemester({ page, nav, session, webUrl, base })
     const role = D.catalog.careers.find(r => r.id === 'software');
     state.profile.careerTitle = role.name;
     state.nlpMappings = {careerId: role.id, version:'semester-fixture', inputVersion:inputVersion(role),
-      courses:{CIC432:[{skillId:'testing',score:1,method:'phrase',evidence:'Fixture evidence'}]}};
+      courses:{
+        'SYN-WEB201':[{skillId:'testing',score:1,method:'phrase',evidence:'Fixture evidence'}],
+        CIC432:[{skillId:'testing',score:1,method:'phrase',evidence:'Fixture evidence'}],
+      }};
     state.analysis = D.coverage(state);
   });
   await page.goto(webUrl, {waitUntil:'domcontentloaded'});
   await nav('Recommendations');
-  const card = page.locator('article').filter({has:page.getByRole('checkbox',{name:/CIC432/})});
+  const card = page.locator('article').filter({has:page.getByRole('checkbox',{name:/SYN-WEB201/})});
+  await expect(card).toBeVisible();
+  await expect(page.getByRole('checkbox', { name: /CIC432/ })).toHaveCount(0);
   await expect(page.locator('.page-meta')).toContainText('2026/27-1');
   await expect(card).not.toContainText('Timetable not checked');
   await nav('Academic Profile');
@@ -743,6 +750,22 @@ async function checkEditorPlacement({ page, nav, session, webUrl }) {
       await editor.getByRole('button', { name: 'Close session editor' }).click();
     }
   }
+}
+
+async function checkResultShortcut({ page, nav, session, webUrl }) {
+  const identity = 'dev:' + session;
+  await store.update(identity, (await store.read(identity)).revision, async state => {
+    state.activities = { 'SYN-DB401': 'Pending' };
+  });
+  await page.goto(webUrl);
+  await nav('Learning Plan');
+  await page.getByRole('button', { name: 'Record course result' }).click();
+  const grade = page.getByLabel('Grade or status for SYN-DB401', { exact: true });
+  await expect(grade).toBeFocused();
+  await expect(grade).toBeInViewport();
+  await expect(grade).toHaveValue('in-progress');
+  await grade.press('a');
+  await expect(grade).toHaveValue('grade:A');
 }
 
 async function checkStudyCapacity({ page, nav, session, webUrl }) {
@@ -1373,6 +1396,7 @@ async function main() {
     // CHECK_WIDTHS=390 runs one width, so both can run at the same time.
     for (const width of (process.env.CHECK_WIDTHS || '1365,390').split(',').map(Number)) {
       for (const [label, verify] of [
+        ['saved course result shortcut', checkResultShortcut],
         ['coverage pills and saved selections', checkCoverage],
         ['saved outcomes for completed and ongoing courses', checkSavedOutcomes],
         ['study capacity and course hours', checkStudyCapacity],
@@ -1392,6 +1416,7 @@ async function main() {
         ['timetable reset confirmation, locking and identity safety', checkTimetableReset],
         ['page spacing and overflow', checkPageSpacing],
       ]) {
+        if (process.env.CHECK_LABEL && !label.includes(process.env.CHECK_LABEL)) continue;
         const session = randomUUID();
         sessions.push(session);
         await store.update('dev:' + session, 0, async state => {
