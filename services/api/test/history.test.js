@@ -89,7 +89,8 @@ test("completed learning survives removal, but reversing a completion clears it"
 
   await send("PATCH", "/api/activity", { id: "DEMO202", status: "In Progress" });
   await send("PUT", "/api/profile", { profile: { ...s.profile, careerId: "data" }, keepInProgress: false });
-  assert.deepEqual(s.activities, {});
+  // Saving DEMO202 registered it, so switching goals keeps the course active.
+  assert.deepEqual(s.activities, { DEMO202: "In Progress" });
   assert.equal(s.careerHistory[0].careerId, "software");
   await send("PUT", "/api/profile", { profile: { ...s.profile, careerId: "software" } });
   assert.equal(s.activities.DEMO202, "In Progress");

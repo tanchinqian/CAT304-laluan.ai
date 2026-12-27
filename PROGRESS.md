@@ -1,5 +1,28 @@
 # Project progress
 
+## Saved course CI check
+
+Elson / elson2. Browser checks verify both in-progress statuses and use a
+Year 2 timetable fixture while checking Year 4 is hidden. All 38 Chromium
+checks passed locally (1365 and 390 px, disposable API, stub NLP, no live services).
+
+## Current-year recommendations and academic status
+
+Elson / elson2. New USM recommendations use programme year, falling back to
+course code. Saving selections registers ungraded courses in progress without
+changing coverage. Existing plan entries remain accessible. No schema change.
+API tests: 80 passed, 1 skipped, including reload, grade and career switching.
+Disposable fixtures only; no live Firebase, PostgreSQL, NLP or Gemini check.
+
+## Course result shortcut and saved coursework
+
+Elson / elson2. App.tsx shows saved ungraded course selections as in progress
+and focuses their grade selector from Learning Plan. Existing records win;
+no separate result or readiness change on selection. App and CompletedCoursesModal
+format external hours to two decimals. Build passed. verify-current-planning.cjs
+result shortcut passed at 1365 and 390 with seeded selections and keyboard input.
+Disposable API, stub NLP, no Firebase, PostgreSQL or Gemini. Live save not tested.
+
 ## Skill-Gap Analysis threshold label fix
 
 Tan Chin Qian / `claude/wizardly-darwin-fe28lc`. UI-only fix in

@@ -64,10 +64,15 @@ test("HTTP related-profile selection preserves the goal, isolates users and scor
     await request("/api/analyze",{revision:state.revision});
     assert.equal(state.analysis.careerId,"software");assert.equal(state.analysis.score,25);
     assert.ok(state.recommendations.some(item=>item.id==="DEMO201"));
+    assert.ok(state.recommendations.filter(item=>item.kind==="course").every(item=>item.id.startsWith("DEMO2")));
     await request("/api/plan",{revision:state.revision,mode:"local"});
     assert.deepEqual(state.plan, []);
     assert.deepEqual(state.activitySummary.ids, []);
     await request("/api/activities", {revision:state.revision, ids:["DEMO201"]},200,sessions[0],"PUT");
+    await request("/api/workspace");
+    assert.equal(state.activities.DEMO201, "In Progress");
+    assert.equal(state.academicRecords.find(row => row.courseId === "DEMO201").result, "in-progress");
+    assert.equal(state.analysis.score, 25);
     await request("/api/plan",{revision:state.revision,mode:"local"});
     assert.equal(state.planCareerId,"software");
     assert.deepEqual(state.plan.map(row => row.id), ["DEMO201"]);
@@ -81,7 +86,9 @@ test("HTTP related-profile selection preserves the goal, isolates users and scor
     await request("/api/workspace");assert.equal(state.profile.comparisonCareerId,"software");
     const other=await request("/api/workspace",undefined,200,sessions[1]);
     assert.equal(other.profile.comparisonCareerId,undefined);assert.equal(other.relatedProfiles,undefined);
-    await request("/api/profile",{revision:state.revision,profile:{...profile,courses:["DEMO101","DEMO201"]}},200,sessions[0],"PUT");
+    await request("/api/academic-records", {revision:state.revision, analyze:false,
+      records:[{courseId:"DEMO201",result:"passed",grade:"A"}]},200,sessions[0],"PUT");
+    assert.equal(state.activities.DEMO201, "Completed");
     assert.equal(state.profile.comparisonCareerId,"software");
     assert.equal(state.analysis,null);
     await request("/api/analyze",{revision:state.revision});
@@ -89,7 +96,7 @@ test("HTTP related-profile selection preserves the goal, isolates users and scor
     available=false;
     await request("/api/career/related",{revision:state.revision,careerTitle:profile.careerTitle});
     assert.equal(state.relatedProfiles.status,"unavailable");assert.equal(state.analysis.score,75);
-    await request("/api/profile",{revision:state.revision,profile:{...profile,careerTitle:"Another unseen career",comparisonCareerId:"data"}},200,sessions[0],"PUT");
+    await request("/api/profile",{revision:state.revision,profile:{...profile,courses:state.profile.courses,careerTitle:"Another unseen career",comparisonCareerId:"data"}},200,sessions[0],"PUT");
     assert.equal(state.profile.comparisonCareerId,undefined,"new goal clears comparison and rejects a client-forged one");
     assert.equal(state.analysis,null);assert.equal(state.relatedProfiles.status,"unavailable");
   } finally {
