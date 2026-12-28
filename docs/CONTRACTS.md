@@ -26,7 +26,7 @@ The internal NLP service accepts `POST /related-profiles` with `{query,profiles:
 
 `POST /api/career/retrieve` accepts `{revision,careerTitle,sourceCode?}`. Authentication and revision rules follow ordinary mutations. An unconfirmed known catalogue title resolves without source/model calls; static catalogue provenance remains a separate review task. Other titles use the public eMASCO search and fetch their actual technical statements. A related detailed occupation requires explicit `sourceCode` confirmation from the returned candidate list; codes are never treated as URLs.
 
-Successful profiles are shared by database in `career_profile_versions` and `career_profile_cache`, separately from student_state. SQL is in database/career-profiles.sql and is applied on startup. Profile payloads are immutable; review metadata can change through the operator CLI. Request keys include title/policy/model/taxonomy and the approved-source index fingerprint (`configuration.sourcePolicyHash`); occupation keys also include source content hash. Only approved, implemented technical-evidence sources in `services/api/src/career-source-index.json` may serve retrieval. Currently this is eMASCO alone. PostgreSQL locks serialise extraction producers. Development file caching is single-process only.
+Successful profiles are shared by database in `career_profile_versions` and `career_profile_cache`, separately from student data; `student.profile_version` refers to them. SQL is in database/career-profiles.sql and is applied on startup. Profile payloads are immutable; review metadata can change through the operator CLI. Request keys include title/policy/model/taxonomy and the approved-source index fingerprint (`configuration.sourcePolicyHash`); occupation keys also include source content hash. Only approved, implemented technical-evidence sources in `services/api/src/career-source-index.json` may serve retrieval. Currently this is eMASCO alone. PostgreSQL locks serialise extraction producers. Development file caching is single-process only.
 
 Workspace fields: `careerRetrievalOutcome` is `matched_catalogue|source_checked|needs_confirmation|no_source_found`; `careerRetrievalQuery`, human-readable `careerRetrievalStatus`, `careerSourceCandidates:[{code,title,url}]` and `careerRetrievalCached` support feedback. The picker retains unsaved title text for no-source/confirmation outcomes. These outcomes save feedback while preserving existing profile/analysis/plan; validation/provider/storage failures preserve the saved revision and return 400/503, with 409 for stale requests. Retrieval runs outside the student transaction; final save rechecks revision.
 
@@ -66,7 +66,13 @@ Profile rules: programme is an existing programme ID, year is a string `"1"`–`
 
 ## Workspace and catalogue
 
-Persisted `student_state(uid TEXT PRIMARY KEY, state JSONB)` holds one workspace per identity. PostgreSQL mutations use transactions and row locks; development files use queued updates and replacement writes. `analysis_history` exists in the SQL schema but is not written by the current app. Runtime catalogue records are in JSON, not normalised database tables.
+PostgreSQL stores each workspace in the tables of `database/init.sql`, which follow the report ERD. `student` holds one row per identity; results, activities, the plan, analysis, snapshots, timetable, planning and histories have their own tables and are deleted with the student. `services/api/src/workspace-tables.js` splits the workspace into rows and rebuilds it, so the API shapes below are unchanged. A save locks the `student` row, checks `revision`, writes only the rows that differ, and rolls back completely on failure. Development files still hold one JSON object per workspace.
+
+A new workspace field without a column is kept in `student.extra_details`; give it a column when it becomes lasting student data. JSON columns remain for nested values that are read as a whole: `analysis.evidence_sources`, the `nlp_mapping` matches and comparisons, `planning.time_blocks` and `estimates`, and the `career_history` lists.
+
+The catalogue JSON files remain the source. The API copies them into the catalogue tables (`programme`, `course`, `career`, `skill` and their links) on every start, which lets student rows use foreign keys. It never deletes an activity or career, so saved history stays valid.
+
+On the first start after the change, the API copies each `student_state` record into the tables and checks the copy; a difference stops the start and changes nothing. `student_state` is left as a backup and is no longer read afterwards.
 
 Important workspace fields:
 
@@ -141,7 +147,7 @@ UI must distinguish initial/unavailable analysis, valid zero matches, no relevan
 
 ## Learning-planning extension (8 December 2026)
 
-Additive JSONB workspace fields: `academicRecords:[{courseId,result,grade,semester,provenance}]`
+Additive workspace fields: `academicRecords:[{courseId,result,grade,semester,provenance}]`
 with result `passed|failed|in-progress|unknown`, nullable grade/semester and server-set
 `student-reported` provenance. Legacy completed selections remain intact, without
 awarding credits. Explicit failed/in-progress results remove completed selection;

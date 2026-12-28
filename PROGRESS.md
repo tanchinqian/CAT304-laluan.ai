@@ -1,5 +1,44 @@
 # Project progress
 
+## Relational tables that match the ERD (needs team agreement before merging)
+
+Tan Chin Qian / `claude/wizardly-darwin-fe28lc`. **Shared schema change.** Student
+data moves from the single JSONB column `student_state.state` into the 25 tables of
+the report ERD. No API shape, dependency, catalogue ID or frontend file changes.
+
+- `database/init.sql`: the tables, keys and checks. `docker-compose.yml`: career
+  profile tables are created first because `student` refers to them.
+- `services/api/src/workspace-tables.js`: splits a workspace into rows and rebuilds it.
+- `services/api/src/database-setup.js`: at start, creates tables, copies the JSON
+  catalogue into them, and moves older `student_state` records once.
+- `services/api/src/store.js`: same `read`/`update` interface, revision check, row
+  lock and rollback, now over the tables.
+- `scripts/verify-learning-live.cjs`: reads and cleans up through the new tables.
+
+Compatibility: old records are copied and checked; `student_state` stays as a backup.
+An older branch on the same database still reads `student_state`, so work saved on one
+version does not appear on the other. File storage without `DATABASE_URL` is unchanged.
+`analysis_history` was never used and is no longer created; existing copies are not dropped.
+
+Checks: `npm test` 84 passed, 2 skipped; `npm run build:web` passed; the new
+PostgreSQL tests in `database-tables.test.js` passed on a disposable PostgreSQL 16
+(copying old data, every field, stale and simultaneous saves, rollback, separate
+students). The 12 existing suites that use storage were also run against PostgreSQL;
+one fixture needed a complete analysis because the table rejects a partial one.
+`verify-current-planning.cjs` passed 20/20 at `1365px` on PostgreSQL and 20/20 at
+`390px` on file storage. NLP was mocked; Firebase and Gemini were not used, and
+`verify-learning-live.cjs` and Docker Compose were not run. Node 22.24.0 was used,
+not the pinned version.
+
+Remaining: teammates test with a copy of their own data, then agree before merging.
+`docs/COLLABORATION.md` lists catalogue tables as outside the minimum demo, so that
+scope line needs the integration owner's decision. CI
+does not run the PostgreSQL tests because it has no `TEST_DATABASE_URL`.
+
+Effect on teammates: read or change student data through `store.js`, not `student_state`.
+A new lasting workspace field needs a column in `init.sql` and a line in
+`workspace-tables.js`; until then it is kept in `student.extra_details`.
+
 ## Current-semester USM recommendations
 
 Tan Chin Qian / `claude/wizardly-darwin-fe28lc`, after merging `main`. Extends

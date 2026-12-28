@@ -4,18 +4,17 @@ const crypto = require("node:crypto");
 const { setTimeout: delay } = require("node:timers/promises");
 const { Pool } = require("pg");
 const { initial } = require("./domain");
+const { load, save, fromRows } = require("./workspace-tables");
 const pool = process.env.DATABASE_URL
   ? new Pool({ connectionString: process.env.DATABASE_URL })
   : null;
 const dir = path.resolve(__dirname, "../../../.local-data");
 const queues = new Map();
 async function init() {
-  if (pool)
-    await pool.query(
-      "CREATE TABLE IF NOT EXISTS student_state (uid TEXT PRIMARY KEY, state JSONB NOT NULL)",
-    );
-  else await fs.mkdir(dir, { recursive: true });
+  if (!pool) await fs.mkdir(dir, { recursive: true });
+  // The student table refers to saved career profiles, so their tables come first.
   await require("./career-profile-cache").getCareerProfileCache().init();
+  if (pool) await require("./database-setup").setUp(pool);
 }
 function file(uid) {
   return path.join(
@@ -25,10 +24,19 @@ function file(uid) {
 }
 async function read(uid) {
   if (pool) {
-    const r = await pool.query("SELECT state FROM student_state WHERE uid=$1", [
-      uid,
-    ]);
-    return r.rows[0]?.state || initial();
+    const client = await pool.connect();
+    try {
+      // One snapshot for all tables, so a save in progress is never half seen.
+      await client.query("BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY");
+      const rows = await load(client, uid);
+      await client.query("COMMIT");
+      return rows ? fromRows(rows) : initial();
+    } catch (e) {
+      await client.query("ROLLBACK").catch(() => {});
+      throw e;
+    } finally {
+      client.release();
+    }
   }
   try {
     return JSON.parse(await fs.readFile(file(uid), "utf8"));
@@ -44,19 +52,16 @@ async function update(uid, revision, fn) {
     .then(async () => {
       const client = pool ? await pool.connect() : null;
       try {
-        let state;
+        let state, rows;
         if (client) {
           await client.query("BEGIN");
-          await client.query(
-            "INSERT INTO student_state(uid,state) VALUES($1,$2) ON CONFLICT DO NOTHING",
-            [uid, initial()],
+          const first = initial();
+          const added = await client.query(
+            "INSERT INTO student(user_id,year_of_study,timetable_semester) VALUES($1,$2,$3) ON CONFLICT DO NOTHING",
+            [uid, first.profile.year, first.semester],
           );
-          state = (
-            await client.query(
-              "SELECT state FROM student_state WHERE uid=$1 FOR UPDATE",
-              [uid],
-            )
-          ).rows[0].state;
+          rows = await load(client, uid, { lock: true });
+          state = added.rowCount ? first : fromRows(rows);
         } else state = await read(uid);
         if (state.revision !== revision) {
           const e = new Error(
@@ -68,10 +73,7 @@ async function update(uid, revision, fn) {
         await fn(state);
         state.revision++;
         if (client) {
-          await client.query("UPDATE student_state SET state=$2 WHERE uid=$1", [
-            uid,
-            state,
-          ]);
+          await save(client, uid, state, rows);
           await client.query("COMMIT");
         } else {
           const temp = file(uid) + ".tmp";
@@ -90,7 +92,7 @@ async function update(uid, revision, fn) {
         }
         return state;
       } catch (e) {
-        if (client) await client.query("ROLLBACK");
+        if (client) await client.query("ROLLBACK").catch(() => {});
         throw e;
       } finally {
         client?.release();

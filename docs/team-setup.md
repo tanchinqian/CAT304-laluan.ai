@@ -93,7 +93,7 @@ docker compose up -d db
 docker compose ps db
 ```
 
-Wait for the database to show **healthy**. The first run downloads PostgreSQL 16, creates a persistent Docker volume and runs `database/init.sql`. The API also ensures its `student_state` table exists when it starts.
+Wait for the database to show **healthy**. The first run downloads PostgreSQL 16, creates a persistent Docker volume and runs the SQL files in `database/`. The API also creates missing tables when it starts.
 
 For later sessions, open Docker Desktop and run `docker compose up -d db` again. The existing volume preserves records. `docker compose stop db` stops the database without deleting that volume.
 
