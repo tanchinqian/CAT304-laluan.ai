@@ -549,8 +549,60 @@ async function checkRecommendationSemester({ page, nav, session, webUrl, base })
   await expect(semesterInput).toHaveValue('2027/28-2');
   await nav('Recommendations');
   await expect(page.locator('.page-meta')).toContainText('2027/28-2');
-  await expect(card).not.toContainText('Timetable not checked');
+  await expect(card).toHaveCount(0);
   assert.deepEqual((await store.read(identity)).timetable, []);
+}
+
+async function checkCurrentTermCourses({ page, nav, session, webUrl }) {
+  const identity = 'dev:' + session;
+  const programme = D.catalog.programmes.find(p => p.id === 'US6481002');
+  const setup = (year, currentSemester) => async state => {
+    const passed = programme.requirements.filter(r => r.category === 'core').map(r => r.courseId);
+    state.profile = { programme: programme.id, year, currentSemester, careerId: 'ml-engineer', careerTitle: 'Machine learning / AI engineer', courses: passed };
+    state.semester = '2026/27-' + currentSemester;
+    state.activities = {};
+    state.academicRecords = passed.map(courseId => ({ courseId, result: 'passed', grade: 'B', semester: null, provenance: 'student-reported' }));
+    const role = D.catalog.careers.find(r => r.id === 'ml-engineer');
+    const match = skillId => [{ skillId, score: 1, method: 'phrase', evidence: 'Fixture evidence' }];
+    state.nlpMappings = { careerId: role.id, version: 'current-term-fixture', inputVersion: inputVersion(role),
+      courses: { CIC331: match('ml'), CIC333: match('deep-learning'), CIC432: match('deep-learning'), 'MS-GIT-INTRO': match('version-control') } };
+    state.analysis = D.coverage(state);
+  };
+  const option = code => page.getByRole('checkbox', { name: new RegExp(code) });
+  const expectOnly = async code => {
+    for (const id of ['CIC331', 'CIC333', 'CIC432']) await expect(option(id)).toHaveCount(id === code ? 1 : 0);
+  };
+  await store.update(identity, (await store.read(identity)).revision, setup('3', '1'));
+  await page.goto(webUrl, { waitUntil: 'domcontentloaded' });
+  await nav('Recommendations');
+  await expectOnly('CIC331');
+  await option('CIC331').focus();
+  await option('CIC331').press('Space');
+  await expect(option('CIC331')).toBeChecked();
+  // An unsaved tick must not follow the student into a semester that cannot save it.
+  await nav('Academic Profile');
+  await page.getByRole('group', { name: 'Current semester of study' }).getByRole('button', { name: 'Semester 2' }).click();
+  await page.getByRole('button', { name: 'Save profile', exact: true }).click();
+  const warning = page.getByRole('dialog', { name: 'Start 2026/27-2?' });
+  if (await warning.waitFor({ timeout: 1500 }).then(() => true, () => false))
+    await warning.getByRole('button', { name: 'Change semester' }).click();
+  await expect.poll(async () => (await store.read(identity)).profile.currentSemester, { timeout: 15000 }).toBe('2');
+  await nav('Recommendations');
+  await expectOnly('CIC333');
+  await expect(option('CIC333')).toBeEnabled();
+  await option('CIC333').click();
+  const [saved] = await Promise.all([
+    page.waitForResponse(r => new URL(r.url()).pathname === '/api/activities' && r.request().method() === 'PUT'),
+    page.getByRole('button', { name: /Save selected activities/ }).click(),
+  ]);
+  assert.equal(saved.status(), 200, await saved.text());
+  assert.deepEqual((await store.read(identity)).activities, { CIC333: 'In Progress' });
+  await store.update(identity, (await store.read(identity)).revision, setup('4', '2'));
+  await page.goto(webUrl, { waitUntil: 'domcontentloaded' });
+  await nav('Recommendations');
+  await expect(option('MS-GIT-INTRO').or(page.locator('.rec-master-card')).first()).toBeVisible();
+  await page.getByRole('tab', { name: /USM courses/ }).click();
+  await expect(page.getByText(/No USM electives for Year 4, Semester 2 match your missing skills/)).toBeVisible();
 }
 
 async function checkSynthetic({ page, nav, session, webUrl }) {
@@ -1409,6 +1461,7 @@ async function main() {
         ['timetable colours, conflicts and saved classes', checkTimetableSlots],
         ['profile checklist covers eight terms and preserves classes', checkChecklistTerms],
         ['a new semester warns, then starts an empty timetable', checkRecommendationSemester],
+        ['USM electives follow the current year and semester', checkCurrentTermCourses],
         ['default synthetic courses and saved work', checkSynthetic],
         ['elective results and completion counts', checkElectiveResults],
         ['required core results and current status', checkRequiredCore],

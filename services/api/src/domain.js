@@ -240,7 +240,20 @@ function conflicts(item, state, semester = state.semester) {
     };
   });
 }
-function recommendations(state, { includeInProgress = false, currentYearOnly = false } = {}) {
+// Suggested terms come from the student's programme, then from the programme that
+// offers the elective. Without a listed term, only the course code's year is known.
+function inCurrentTerm(item, state, semester) {
+  const year = state.profile.year && String(state.profile.year);
+  if (!year) return false;
+  const evidence = item.planningEvidence || [];
+  const own = evidence.find(e => e.programmeId === state.profile.programme)?.suggestedSemesters;
+  const terms = own?.length ? own : evidence.flatMap(e => e.suggestedSemesters);
+  const term = /-([12])$/.exec(semester)?.[1];
+  if (terms.length) return terms.some(t => String(t.year) === year &&
+    (!term || !t.semester || String(t.semester) === term));
+  return item.id.match(/^[A-Z]+([1-4])\d{2}$/)?.[1] === year;
+}
+function recommendations(state, { includeInProgress = false, currentTermOnly = false } = {}) {
   const a = state.analysis;
   if (!a || a.careerId !== careerIdFor(state.profile)) return [];
   const completed = completedLearning(state);
@@ -251,13 +264,7 @@ function recommendations(state, { includeInProgress = false, currentYearOnly = f
   const candidates = items
     .filter((x) => !x.archived && !completed.includes(x.id) && !retakes.has(x.id))
     .filter((x) => includeInProgress || P.activityStatus(state, x.id) !== "In Progress")
-    .filter(x => {
-      if (!currentYearOnly || x.kind !== "course") return true;
-      if (!state.profile.year) return false;
-      const terms = x.planningEvidence?.find(e => e.programmeId === state.profile.programme)?.suggestedSemesters;
-      if (terms?.length) return terms.some(t => String(t.year) === String(state.profile.year));
-      return x.id.match(/^[A-Z]+([1-4])\d{2}$/)?.[1] === String(state.profile.year);
-    })
+    .filter((x) => !currentTermOnly || x.kind !== "course" || inCurrentTerm(x, state, semester))
     .filter(
       (x) =>
         x.kind !== "course" || x.synthetic && x.programmeIds?.includes(state.profile.programme) ||

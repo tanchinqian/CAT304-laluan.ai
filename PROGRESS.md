@@ -1,5 +1,85 @@
 # Project progress
 
+## Relational tables that match the ERD (needs team agreement before merging)
+
+Tan Chin Qian / `claude/wizardly-darwin-fe28lc`. **Shared schema change.** Student
+data moves from the single JSONB column `student_state.state` into the 25 tables of
+the report ERD. No API shape, dependency, catalogue ID or frontend file changes.
+
+- `database/init.sql`: the tables, keys and checks. `docker-compose.yml`: career
+  profile tables are created first because `student` refers to them.
+- `services/api/src/workspace-tables.js`: splits a workspace into rows and rebuilds it.
+- `services/api/src/database-setup.js`: at start, creates tables, copies the JSON
+  catalogue into them, and moves older `student_state` records once.
+- `services/api/src/store.js`: same `read`/`update` interface, revision check, row
+  lock and rollback, now over the tables.
+- `scripts/verify-learning-live.cjs`: reads and cleans up through the new tables.
+
+Compatibility: old records are copied and checked; `student_state` stays as a backup.
+An older branch on the same database still reads `student_state`, so work saved on one
+version does not appear on the other. File storage without `DATABASE_URL` is unchanged.
+`analysis_history` was never used and is no longer created; existing copies are not dropped.
+
+Checks: `npm test` 84 passed, 2 skipped; `npm run build:web` passed; the new
+PostgreSQL tests in `database-tables.test.js` passed on a disposable PostgreSQL 16
+(copying old data, every field, stale and simultaneous saves, rollback, separate
+students). The 12 existing suites that use storage were also run against PostgreSQL;
+one fixture needed a complete analysis because the table rejects a partial one.
+`verify-current-planning.cjs` passed 20/20 at `1365px` on PostgreSQL and 20/20 at
+`390px` on file storage. NLP was mocked; Firebase and Gemini were not used, and
+`verify-learning-live.cjs` and Docker Compose were not run. Node 22.24.0 was used,
+not the pinned version.
+
+Remaining: teammates test with a copy of their own data, then agree before merging.
+`docs/COLLABORATION.md` lists catalogue tables as outside the minimum demo, so that
+scope line needs the integration owner's decision. CI
+does not run the PostgreSQL tests because it has no `TEST_DATABASE_URL`.
+
+Effect on teammates: read or change student data through `store.js`, not `student_state`.
+A new lasting workspace field needs a column in `init.sql` and a line in
+`workspace-tables.js`; until then it is kept in `student.extra_details`.
+
+## Current-semester USM recommendations
+
+Tan Chin Qian / `claude/wizardly-darwin-fe28lc`, after merging `main`. Extends
+Elson's current-year filter in `services/api/src/domain.js`: new USM
+recommendations must match the profile's current year **and semester**.
+`currentYearOnly` is renamed `currentTermOnly`. Electives borrowed from another
+programme use that programme's suggested term, not only the course code. In
+`App.tsx`, unsaved ticks that a new semester no longer offers are dropped, because
+they blocked saving, and an empty **USM courses** view names the year and semester.
+Saved plan entries, external resources, scores and the schema are unchanged.
+
+Checks: `npm test` 83 passed, 1 skipped; `npm run build:web` passed;
+`scripts/verify-current-planning.cjs` 20/20 at `1365px` and `390px` (40/40, mocked
+NLP, file storage). An offline run with the real spaCy and MiniLM matches covered
+3 programmes, 8 semesters, 30 careers and varied course results (21,660 cases) with
+no wrong, missing or repeated USM course. Firebase, PostgreSQL and Gemini were not
+used. Node 22.24.0 was used, not the pinned version.
+
+Remaining: no electives are suggested in Years 1 and 2 or Year 4 Semester 2, so
+only external resources appear there. USM electives match 17 of 30 careers for
+Software Engineering, 9 for Intelligent Computing and 6 for Computing
+Infrastructure; general software careers have none. CNS344 Routing and Switching
+matches no skill (best score 0.44 against the 0.55 threshold).
+
+Effect on teammates: Elson's module now also filters by semester.
+
+## Career Readiness Score label
+
+Tan Chin Qian / `claude/wizardly-darwin-fe28lc`. UI-only change in
+`apps/web/src/App.tsx` and `apps/web/src/styles.css`: the score percentage on
+Overview & progress and in the Skill-Gap Analysis **Coverage summary** is now
+labelled **Career Readiness Score**, matching the report. The calculation, saved
+data, API and the "not tested ability" note are unchanged. Report screenshots of
+these two panels were taken before the label was added.
+
+Checks: `npm test` 80 passed, 1 skipped; `npm run build:web` passed;
+`scripts/verify-current-planning.cjs` 18/18 at `1365px` and `390px` (36/36, mocked
+NLP, file storage). The label was also viewed at both widths, with and without a
+score. NLP tests were not rerun. Firebase, PostgreSQL and Gemini were not used.
+Node 22.24.0 was used, not the pinned version.
+
 ## Saved course CI check
 
 Elson / elson2. Browser checks verify both in-progress statuses and use a

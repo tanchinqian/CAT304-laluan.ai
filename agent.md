@@ -21,7 +21,7 @@ The minimum release must work for the supported careers and programmes. Unsuppor
 | Identity | Firebase Authentication and server-side Admin SDK verification | Frontend Firebase setup and API middleware |
 | Optional plan generation | Gemini API | API plan generation |
 
-The main API coordinates a separate Python NLP service. PostgreSQL currently stores each student's workspace in the JSONB state column of student_state, keyed by identity. analysis_history is defined in SQL but the current application does not write analysis results to that table. The catalogue is a server-side JSON file, rather than normalised PostgreSQL catalogue tables.
+The main API coordinates a separate Python NLP service. PostgreSQL stores student data in relational tables keyed by identity (`database/init.sql`), written by `services/api/src/workspace-tables.js`. The catalogue source is still the server-side JSON files; the API copies them into the catalogue tables when it starts.
 
 ## Modules and minimum use-case coverage
 

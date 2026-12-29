@@ -34,8 +34,8 @@ The first start downloads sentence-transformers/all-MiniLM-L6-v2. Network access
 
 1. Install Docker Desktop or a native PostgreSQL server.
 2. Choose POSTGRES_PASSWORD in .env and set DATABASE_URL to the matching connection URL, for example postgresql://laluan:YOUR_PASSWORD@localhost:5432/laluan. URL-encode special password characters.
-3. With Docker run `docker compose up -d db`. With native PostgreSQL create the user/database and apply database/init.sql.
-4. Restart the API. It creates student_state if missing without deleting existing tables. Check /api/config for PostgreSQL storage.
+3. With Docker run `docker compose up -d db`. With native PostgreSQL create the user/database and start the API; it creates the tables.
+4. Restart the API. It creates missing tables, refreshes the catalogue tables and copies any older `student_state` records without deleting them. Check /api/config for PostgreSQL storage.
 5. State is keyed by verified Firebase UID in shared mode. Transactions, row locks and revision checks protect updates. Keep database access behind the API.
 
 Local files are not automatically migrated to PostgreSQL. Back up data before changing modes and re-enter development records after switching storage.
